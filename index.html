@@ -11,7 +11,6 @@
       --text: #2d3440;
       --muted: #6b7688;
       --accent: #2196f3;
-      --accent-soft: rgba(33, 150, 243, 0.14);
       --gold: #d97706;
       --border: rgba(255, 255, 255, 0.65);
       --shadow-dark: rgba(163, 177, 198, 0.72);
@@ -39,7 +38,7 @@
     .neu-card {
       background: var(--card);
       border: 1px solid var(--border);
-      box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
+      box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
     }
 
     .neu-inset {
@@ -52,10 +51,10 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(224, 229, 236, 0.94);
+      background: rgba(224, 229, 236, 0.95);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid rgba(163, 177, 198, 0.45);
-      padding: 10px 14px;
+      padding: 8px 12px;
     }
 
     .topbar-inner {
@@ -63,22 +62,22 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .top-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-weight: 900;
-      font-size: 1rem;
+      font-size: 0.96rem;
       color: var(--text);
     }
 
@@ -91,18 +90,18 @@
 
     .season-box {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       padding: 3px;
-      border-radius: 10px;
+      border-radius: 9px;
     }
 
     .s-btn, .nav-btn, .chip {
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--muted);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 0.8rem;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
       box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
@@ -117,51 +116,52 @@
     .nav-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      gap: 6px;
     }
 
     .wrap {
       max-width: 980px;
       margin: 0 auto;
-      padding: 16px 14px 44px;
+      padding: 12px 10px 44px;
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 18px;
     }
 
     .section {
-      border-radius: 16px;
-      padding: 16px;
-      scroll-margin-top: 108px;
+      border-radius: 14px;
+      padding: 12px 10px;
+      scroll-margin-top: 102px;
     }
 
     .sec-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 0 2px;
     }
 
     .sec-head h2 {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.18rem;
       font-weight: 900;
     }
 
     .ext-toggle {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 0.82rem;
+      gap: 6px;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--muted);
     }
 
     .switch {
       position: relative;
-      width: 44px;
-      height: 24px;
+      width: 42px;
+      height: 22px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg);
@@ -175,8 +175,8 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       background: #8c96a6;
       transition: transform 0.2s ease, background 0.2s ease;
@@ -190,10 +190,10 @@
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
+      gap: 2px;
       border-bottom: 1px solid rgba(163, 177, 198, 0.5);
-      padding-bottom: 4px;
-      margin-bottom: 12px;
+      padding-bottom: 2px;
+      margin-bottom: 10px;
     }
 
     .tab-btn {
@@ -201,8 +201,8 @@
       background: transparent;
       color: var(--muted);
       font-weight: 700;
-      font-size: 0.85rem;
-      padding: 7px 4px;
+      font-size: 0.82rem;
+      padding: 6px 2px;
       border-bottom: 2.5px solid transparent;
       cursor: pointer;
     }
@@ -215,9 +215,9 @@
 
     .filters {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     input, select {
@@ -225,23 +225,23 @@
       color: var(--text);
       border: 1px solid var(--border);
       box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
-      border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 0.82rem;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.8rem;
       outline: none;
     }
 
     input {
-      flex: 1 1 150px;
-      min-width: 120px;
+      flex: 1 1 135px;
+      min-width: 110px;
     }
 
     .col-head {
       display: grid;
-      grid-template-columns: 44px 1fr auto;
-      gap: 8px;
-      padding: 4px 12px 6px;
-      font-size: 0.75rem;
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+      gap: 6px;
+      padding: 3px 8px 6px;
+      font-size: 0.72rem;
       color: var(--muted);
       font-weight: 700;
     }
@@ -254,30 +254,35 @@
 
     .p-card {
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 9px 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .p-row-top {
       display: grid;
-      grid-template-columns: 44px 1fr auto;
+      grid-template-columns: 38px minmax(0, 1fr) auto;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .rank-wrap {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       font-variant-numeric: tabular-nums;
     }
 
     .rank-main {
-      min-width: 20px;
+      min-width: 19px;
       font-weight: 800;
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       color: var(--muted);
       text-align: center;
     }
 
     .medal {
-      font-size: 1rem;
+      font-size: 0.96rem;
       line-height: 1;
     }
 
@@ -285,10 +290,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      font-size: 0.62rem;
+      font-size: 0.58rem;
       line-height: 1;
       font-weight: 700;
       color: var(--muted);
+      min-width: 14px;
     }
 
     .trend-up { color: #2e7d32; }
@@ -296,11 +302,12 @@
 
     .p-info {
       min-width: 0;
+      padding-right: 2px;
     }
 
     .p-name {
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: clamp(0.76rem, 3.6vw, 0.9rem);
       color: var(--text);
       white-space: nowrap;
       overflow: hidden;
@@ -308,12 +315,12 @@
     }
 
     .p-team {
-      font-size: 0.7rem;
+      font-size: 0.66rem;
       color: var(--muted);
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.25px;
-      margin-top: 2px;
+      letter-spacing: 0.2px;
+      margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -321,40 +328,131 @@
 
     .metrics {
       display: flex;
-      gap: 8px;
+      gap: 5px;
       align-items: center;
       font-variant-numeric: tabular-nums;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
     }
 
     .m-diff {
-      min-width: 32px;
+      min-width: 26px;
       text-align: right;
       color: var(--muted);
       font-weight: 600;
     }
 
     .m-avg {
-      min-width: 42px;
+      min-width: 36px;
       text-align: right;
       font-weight: 700;
       color: var(--text);
     }
 
     .m-pts {
-      min-width: 26px;
+      min-width: 22px;
       text-align: right;
       font-weight: 900;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       color: var(--text);
     }
 
-    .m-ext {
-      min-width: 22px;
-      text-align: right;
-      font-weight: 700;
-      color: var(--accent);
+    /* LENYILÓ RÉSZLETES BLOKK */
+    .p-details {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(163, 177, 198, 0.45);
     }
+
+    .badges-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .stat-badge {
+      border-radius: 7px;
+      padding: 5px 2px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sb-lbl {
+      font-size: 0.58rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .sb-val {
+      font-size: 0.82rem;
+      font-weight: 900;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sb-win { background: rgba(92, 75, 59, 0.12); color: #5c4b3b; }
+    .sb-170 { background: rgba(211, 47, 47, 0.12); color: #d32f2f; }
+    .sb-140 { background: rgba(56, 142, 60, 0.12); color: #2e7d32; }
+    .sb-do100 { background: rgba(25, 118, 210, 0.12); color: #1976d2; }
+    .sb-co70 { background: rgba(245, 124, 0, 0.12); color: #ef6c00; }
+
+    .chart-box {
+      border-radius: 9px;
+      padding: 8px 8px 6px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+
+    .chart-title {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #5c4b3b;
+      margin-bottom: 4px;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.62rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .legend-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e53935;
+      display: inline-block;
+    }
+
+    .match-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .mh-row {
+      display: grid;
+      grid-template-columns: 56px 1fr 34px 40px;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    .mh-round { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mh-opp { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mh-res { text-align: center; font-weight: 800; }
+    .mh-res.win { color: #2e7d32; }
+    .mh-avg { text-align: right; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 
     .table-box {
       overflow-x: auto;
@@ -364,11 +462,11 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
     }
 
     th, td {
-      padding: 8px 10px;
+      padding: 8px 8px;
       border-bottom: 1px solid rgba(163, 177, 198, 0.35);
       text-align: left;
       white-space: nowrap;
@@ -381,7 +479,7 @@
 
     th {
       color: var(--muted);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
     }
 
@@ -392,28 +490,28 @@
     .rec-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: 8px;
     }
 
     .rec-card {
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 11px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .rec-val {
       font-weight: 900;
       color: var(--gold);
-      font-size: 1.05rem;
+      font-size: 1rem;
       white-space: nowrap;
     }
 
     .muted {
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
     }
 
     @media (min-width: 720px) {
@@ -425,6 +523,14 @@
 
       .nav-row {
         display: flex;
+      }
+
+      .section {
+        padding: 18px;
+      }
+
+      .p-card {
+        padding: 11px 14px;
       }
 
       .rec-grid {
@@ -459,7 +565,7 @@
       <div class="sec-head">
         <h2>Egyéni Ranglista</h2>
         <div class="ext-toggle">
-          <span>Extrák</span>
+          <span id="ext-label">Extrák</span>
           <button type="button" id="ext-btn" class="switch" aria-pressed="false" aria-label="Extrák kapcsoló"></button>
         </div>
       </div>
@@ -505,7 +611,8 @@
     const st = {
       season: "2026",
       tab: "Férfi",
-      extras: false,
+      showMatchesInCard: false,
+      expandedName: null,
       q: "",
       team: "",
       cview: "standings",
@@ -550,6 +657,25 @@
       return { a: p[0], b: p[1] };
     };
 
+    function getRoundSortKey(roundName) {
+      const trimmed = String(roundName || "").trim();
+      const isPlayoff = /rájátszás|alsóház|felsőház/i.test(trimmed);
+      const numMatch = trimmed.match(/\d+/);
+      const num = numMatch ? Number(numMatch[0]) : 999;
+      return isPlayoff ? 1000 + num : num;
+    }
+
+    function extractRoundLabel(roundName, fallbackIdx) {
+      const trimmed = String(roundName || "").trim();
+      const numMatch = trimmed.match(/\d+/);
+      const num = numMatch ? Number(numMatch[0]) : null;
+      if (/rájátszás|alsóház|felsőház/i.test(trimmed)) {
+        return num ? `R${num}` : "R";
+      }
+      if (num && num >= 1 && num <= 20) return `${num}.`;
+      return `${Math.max(1, fallbackIdx)}.`;
+    }
+
     async function getJson(url) {
       try {
         const r = await fetch(url, { cache: "no-store" });
@@ -581,7 +707,8 @@
             d140: 0,
             d170: 0,
             co70: 0,
-            do100: 0
+            do100: 0,
+            historyMatches: []
           });
         }
         const p = pMap.get(key);
@@ -614,6 +741,13 @@
                 hp.avgSum += ha;
                 avgCntMap.set(hp.name.toLowerCase(), (avgCntMap.get(hp.name.toLowerCase()) || 0) + 1);
               }
+              hp.historyMatches.push({
+                round: m.forduloNev || "",
+                opp: vp ? vp.name : normName(g.vendeg),
+                res: `${lr.a}:${lr.b}`,
+                avg: ha,
+                win: lr.a > lr.b
+              });
             }
 
             if (vp && lr) {
@@ -625,6 +759,13 @@
                 vp.avgSum += va;
                 avgCntMap.set(vp.name.toLowerCase(), (avgCntMap.get(vp.name.toLowerCase()) || 0) + 1);
               }
+              vp.historyMatches.push({
+                round: m.forduloNev || "",
+                opp: hp ? hp.name : normName(g.hazai),
+                res: `${lr.b}:${lr.a}`,
+                avg: va,
+                win: lr.b > lr.a
+              });
             }
           }
         }
@@ -658,6 +799,71 @@
           (b.avg - a.avg) ||
           a.name.localeCompare(b.name, "hu")
         );
+    }
+
+    function computeRankHistory(rawMatches, playerMetaMap, resolver) {
+      const validRounds = rawMatches.filter(m =>
+        Array.isArray(m.meccsek) && m.meccsek.some(g => g && g.eredmeny && g.eredmeny !== "0:0" && g.eredmeny.includes(":"))
+      );
+
+      const groups = new Map();
+      for (const m of validRounds) {
+        const rName = normName(m.forduloNev || "Forduló");
+        if (!groups.has(rName)) groups.set(rName, []);
+        groups.get(rName).push(m);
+      }
+
+      const sortedRoundNames = Array.from(groups.keys()).sort((a, b) => getRoundSortKey(a) - getRoundSortKey(b));
+      const historyMap = { Férfi: new Map(), Női: new Map(), Összes: new Map() };
+      const cumulativeMatches = [];
+      let baseFallback = 0;
+
+      for (const rName of sortedRoundNames) {
+        const roundItems = groups.get(rName);
+        if (!/rájátszás|alsóház|felsőház/i.test(rName)) baseFallback += 1;
+        const label = extractRoundLabel(rName, baseFallback);
+
+        const activePlayers = new Set();
+        const activeTeams = new Set();
+
+        for (const m of roundItems) {
+          cumulativeMatches.push(m);
+          const ht = normTeam(m.hazai_csapat);
+          const vt = normTeam(m.vendeg_csapat);
+          if (ht) activeTeams.add(ht);
+          if (vt) activeTeams.add(vt);
+
+          if (Array.isArray(m.meccsek)) {
+            for (const g of m.meccsek) {
+              if (!g || g.tipus !== "egyeni") continue;
+              if (isPairName(g.hazai) || isPairName(g.vendeg)) continue;
+              const hn = resolver(g.hazai, ht);
+              const vn = resolver(g.vendeg, vt);
+              if (hn) activePlayers.add(hn.toLowerCase());
+              if (vn) activePlayers.add(vn.toLowerCase());
+            }
+          }
+        }
+
+        const ranking = computeIndividualRanking(cumulativeMatches, playerMetaMap, resolver);
+        const lists = {
+          Férfi: ranking.filter(p => p.sex === "Férfi"),
+          Női: ranking.filter(p => p.sex === "Női"),
+          Összes: ranking
+        };
+
+        for (const cat of ["Férfi", "Női", "Összes"]) {
+          lists[cat].forEach((p, idx) => {
+            const key = p.name.toLowerCase();
+            const teamPlayed = !p.team || activeTeams.has(p.team);
+            const missed = !activePlayers.has(key) || !teamPlayed;
+            if (!historyMap[cat].has(key)) historyMap[cat].set(key, []);
+            historyMap[cat].get(key).push({ label, rank: idx + 1, missed });
+          });
+        }
+      }
+
+      return historyMap;
     }
 
     async function loadSeason(season) {
@@ -713,26 +919,48 @@
         return aliasMap.get(low) || clean;
       };
 
-      const urls = new Set();
+      const fileEntries = [];
+      const seenUrls = new Set();
+
       if (Array.isArray(mester)) {
         for (const item of mester) {
           if (item && typeof item.url === "string" && item.url.endsWith(".json")) {
             const low = item.url.toLowerCase();
             if (!low.endsWith("naptar.json") && !low.endsWith("jatekosok.json") && !low.endsWith("bankok.json")) {
-              urls.add(item.url);
+              seenUrls.add(item.url);
+              fileEntries.push({
+                url: item.url,
+                roundName: normName(item.nev || item.url.split("/").pop().replace(".json", "")).replace("Fordulo", "Forduló")
+              });
             }
           }
         }
       }
-      for (let i = 1; i <= 13; i++) urls.add(`${base}/fordulo${String(i).padStart(2, "0")}.json`);
+
+      for (let i = 1; i <= 13; i++) {
+        const u = `${base}/fordulo${String(i).padStart(2, "0")}.json`;
+        if (!seenUrls.has(u)) {
+          seenUrls.add(u);
+          fileEntries.push({ url: u, roundName: `${i}. Forduló` });
+        }
+      }
       for (let i = 1; i <= 5; i++) {
-        urls.add(`${base}/alsohaz${i}.json`);
-        urls.add(`${base}/felsohaz${i}.json`);
+        const ua = `${base}/alsohaz${i}.json`;
+        if (!seenUrls.has(ua)) {
+          seenUrls.add(ua);
+          fileEntries.push({ url: ua, roundName: `Rájátszás ${i}. forduló (Alsóház)` });
+        }
+        const uf = `${base}/felsohaz${i}.json`;
+        if (!seenUrls.has(uf)) {
+          seenUrls.add(uf);
+          fileEntries.push({ url: uf, roundName: `Rájátszás ${i}. forduló (Felsőház)` });
+        }
       }
 
-      const loaded = (await Promise.all(Array.from(urls).map(async u => {
-        const j = await getJson(u);
-        return Array.isArray(j) ? j : null;
+      const loaded = (await Promise.all(fileEntries.map(async entry => {
+        const j = await getJson(entry.url);
+        if (!Array.isArray(j)) return null;
+        return j.map(m => ({ ...m, forduloNev: m.forduloNev || entry.roundName }));
       }))).filter(Boolean);
 
       const rawMatches = [];
@@ -804,9 +1032,14 @@
         }
       }
 
+      rawMatches.sort((a, b) =>
+        (getRoundSortKey(a.forduloNev) - getRoundSortKey(b.forduloNev)) ||
+        String(a.datum || "").localeCompare(String(b.datum || ""))
+      );
+
       const currentRanking = computeIndividualRanking(rawMatches, playerMetaMap, resolvePlayer);
-      const lastDate = matchesList.map(x => x.datum).filter(Boolean).sort().pop();
-      const prevMatches = lastDate ? rawMatches.filter(x => (x.datum || "") !== lastDate) : [];
+      const lastRoundName = rawMatches.length ? rawMatches[rawMatches.length - 1].forduloNev : null;
+      const prevMatches = lastRoundName ? rawMatches.filter(x => x.forduloNev !== lastRoundName) : [];
       const prevRanking = computeIndividualRanking(prevMatches, playerMetaMap, resolvePlayer);
 
       const prevPosMap = new Map();
@@ -819,11 +1052,13 @@
         return { ...p, rank: currPos, trend };
       });
 
+      const rankHistory = computeRankHistory(rawMatches, playerMetaMap, resolvePlayer);
+
       const teams = Array.from(tMap.values()).sort((a, b) =>
         (b.pts - a.pts) || ((b.lw - b.ll) - (a.lw - a.ll)) || (b.lw - a.lw)
       );
 
-      return { players, teams, matches: matchesList, bestMatchAvg };
+      return { players, rankHistory, teams, matches: matchesList, bestMatchAvg };
     }
 
     const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
@@ -835,6 +1070,78 @@
       if (t < 0) return `<div class="trend-box trend-down"><span>▼</span><span>${t}</span></div>`;
       return `<div class="trend-box"><span>−</span><span>0</span></div>`;
     };
+
+    function renderRankSvg(points) {
+      if (!points || !points.length) return "";
+      const best = Math.min(...points.map(p => p.rank));
+      const worst = Math.max(best, ...points.map(p => p.rank));
+      const w = 320;
+      const h = 132;
+      const padL = 24;
+      const padR = 10;
+      const padT = 10;
+      const padB = 26;
+      const uw = Math.max(1, w - padL - padR);
+      const uh = Math.max(1, h - padT - padB);
+      const n = points.length;
+
+      const getX = i => n <= 1 ? padL + uw / 2 : padL + (uw / (n - 1)) * i;
+      const getY = r => worst === best ? padT + uh / 2 : padT + ((r - best) / (worst - best)) * uh;
+
+      const yTicks = Array.from(new Set([best, Math.round((best + worst) / 2), worst])).sort((a, b) => a - b);
+
+      let pathD = "";
+      points.forEach((pt, i) => {
+        const x = getX(i);
+        const y = getY(pt.rank);
+        if (i === 0) pathD += `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+        else {
+          const px = getX(i - 1);
+          const py = getY(points[i - 1].rank);
+          const mx = ((px + x) / 2).toFixed(1);
+          pathD += ` C ${mx} ${py.toFixed(1)}, ${mx} ${y.toFixed(1)}, ${x.toFixed(1)} ${y.toFixed(1)}`;
+        }
+      });
+
+      const gridLines = yTicks.map(r => {
+        const y = getY(r).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(107,118,136,0.22)" stroke-width="1" />
+          <text x="${padL - 4}" y="${Number(y) + 3}" text-anchor="end" font-size="8.5" font-weight="700" fill="#6b7688">${r}.</text>
+        `;
+      }).join("");
+
+      const vLines = points.map((_, i) => {
+        const x = getX(i).toFixed(1);
+        return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${h - padB}" stroke="rgba(107,118,136,0.16)" stroke-width="1" />`;
+      }).join("");
+
+      const dotsAndLabels = points.map((pt, i) => {
+        const x = getX(i).toFixed(1);
+        const y = getY(pt.rank).toFixed(1);
+        const color = pt.missed ? "#e53935" : "#5c4b3b";
+        const inner = pt.missed ? "#e53935" : "#ffffff";
+        return `
+          <circle cx="${x}" cy="${y}" r="3.4" fill="${color}" />
+          <circle cx="${x}" cy="${y}" r="1.4" fill="${inner}" />
+          <text x="${x}" y="${h - 12}" text-anchor="middle" font-size="7.2" font-weight="700" fill="#6b7688">${esc(pt.label)}</text>
+          ${pt.missed ? `<circle cx="${x}" cy="${h - 5}" r="2.2" fill="#e53935" />` : ""}
+        `;
+      }).join("");
+
+      return `
+        <div class="chart-box">
+          <div class="chart-title">Helyezés alakulása fordulónként</div>
+          <svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;overflow:visible;">
+            ${gridLines}
+            ${vLines}
+            ${points.length >= 2 ? `<path d="${pathD}" fill="none" stroke="#5c4b3b" stroke-width="2.2" stroke-linecap="round" />` : ""}
+            ${dotsAndLabels}
+          </svg>
+          <div class="chart-legend"><span class="legend-dot"></span><span>nem játszott a fordulóban</span></div>
+        </div>
+      `;
+    }
 
     function fillTeams(players) {
       const sel = document.getElementById("team-select");
@@ -871,6 +1178,9 @@
         return;
       }
 
+      const histCat = st.tab === "Névsor" ? "Összes" : st.tab;
+      const catHistMap = d.rankHistory?.[histCat] || new Map();
+
       const head = `
         <div class="col-head">
           <div>#</div>
@@ -879,39 +1189,73 @@
             <div class="m-diff">L+/-</div>
             <div class="m-avg">Átl</div>
             <div class="m-pts">P</div>
-            ${st.extras ? `<div class="m-ext">140</div><div class="m-ext">170</div><div class="m-ext">CO</div><div class="m-ext">DO</div>` : ""}
           </div>
         </div>
       `;
 
       const body = rows.map((p, idx) => {
         const pos = st.tab === "Névsor" ? p.rank : (idx + 1);
+        const isOpen = st.expandedName === p.name;
+        const ptsHistory = catHistMap.get(p.name.toLowerCase()) || [];
+
+        let detailsHtml = "";
+        if (isOpen) {
+          const topBlock = st.showMatchesInCard
+            ? `<div class="match-history-list">${p.historyMatches.map(m => `
+                <div class="mh-row">
+                  <div class="mh-round">${esc(m.round)}</div>
+                  <div class="mh-opp">${esc(m.opp)}</div>
+                  <div class="mh-res ${m.win ? "win" : ""}">${esc(m.res)}</div>
+                  <div class="mh-avg">${fmtAvg(m.avg)}</div>
+                </div>
+              `).join("")}</div>`
+            : `<div class="badges-row">
+                <div class="stat-badge sb-win"><div class="sb-lbl">Győzelem</div><div class="sb-val">${p.wins}/${p.matchesPlayed}</div></div>
+                <div class="stat-badge sb-170"><div class="sb-lbl">170+</div><div class="sb-val">${p.d170}</div></div>
+                <div class="stat-badge sb-140"><div class="sb-lbl">140+</div><div class="sb-val">${p.d140}</div></div>
+                <div class="stat-badge sb-do100"><div class="sb-lbl">DO 100+</div><div class="sb-val">${p.do100}</div></div>
+                <div class="stat-badge sb-co70"><div class="sb-lbl">DO 70+</div><div class="sb-val">${p.co70}</div></div>
+              </div>`;
+
+          detailsHtml = `
+            <div class="p-details">
+              ${topBlock}
+              ${renderRankSvg(ptsHistory)}
+            </div>
+          `;
+        }
+
         return `
-          <div class="p-card neu-card">
-            <div class="rank-wrap">
-              <div class="rank-main">${medal(pos)}</div>
-              ${trendHtml(p.trend)}
+          <div class="p-card neu-card" data-player="${esc(p.name)}">
+            <div class="p-row-top">
+              <div class="rank-wrap">
+                <div class="rank-main">${medal(pos)}</div>
+                ${trendHtml(p.trend)}
+              </div>
+              <div class="p-info">
+                <div class="p-name">${esc(p.name)}</div>
+                <div class="p-team">${esc(p.team || "-")}</div>
+              </div>
+              <div class="metrics">
+                <div class="m-diff">${fmtDiff(p.diff)}</div>
+                <div class="m-avg">${fmtAvg(p.avg)}</div>
+                <div class="m-pts">${p.pts}</div>
+              </div>
             </div>
-            <div class="p-info">
-              <div class="p-name">${esc(p.name)}</div>
-              <div class="p-team">${esc(p.team || "-")}</div>
-            </div>
-            <div class="metrics">
-              <div class="m-diff">${fmtDiff(p.diff)}</div>
-              <div class="m-avg">${fmtAvg(p.avg)}</div>
-              <div class="m-pts">${p.pts}</div>
-              ${st.extras ? `
-                <div class="m-ext">${p.d140}</div>
-                <div class="m-ext">${p.d170}</div>
-                <div class="m-ext">${p.co70}</div>
-                <div class="m-ext">${p.do100}</div>
-              ` : ""}
-            </div>
+            ${detailsHtml}
           </div>
         `;
       }).join("");
 
       out.innerHTML = head + `<div class="p-list">${body}</div>`;
+
+      out.querySelectorAll(".p-card").forEach(card => {
+        card.addEventListener("click", () => {
+          const name = card.dataset.player;
+          st.expandedName = st.expandedName === name ? null : name;
+          renderRanglista();
+        });
+      });
     }
 
     function renderCsapat() {
@@ -973,6 +1317,7 @@
     }
 
     async function refresh() {
+      st.expandedName = null;
       st.data = await loadSeason(st.season);
       fillTeams(st.data ? st.data.players : []);
       renderRanglista();
@@ -997,14 +1342,17 @@
       document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
       st.tab = b.dataset.tab;
+      st.expandedName = null;
       renderRanglista();
     }));
 
     const extBtn = document.getElementById("ext-btn");
+    const extLbl = document.getElementById("ext-label");
     extBtn.addEventListener("click", () => {
-      st.extras = !st.extras;
-      extBtn.classList.toggle("on", st.extras);
-      extBtn.setAttribute("aria-pressed", String(st.extras));
+      st.showMatchesInCard = !st.showMatchesInCard;
+      extBtn.classList.toggle("on", st.showMatchesInCard);
+      extBtn.setAttribute("aria-pressed", String(st.showMatchesInCard));
+      extLbl.textContent = st.showMatchesInCard ? "Meccsek" : "Extrák";
       renderRanglista();
     });
 
