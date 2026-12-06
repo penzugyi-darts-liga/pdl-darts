@@ -105,9 +105,9 @@ body {
 }
 
 .gear-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   border: 1.5px solid var(--menu-border);
   background: var(--surface-elevated);
   color: var(--accent);
@@ -120,9 +120,10 @@ body {
 }
 
 .gear-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   fill: currentColor;
+  display: block;
 }
 
 .gear-dropdown {
@@ -307,7 +308,7 @@ body {
 }
 
 .start-playoff-banner {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .start-playoff-btn {
@@ -317,9 +318,9 @@ body {
   background: #c62828;
   color: #ffffff;
   font-weight: 900;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   letter-spacing: 0.5px;
-  padding: 12px 16px;
+  padding: 11px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -367,12 +368,12 @@ body {
 }
 
 .dash-sec-title {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 900;
   letter-spacing: 0.8px;
   color: var(--muted);
   text-transform: uppercase;
-  margin: 14px 2px 8px;
+  margin: 12px 2px 6px;
 }
 
 .dash-sec-title:first-child {
@@ -382,12 +383,12 @@ body {
 .dash-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .hero-card {
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 10px 13px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -400,43 +401,57 @@ body {
 .hero-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   min-width: 0;
 }
 
 .hero-icon {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   flex-shrink: 0;
 }
 
 .hero-name {
   font-weight: 900;
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.hero-sub {
+.hero-sub-team {
   font-size: 0.72rem;
-  font-weight: 700;
-  opacity: 0.9;
+  font-weight: 800;
+  opacity: 0.95;
   margin-top: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-sub-cat {
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.88;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hero-val {
   background: #fff;
   color: #1f242d;
   font-weight: 900;
-  font-size: 0.82rem;
-  padding: 6px 10px;
+  font-size: 0.8rem;
+  padding: 5px 10px;
   border-radius: 8px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -449,13 +464,13 @@ body {
 .grad-slate { background: linear-gradient(135deg, #647b8c, #425462); }
 
 .my-stat-card {
-  border-radius: 12px;
-  padding: 10px 10px;
+  border-radius: 11px;
+  padding: 7px 10px;
   background: var(--surface-elevated);
   border: 1.5px solid var(--menu-border);
   box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.08);
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   cursor: pointer;
@@ -466,13 +481,13 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
 }
 
 .my-ring-box {
   position: relative;
-  width: 56px;
-  height: 56px;
+  width: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -481,18 +496,19 @@ body {
 .my-ring-val {
   position: relative;
   font-weight: 900;
-  font-size: 0.86rem;
+  font-size: 0.78rem;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .my-ring-lbl {
-  font-size: 0.54rem;
+  font-size: 0.5rem;
   font-weight: 800;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.25px;
   color: var(--muted);
   text-transform: uppercase;
   text-align: center;
+  line-height: 1.1;
 }
 
 .my-stat-main {
@@ -501,12 +517,12 @@ body {
 
 .my-stat-title {
   font-weight: 900;
-  font-size: 0.96rem;
+  font-size: 0.9rem;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .my-form-badges {
@@ -516,12 +532,12 @@ body {
 }
 
 .my-form-badge {
-  min-width: 20px;
-  height: 19px;
+  min-width: 19px;
+  height: 18px;
   padding: 0 3px;
   border-radius: 4px;
   color: #fff;
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -531,12 +547,12 @@ body {
 
 .my-rank-side {
   text-align: center;
-  min-width: 38px;
+  min-width: 36px;
 }
 
 .my-rank-num {
   font-weight: 900;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   color: var(--text);
   display: flex;
   align-items: center;
@@ -546,7 +562,7 @@ body {
 }
 
 .my-rank-lbl {
-  font-size: 0.64rem;
+  font-size: 0.6rem;
   font-weight: 700;
   color: var(--muted);
   margin-top: 1px;
@@ -554,7 +570,7 @@ body {
 
 .top3-card {
   border-radius: 12px;
-  padding: 14px;
+  padding: 13px;
   color: #fff;
   cursor: pointer;
   box-shadow: 4px 5px 10px rgba(45, 52, 64, 0.22);
