@@ -71,15 +71,50 @@ function isRegularSeasonFinished() {
   return baseRoundNames.size >= 13 && !d.teamStandings.hasPlayoff;
 }
 
+function getPlayoffModeDescription(chosenMode) {
+  if (chosenMode === PLAYOFF_MODES.POINTS_ONLY) {
+    return "A csapatok az alapszakaszból csak a bajnoki pontjaikat viszik magukkal, a szett- és legkülönbség a rájátszásban nulláról indul.";
+  }
+  if (chosenMode === PLAYOFF_MODES.BONUS) {
+    return "A csapatok az alapszakaszbeli helyezésük alapján kapott bónuszpontokkal indulnak a rájátszásban.";
+  }
+  if (chosenMode === PLAYOFF_MODES.CLEAN_SLATE) {
+    return "A csapatok tiszta lappal, 0 ponttal és 0 szett-/legkülönbséggel kezdik meg a rájátszást.";
+  }
+  return "A csapatok minden eddig megszerzett bajnoki pontját, győzelmét, valamint a teljes szett- és legkülönbségét magukkal viszik.";
+}
+
 function applyChosenPlayoffMode(chosenMode) {
   st.playoffMode = chosenMode;
   st.playoffCleared = false;
   st.showBaseArchive = false;
   savePrefs();
   syncResetPlayoffMenuItem();
-  closeModal();
   recomputeAndRenderAll();
-  switchView("standings");
+
+  const ts = st.data?.teamStandings || {};
+  const upperCount = (ts.playoffUpper || []).length;
+  const lowerCount = (ts.playoffLower || []).length;
+  const relText = ts.relegatedTeam || "Nincs";
+
+  openModal(
+    `<span>🔔</span><span>Értesítés</span>`,
+    `
+      <div style="font-size:0.86rem;line-height:1.45;">
+        <div style="font-weight:800;margin-bottom:6px;">Kezdődik a rájátszás!</div>
+        <div style="margin-bottom:10px;">${esc(getPlayoffModeDescription(chosenMode))}</div>
+        <div>Felső ág: ${upperCount} csapat</div>
+        <div>Alsó ág: ${lowerCount} csapat</div>
+        <div>Kiesők: ${esc(relText)}</div>
+      </div>
+    `,
+    `<button type="button" class="btn-primary" id="playoff-info-ok-btn">OK</button>`
+  );
+
+  document.getElementById("playoff-info-ok-btn")?.addEventListener("click", () => {
+    closeModal();
+    switchView("standings");
+  });
 }
 
 function triggerStartPlayoff() {
