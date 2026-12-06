@@ -144,17 +144,10 @@ function triggerStartPlayoff() {
 
 function getKnownNameSuggestions() {
   const d = st.data;
-  const items = [];
-  const seen = new Set();
-
-  if (d?.players) {
-    for (const p of d.players) {
-      if (p.name && !seen.has(p.name.toLowerCase())) {
-        seen.add(p.name.toLowerCase());
-        items.push({ value: p.name, sub: p.team || "Játékos" });
-      }
-    }
-  }
+  const teamItems = [];
+  const playerItems = [];
+  const seenTeams = new Set();
+  const seenPlayers = new Set();
 
   const teams = new Set([
     ...(d?.teamStandings?.baseRows || []).map(x => x.team),
@@ -162,13 +155,25 @@ function getKnownNameSuggestions() {
   ]);
 
   for (const t of teams) {
-    if (t && !seen.has(t.toLowerCase())) {
-      seen.add(t.toLowerCase());
-      items.push({ value: t, sub: "Csapat" });
+    if (t && !seenTeams.has(t.toLowerCase())) {
+      seenTeams.add(t.toLowerCase());
+      teamItems.push({ value: t, sub: "Csapat", isTeam: true });
     }
   }
 
-  return items.sort((a, b) => a.value.localeCompare(b.value, "hu"));
+  if (d?.players) {
+    for (const p of d.players) {
+      if (p.name && !seenPlayers.has(p.name.toLowerCase())) {
+        seenPlayers.add(p.name.toLowerCase());
+        playerItems.push({ value: p.name, sub: p.team || "Játékos", isTeam: false });
+      }
+    }
+  }
+
+  teamItems.sort((a, b) => a.value.localeCompare(b.value, "hu"));
+  playerItems.sort((a, b) => a.value.localeCompare(b.value, "hu"));
+
+  return [...teamItems, ...playerItems];
 }
 
 function bindNameAutocomplete(inputEl, listEl) {
@@ -184,7 +189,7 @@ function bindNameAutocomplete(inputEl, listEl) {
     }
     const matches = allItems
       .filter(it => it.value.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q))
-      .slice(0, 8);
+      .slice(0, 10);
 
     if (!matches.length) {
       listEl.classList.remove("open");
@@ -588,21 +593,45 @@ function findHighlightedPlayer() {
   const players = st.data?.players || [];
   if (!fav || !players.length) return null;
 
+  const allTeamNames = new Set([
+    ...(st.data?.teamStandings?.baseRows || []).map(x => String(x.team || "").trim().toLowerCase()),
+    ...players.map(x => String(x.team || "").trim().toLowerCase())
+  ]);
+  if (allTeamNames.has(fav)) return null;
+
   const exact = players.find(p => String(p.name || "").trim().toLowerCase() === fav);
   if (exact) return exact;
 
   return players.find(p => String(p.name || "").toLowerCase().includes(fav)) || null;
 }
 
+function findHighlightedTeam(activeTeamTable) {
+  const fav = String(st.favoriteName || "").trim().toLowerCase();
+  if (!fav) return null;
+
+  const exactInTable = activeTeamTable.find(t => String(t.team || "").trim().toLowerCase() === fav);
+  if (exactInTable) return normTeam(exactInTable.team);
+
+  const partialInTable = activeTeamTable.find(t => String(t.team || "").toLowerCase().includes(fav));
+  if (partialInTable) return normTeam(partialInTable.team);
+
+  const allTeams = Array.from(new Set([
+    ...(st.data?.teamStandings?.baseRows || []).map(x => normTeam(x.team)),
+    ...(st.data?.players || []).map(x => normTeam(x.team))
+  ])).filter(Boolean);
+
+  return allTeams.find(t => t.toLowerCase().includes(fav)) || null;
+}
+
 function renderRingSvg(val, maxVal, strokeColor) {
-  const r = 25;
+  const r = 22;
   const circ = 2 * Math.PI * r;
   const ratio = Math.max(0, Math.min(1, Number(val || 0) / (maxVal || 100)));
   const dash = (circ * ratio).toFixed(1);
   return `
-    <svg viewBox="0 0 64 64" width="64" height="64" style="position:absolute;inset:0;transform:rotate(-90deg);">
-      <circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(121,85,72,0.18)" stroke-width="5.5" />
-      <circle cx="32" cy="32" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="5.5" stroke-dasharray="${dash} ${circ.toFixed(1)}" stroke-linecap="round" />
+    <svg viewBox="0 0 56 56" width="56" height="56" style="position:absolute;inset:0;transform:rotate(-90deg);">
+      <circle cx="28" cy="28" r="${r}" fill="none" stroke="rgba(121,85,72,0.18)" stroke-width="5" />
+      <circle cx="28" cy="28" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="5" stroke-dasharray="${dash} ${circ.toFixed(1)}" stroke-linecap="round" />
     </svg>
   `;
 }
@@ -610,9 +639,9 @@ function renderRingSvg(val, maxVal, strokeColor) {
 function renderFormBadges(codes) {
   const list = (codes || []).slice(-5);
   if (!list.length) return `<span class="muted">-</span>`;
-  return `<div class="my-form-badges" style="flex-wrap:nowrap;gap:3px;">` + list.map(code => {
+  return `<div class="my-form-badges">` + list.map(code => {
     const bg = code === "GY" ? "#2e7d32" : (code === "V" ? "#c62828" : "#8c96a6");
-    return `<span class="my-form-badge" style="background:${bg};min-width:21px;height:20px;font-size:0.64rem;padding:0 4px;">${esc(code)}</span>`;
+    return `<span class="my-form-badge" style="background:${bg};">${esc(code)}</span>`;
   }).join("") + `</div>`;
 }
 
@@ -673,7 +702,8 @@ function renderHome() {
     ? [...(d.teamStandings?.playoffUpper || []), ...(d.teamStandings?.playoffLower || [])]
     : (d.teamStandings?.baseRows || []);
 
-  const favTeamName = favPlayer ? normTeam(favPlayer.team) : "";
+  const selectedTeamOnly = !favPlayer ? findHighlightedTeam(activeTeamTable) : null;
+  const favTeamName = favPlayer ? normTeam(favPlayer.team) : (selectedTeamOnly || "");
   const favTeamIdx = favTeamName
     ? activeTeamTable.findIndex(t => normTeam(t.team).toLowerCase() === favTeamName.toLowerCase())
     : -1;
@@ -688,32 +718,35 @@ function renderHome() {
     : 0;
   const favTeamForm = favTeamName ? getTeamRecentForm(favTeamName, d.rawMatches) : [];
 
-  const teammates = favTeamName
+  const teammates = favPlayer && favTeamName
     ? d.players
         .filter(p => normTeam(p.team).toLowerCase() === favTeamName.toLowerCase())
         .sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.avg - a.avg) || a.name.localeCompare(b.name, "hu"))
     : [];
 
-  const myStatSectionHtml = favPlayer ? `
+  const hasAnyFav = Boolean(favPlayer || favTeamName);
+  const myStatSectionHtml = hasAnyFav ? `
     <div class="dash-sec-title">SAJÁT STATISZTIKA</div>
     <div class="dash-stack">
-      <div class="my-stat-card" data-jump="ranking">
-        <div class="my-ring-wrap">
-          <div class="my-ring-box">
-            ${renderRingSvg(favPlayer.avg, 100, "#6d4c41")}
-            <span class="my-ring-val">${fmtOneDec(favPlayer.avg)}</span>
+      ${favPlayer ? `
+        <div class="my-stat-card" data-jump="ranking">
+          <div class="my-ring-wrap">
+            <div class="my-ring-box">
+              ${renderRingSvg(favPlayer.avg, 100, "#6d4c41")}
+              <span class="my-ring-val">${fmtOneDec(favPlayer.avg)}</span>
+            </div>
+            <div class="my-ring-lbl">ÁTLAG</div>
           </div>
-          <div class="my-ring-lbl">ÁTLAG</div>
+          <div class="my-stat-main">
+            <div class="my-stat-title">${esc(favPlayer.name)}</div>
+            ${renderFormBadges(favForm)}
+          </div>
+          <div class="my-rank-side">
+            <div class="my-rank-num">${favPlayer.rank}.</div>
+            <div class="my-rank-lbl">Hely</div>
+          </div>
         </div>
-        <div class="my-stat-main">
-          <div class="my-stat-title">${esc(favPlayer.name)}</div>
-          ${renderFormBadges(favForm)}
-        </div>
-        <div class="my-rank-side">
-          <div class="my-rank-num">${favPlayer.rank}.</div>
-          <div class="my-rank-lbl">Hely</div>
-        </div>
-      </div>
+      ` : ""}
 
       ${favTeamName ? `
         <div class="my-stat-card" data-jump="standings">
