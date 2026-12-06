@@ -396,6 +396,7 @@ body {
 .grad-red { background: linear-gradient(90deg, #e57373, #d32f2f); }
 .grad-green { background: linear-gradient(90deg, #81c784, #388e3c); }
 .grad-purple { background: linear-gradient(90deg, #7e57c2, #4527a0); }
+.grad-slate { background: linear-gradient(135deg, #647b8c, #425462); }
 
 .top3-card {
   border-radius: 12px;
@@ -405,12 +406,33 @@ body {
   box-shadow: 4px 5px 10px rgba(45, 52, 64, 0.22);
 }
 
+.top3-header-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-weight: 900;
+  font-size: 0.92rem;
+}
+
+.top3-header-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
 .top3-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 0;
+  padding: 6px 0;
 }
 
 .top3-left {
@@ -420,6 +442,83 @@ body {
   min-width: 0;
   font-weight: 800;
   font-size: 0.88rem;
+}
+
+.top3-fav-divider {
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  margin: 8px 0 6px;
+}
+
+.top3-fav-rank {
+  min-width: 24px;
+  font-weight: 900;
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.top3-fav-pill {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.82rem;
+  padding: 6px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.mate-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.mate-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mate-rank {
+  min-width: 28px;
+  font-weight: 900;
+  font-size: 0.9rem;
+  opacity: 0.88;
+  font-variant-numeric: tabular-nums;
+}
+
+.mate-name {
+  font-weight: 800;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mate-right {
+  text-align: right;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mate-pts {
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+
+.mate-legs {
+  font-size: 0.72rem;
+  opacity: 0.85;
+  font-weight: 700;
 }
 
 .sub-toggle-row {
