@@ -195,7 +195,7 @@ body {
   background: var(--surface-elevated);
   border-radius: 7px;
   padding: 4px 1px 4px;
-  min-height: 52px;
+  min-height: 50px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -218,9 +218,9 @@ body {
 }
 
 .menu-icon-box {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
   background: var(--tile-icon-bg, rgba(33, 150, 243, 0.14));
   border: 1.5px solid var(--tile-border, rgba(33, 150, 243, 0.45));
   display: flex;
@@ -231,15 +231,15 @@ body {
 }
 
 .menu-icon-box svg {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   fill: currentColor;
   display: block;
 }
 
 .menu-tile-label {
   font-weight: 800;
-  font-size: 0.48rem;
+  font-size: 0.46rem;
   line-height: 1.05;
   color: var(--text);
   text-align: center;
@@ -255,6 +255,48 @@ body {
 .tile-table { --tile-color: #ef6c00; --tile-border: rgba(239, 108, 0, 0.45); --tile-icon-bg: rgba(239, 108, 0, 0.14); }
 .tile-rec { --tile-color: #c62828; --tile-border: rgba(198, 40, 40, 0.45); --tile-icon-bg: rgba(198, 40, 40, 0.14); }
 .tile-vs { --tile-color: #00897b; --tile-border: rgba(0, 137, 123, 0.45); --tile-icon-bg: rgba(0, 137, 123, 0.14); }
+
+.round-picker-btn {
+  width: 100%;
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1.5px solid var(--menu-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.compact-round-option {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+  background: transparent;
+  color: var(--text);
+  padding: 6px 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.compact-round-option:last-child {
+  border-bottom: none;
+}
+
+.compact-round-option.active {
+  color: var(--accent);
+  font-weight: 900;
+  background: rgba(33, 150, 243, 0.1);
+  border-radius: 6px;
+}
 
 .start-playoff-banner {
   margin-bottom: 12px;
