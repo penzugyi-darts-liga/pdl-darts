@@ -479,32 +479,138 @@ function handleGearAction(action) {
   }
 }
 
+function xmlEsc(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function xmlCell(val, type = "String") {
+  if (type === "Number") {
+    const num = Number(val);
+    const safeNum = Number.isFinite(num) ? num : 0;
+    return `<Cell><Data ss:Type="Number">${safeNum}</Data></Cell>`;
+  }
+  return `<Cell><Data ss:Type="String">${xmlEsc(val)}</Data></Cell>`;
+}
+
+function xmlRow(cells) {
+  return `<Row>${cells.join("")}</Row>`;
+}
+
 function exportExcelData() {
   const d = st.data;
   if (!d) return;
-  const lines = ["\uFEFFHelyezes;Jatekos;Csapat;Meccs;Gyozelem;LegKulonbseg;Atlag;Pont;170+;140+;DO100+;DO70+"];
-  d.players.forEach((p, idx) => {
-    lines.push([
-      idx + 1,
-      `"${p.name}"`,
-      `"${p.team}"`,
-      p.matchesPlayed,
-      p.wins,
-      p.diff,
-      Number(p.avg || 0).toFixed(2).replace(".", ","),
-      p.pts,
-      p.d170,
-      p.d140,
-      p.do100,
-      p.co70
-    ].join(";"));
-  });
 
-  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const playerHeader = xmlRow([
+    xmlCell("Helyezés"),
+    xmlCell("Játékos"),
+    xmlCell("Csapat"),
+    xmlCell("Meccs"),
+    xmlCell("Győzelem"),
+    xmlCell("Legkülönbség"),
+    xmlCell("Átlag"),
+    xmlCell("Pont"),
+    xmlCell("170+"),
+    xmlCell("140+"),
+    xmlCell("DO 100+"),
+    xmlCell("DO 70+")
+  ]);
+
+  const playerRows = (d.players || []).map((p, idx) => xmlRow([
+    xmlCell(idx + 1, "Number"),
+    xmlCell(p.name),
+    xmlCell(p.team),
+    xmlCell(p.matchesPlayed, "Number"),
+    xmlCell(p.wins, "Number"),
+    xmlCell(p.diff, "Number"),
+    xmlCell(Number(p.avg || 0).toFixed(2).replace(".", ",")),
+    xmlCell(p.pts, "Number"),
+    xmlCell(p.d170, "Number"),
+    xmlCell(p.d140, "Number"),
+    xmlCell(p.do100, "Number"),
+    xmlCell(p.co70, "Number")
+  ]));
+
+  const teamSource = (d.teamStandings?.hasPlayoff && !st.showBaseArchive)
+    ? [...(d.teamStandings?.playoffUpper || []), ...(d.teamStandings?.playoffLower || [])]
+    : (d.teamStandings?.baseRows || []);
+
+  const teamHeader = xmlRow([
+    xmlCell("Helyezés"),
+    xmlCell("Csapat"),
+    xmlCell("Mérkőzés"),
+    xmlCell("GY"),
+    xmlCell("D"),
+    xmlCell("V"),
+    xmlCell("Szettkülönbség"),
+    xmlCell("Legkülönbség"),
+    xmlCell("Pont")
+  ]);
+
+  const teamRows = teamSource.map((t, idx) => xmlRow([
+    xmlCell(idx + 1, "Number"),
+    xmlCell(t.team),
+    xmlCell(t.m, "Number"),
+    xmlCell(t.gy, "Number"),
+    xmlCell(t.d, "Number"),
+    xmlCell(t.v, "Number"),
+    xmlCell((t.sw || 0) - (t.sl || 0), "Number"),
+    xmlCell((t.lw || 0) - (t.ll || 0), "Number"),
+    xmlCell(t.pts, "Number")
+  ]));
+
+  const matchHeader = xmlRow([
+    xmlCell("Forduló"),
+    xmlCell("Dátum"),
+    xmlCell("Hazai csapat"),
+    xmlCell("Vendég csapat"),
+    xmlCell("Végeredmény"),
+    xmlCell("Típus")
+  ]);
+
+  const matchRows = (d.rawMatches || []).map(m => xmlRow([
+    xmlCell(m.forduloNev || ""),
+    xmlCell(m.datum || ""),
+    xmlCell(normTeam(m.hazai_csapat)),
+    xmlCell(normTeam(m.vendeg_csapat)),
+    xmlCell(m.papir_vegeredmeny || ""),
+    xmlCell(m.tipus || "")
+  ]));
+
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="Egyéni Ranglista">
+    <Table>
+      ${playerHeader}
+      ${playerRows.join("\n      ")}
+    </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Csapat Tabella">
+    <Table>
+      ${teamHeader}
+      ${teamRows.join("\n      ")}
+    </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Mérkőzések">
+    <Table>
+      ${matchHeader}
+      ${matchRows.join("\n      ")}
+    </Table>
+  </Worksheet>
+</Workbook>`;
+
+  const blob = new Blob(["\uFEFF", workbookXml], { type: "application/vnd.ms-excel;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `PDL_${st.season}_Ranglista.csv`;
+  a.download = `PDL_${st.season}_Liga.xls`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
