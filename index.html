@@ -143,19 +143,20 @@
       background: var(--surface);
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.84rem;
-      padding: 8px 10px;
+      font-size: 0.82rem;
+      padding: 8px 8px;
       border-radius: var(--radius-sm);
       cursor: pointer;
       box-shadow:
         3px 3px 8px var(--shadow-dark),
         -2px -2px 6px var(--shadow-light);
       transition: all 0.18s ease;
+      white-space: nowrap;
     }
 
     .topbar.compact .nav-btn {
       padding: 6px 8px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
 
     .nav-btn.active {
@@ -277,16 +278,6 @@
       border-bottom: none;
     }
 
-    .sub-pill {
-      display: inline-block;
-      font-size: 0.72rem;
-      color: var(--muted);
-      background: var(--bg);
-      padding: 2px 7px;
-      border-radius: 999px;
-      margin-left: 6px;
-    }
-
     .records-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -376,17 +367,17 @@
       </div>
 
       <nav class="nav-row" aria-label="Fő szekciók">
-        <button type="button" class="nav-btn active" data-target="sec-egyeni">Egyéni</button>
-        <button type="button" class="nav-btn" data-target="sec-csapat">Csapat</button>
+        <button type="button" class="nav-btn active" data-target="sec-ranglista">Ranglista</button>
+        <button type="button" class="nav-btn" data-target="sec-csapat-ranglista">Csapat ranglista</button>
         <button type="button" class="nav-btn" data-target="sec-rekordok">Rekordok</button>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <section id="sec-egyeni" class="section neu-raised">
+    <section id="sec-ranglista" class="section neu-raised">
       <div class="section-header">
-        <h2 class="section-title">Egyéni statisztikák</h2>
+        <h2 class="section-title">Ranglista</h2>
         <span class="section-meta" id="egyeni-meta">Betöltés...</span>
       </div>
 
@@ -413,14 +404,14 @@
       <div id="egyeni-content" class="status-box neu-inset">Adatok betöltése a ligából...</div>
     </section>
 
-    <section id="sec-csapat" class="section neu-raised">
+    <section id="sec-csapat-ranglista" class="section neu-raised">
       <div class="section-header">
-        <h2 class="section-title">Csapatok és meccsek</h2>
+        <h2 class="section-title">Csapat ranglista</h2>
         <span class="section-meta" id="csapat-meta">Betöltés...</span>
       </div>
 
       <div class="controls">
-        <button type="button" class="chip active" data-team-view="standings">Tabella / Összesítő</button>
+        <button type="button" class="chip active" data-team-view="standings">Csapat ranglista</button>
         <button type="button" class="chip" data-team-view="matches">Lejátszott meccsek</button>
       </div>
 
@@ -451,6 +442,13 @@
 
     function normalizeName(name) {
       return String(name || "").trim().replace(/\s+/g, " ");
+    }
+
+    function getLastNameOnly(fullName) {
+      const clean = normalizeName(fullName);
+      if (!clean) return "";
+      const parts = clean.split(" ");
+      return parts[0];
     }
 
     function normalizeTeam(team) {
@@ -536,7 +534,7 @@
           if (!nev) continue;
           playerMap.set(nev.toLowerCase(), {
             nev,
-            becenev: p.becenev || "",
+            vezeteknev: getLastNameOnly(nev),
             csapat: normalizeTeam(p.csapat),
             nem: p.nem || "",
             d140: 0,
@@ -640,7 +638,7 @@
               if (!playerMap.has(key)) {
                 playerMap.set(key, {
                   nev,
-                  becenev: "",
+                  vezeteknev: getLastNameOnly(nev),
                   csapat: normalizeTeam(st.csapat),
                   nem: "",
                   d140: 0,
@@ -667,7 +665,7 @@
               const matchTotal = d140 + d170 + co70 + do100;
               if (!bestSingleMatchHighlight || matchTotal > bestSingleMatchHighlight.value) {
                 bestSingleMatchHighlight = {
-                  nev,
+                  nev: getLastNameOnly(nev),
                   csapat: pl.csapat || normalizeTeam(st.csapat) || "-",
                   datum: m.datum || "",
                   value: matchTotal
@@ -747,7 +745,7 @@
           if (state.teamFilter && p.csapat !== state.teamFilter) return false;
           if (state.genderFilter && p.nem !== state.genderFilter) return false;
           if (q) {
-            const hay = `${p.nev} ${p.becenev} ${p.csapat}`.toLowerCase();
+            const hay = `${p.nev} ${p.vezeteknev} ${p.csapat}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -756,7 +754,7 @@
           const diff = getSortMetricValue(b, state.sortBy) - getSortMetricValue(a, state.sortBy);
           if (diff !== 0) return diff;
           if (b.osszes !== a.osszes) return b.osszes - a.osszes;
-          return a.nev.localeCompare(b.nev, "hu");
+          return a.vezeteknev.localeCompare(b.vezeteknev, "hu");
         });
 
       meta.textContent = `${d.season} • ${filtered.length} játékos • ${d.loadedFilesCount} adatfájl`;
@@ -772,7 +770,7 @@
           <thead>
             <tr>
               <th>#</th>
-              <th>Játékos</th>
+              <th>Név</th>
               <th>Csapat</th>
               <th class="num">140+</th>
               <th class="num">170+</th>
@@ -785,10 +783,7 @@
             ${filtered.map((p, idx) => `
               <tr>
                 <td>${idx + 1}.</td>
-                <td>
-                  <strong>${escapeHtml(p.nev)}</strong>
-                  ${p.becenev ? `<span class="sub-pill">${escapeHtml(p.becenev)}</span>` : ""}
-                </td>
+                <td><strong>${escapeHtml(p.vezeteknev)}</strong></td>
                 <td>${escapeHtml(p.csapat || "-")}</td>
                 <td class="num">${p.d140}</td>
                 <td class="num">${p.d170}</td>
@@ -921,31 +916,31 @@
       const cards = [
         top140 && {
           label: "Legtöbb 140+ dobás",
-          who: top140.nev,
+          who: top140.vezeteknev,
           sub: top140.csapat || "-",
           val: `${top140.d140} db`
         },
         top170 && {
           label: "Legtöbb 170+ dobás",
-          who: top170.nev,
+          who: top170.vezeteknev,
           sub: top170.csapat || "-",
           val: `${top170.d170} db`
         },
         topCo70 && {
           label: "Legtöbb 70+ kiszálló",
-          who: topCo70.nev,
+          who: topCo70.vezeteknev,
           sub: topCo70.csapat || "-",
           val: `${topCo70.co70} db`
         },
         topDo100 && {
           label: "Legtöbb 100+ kiszálló (DO)",
-          who: topDo100.nev,
+          who: topDo100.vezeteknev,
           sub: topDo100.csapat || "-",
           val: `${topDo100.do100} db`
         },
         topAll && {
           label: "Összesített kiemelés bajnoka",
-          who: topAll.nev,
+          who: topAll.vezeteknev,
           sub: topAll.csapat || "-",
           val: `${topAll.osszes} db`
         },
@@ -1044,8 +1039,8 @@
       }
 
       const sections = [
-        { id: "sec-egyeni", btn: document.querySelector('.nav-btn[data-target="sec-egyeni"]') },
-        { id: "sec-csapat", btn: document.querySelector('.nav-btn[data-target="sec-csapat"]') },
+        { id: "sec-ranglista", btn: document.querySelector('.nav-btn[data-target="sec-ranglista"]') },
+        { id: "sec-csapat-ranglista", btn: document.querySelector('.nav-btn[data-target="sec-csapat-ranglista"]') },
         { id: "sec-rekordok", btn: document.querySelector('.nav-btn[data-target="sec-rekordok"]') }
       ];
 
