@@ -1463,6 +1463,7 @@ select.full-select {
   flex-direction: column;
   gap: 2px;
   margin-bottom: 6px;
+  position: relative;
 }
 
 .form-field label {
@@ -1479,6 +1480,54 @@ select.full-select {
   height: 32px;
   padding: 4px 8px;
   font-size: 0.82rem;
+}
+
+.suggest-list {
+  display: none;
+  flex-direction: column;
+  max-height: 170px;
+  overflow-y: auto;
+  margin-top: 4px;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  border: 1.5px solid var(--menu-border);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+}
+
+.suggest-list.open {
+  display: flex;
+}
+
+.suggest-item {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.16);
+  background: transparent;
+  color: var(--text);
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.suggest-item:last-child {
+  border-bottom: none;
+}
+
+.suggest-item:hover {
+  background: rgba(33, 150, 243, 0.12);
+}
+
+.suggest-sub {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .theme-option {
