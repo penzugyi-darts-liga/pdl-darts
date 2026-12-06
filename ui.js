@@ -71,13 +71,39 @@ function isRegularSeasonFinished() {
   return baseRoundNames.size >= 13 && !d.teamStandings.hasPlayoff;
 }
 
-function triggerStartPlayoff() {
+function applyChosenPlayoffMode(chosenMode) {
+  st.playoffMode = chosenMode;
   st.playoffCleared = false;
   st.showBaseArchive = false;
   savePrefs();
   syncResetPlayoffMenuItem();
+  closeModal();
   recomputeAndRenderAll();
   switchView("standings");
+}
+
+function triggerStartPlayoff() {
+  openModal(
+    "Rájátszás indítása",
+    `
+      <div class="muted" style="margin-bottom:10px;line-height:1.42;">
+        Az alapszakasz lezárul. Az utolsó csapat kiesik, a többiek két ágra kerülnek. Válaszd ki a rájátszás feltételeit!
+      </div>
+      <div class="dash-stack" style="gap:7px;">
+        <button type="button" class="btn-primary" id="pmode-full" style="width:100%;padding:10px;">Összes pontátvitel (szett/leg is)</button>
+        <button type="button" class="btn-primary" id="pmode-pts" style="width:100%;padding:10px;">Csak pontátvitel</button>
+        <button type="button" class="btn-primary" id="pmode-bonus" style="width:100%;padding:10px;">Bónusz pontrendszer</button>
+        <button type="button" class="btn-secondary" id="pmode-clean" style="width:100%;padding:9px;font-weight:800;">Tisztán lappal</button>
+      </div>
+    `,
+    `<button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>`
+  );
+
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.getElementById("pmode-full")?.addEventListener("click", () => applyChosenPlayoffMode(PLAYOFF_MODES.FULL_CARRY));
+  document.getElementById("pmode-pts")?.addEventListener("click", () => applyChosenPlayoffMode(PLAYOFF_MODES.POINTS_ONLY));
+  document.getElementById("pmode-bonus")?.addEventListener("click", () => applyChosenPlayoffMode(PLAYOFF_MODES.BONUS));
+  document.getElementById("pmode-clean")?.addEventListener("click", () => applyChosenPlayoffMode(PLAYOFF_MODES.CLEAN_SLATE));
 }
 
 function getKnownNameSuggestions() {
