@@ -237,9 +237,13 @@ function resolveUrl(url, seasonBase) {
   return `${seasonBase}/${u.replace(/^\/+/, "")}`;
 }
 
+function isPlayoffRoundLabel(text) {
+  return /rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz|\br\s*\d+/i.test(String(text || ""));
+}
+
 function getRoundSortKey(roundName, fallbackForduloNum) {
   const trimmed = String(roundName || "").trim();
-  const isPlayoff = /rájátszás|alsóház|felsőház/i.test(trimmed);
+  const isPlayoff = isPlayoffRoundLabel(trimmed);
   const numMatch = trimmed.match(/\d+/);
   const num = numMatch ? Number(numMatch[0]) : (Number(fallbackForduloNum) || 999);
   return isPlayoff ? 1000 + num : num;
@@ -249,7 +253,7 @@ function extractRoundLabel(roundName, fallbackIdx, fallbackForduloNum) {
   const trimmed = String(roundName || "").trim();
   const numMatch = trimmed.match(/\d+/);
   const num = numMatch ? Number(numMatch[0]) : (Number(fallbackForduloNum) || null);
-  if (/rájátszás|alsóház|felsőház/i.test(trimmed)) {
+  if (isPlayoffRoundLabel(trimmed)) {
     return num ? `R${num}` : "R";
   }
   if (num && num >= 1 && num <= 20) return `${num}.`;
@@ -502,7 +506,7 @@ function computeRankHistory(rawMatches, playerMetaMap, resolver) {
 
   for (const rName of sortedRoundNames) {
     const roundItems = groups.get(rName);
-    if (!/rájátszás|alsóház|felsőház/i.test(rName)) baseFallback += 1;
+    if (!isPlayoffRoundLabel(rName)) baseFallback += 1;
     const label = extractRoundLabel(rName, baseFallback, roundItems[0]?.fordulo);
 
     const activePlayers = new Set();
@@ -874,7 +878,7 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
   const isPlayoffMatch = m => {
     const t = String(m.tipus || "").toLowerCase();
     const n = String(m.forduloNev || "").toLowerCase();
-    return t.includes("rajatszas") || n.includes("rájátszás") || n.includes("alsóház") || n.includes("felsőház");
+    return t.includes("rajatszas") || t.includes("rájátszás") || n.includes("rájátszás") || n.includes("rajatszas") || n.includes("alsóház") || n.includes("alsohaz") || n.includes("felsőház") || n.includes("felsohaz");
   };
 
   const baseMatches = rawMatches.filter(m => !isPlayoffMatch(m)).sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || "")));
@@ -897,10 +901,10 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
     const n = String(m.forduloNev || "").toLowerCase();
     const ht = normTeam(m.hazai_csapat);
     const vt = normTeam(m.vendeg_csapat);
-    if (t.includes("felso") || n.includes("felsőház")) {
+    if (t.includes("felso") || t.includes("felső") || n.includes("felsőház") || n.includes("felsohaz")) {
       if (ht) upperSet.add(ht);
       if (vt) upperSet.add(vt);
-    } else if (t.includes("also") || n.includes("alsóház")) {
+    } else if (t.includes("also") || t.includes("alsó") || n.includes("alsóház") || n.includes("alsohaz")) {
       if (ht) lowerSet.add(ht);
       if (vt) lowerSet.add(vt);
     }
