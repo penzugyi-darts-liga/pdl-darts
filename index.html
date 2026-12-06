@@ -356,7 +356,6 @@
       color: var(--text);
     }
 
-    /* LENYILÓ RÉSZLETES BLOKK */
     .p-details {
       margin-top: 10px;
       padding-top: 10px;
@@ -462,11 +461,11 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
     }
 
     th, td {
-      padding: 8px 8px;
+      padding: 7px 6px;
       border-bottom: 1px solid rgba(163, 177, 198, 0.35);
       text-align: left;
       white-space: nowrap;
@@ -479,7 +478,7 @@
 
     th {
       color: var(--muted);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
     }
 
@@ -535,6 +534,14 @@
 
       .rec-grid {
         grid-template-columns: repeat(2, 1fr);
+      }
+
+      table {
+        font-size: 0.84rem;
+      }
+
+      th, td {
+        padding: 8px 10px;
       }
     }
   </style>
@@ -996,8 +1003,7 @@
             datum: m.datum || "",
             hazai: bankAliasMap.get(hTeam.toLowerCase()) || hTeam,
             vendeg: bankAliasMap.get(vTeam.toLowerCase()) || vTeam,
-            eredmeny: m.papir_vegeredmeny || "-",
-            helyszin: m.helyszin || ""
+            eredmeny: m.papir_vegeredmeny || "-"
           });
 
           if (hTeam && vTeam && res) {
@@ -1269,8 +1275,8 @@
 
       if (st.cview === "matches") {
         info.textContent = `${d.matches.length} meccs`;
-        out.innerHTML = `<div class="table-box neu-inset"><table><thead><tr><th>Dátum</th><th>Hazai</th><th>Vendég</th><th class="num">Eredmény</th><th>Helyszín</th></tr></thead><tbody>` +
-          d.matches.map(m => `<tr><td>${esc(m.datum)}</td><td>${esc(m.hazai)}</td><td>${esc(m.vendeg)}</td><td class="num"><strong>${esc(m.eredmeny)}</strong></td><td>${esc(m.helyszin)}</td></tr>`).join("") +
+        out.innerHTML = `<div class="table-box neu-inset"><table><thead><tr><th>Dátum</th><th>Hazai</th><th>Vendég</th><th class="num">Eredmény</th></tr></thead><tbody>` +
+          d.matches.map(m => `<tr><td>${esc(m.datum)}</td><td>${esc(m.hazai)}</td><td>${esc(m.vendeg)}</td><td class="num"><strong>${esc(m.eredmeny)}</strong></td></tr>`).join("") +
           `</tbody></table></div>`;
         return;
       }
