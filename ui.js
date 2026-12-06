@@ -563,7 +563,7 @@ function styledCell(val, style, numFmt) {
 
 function makeSheetFromStyledRows(aoaRows, colWidths) {
   const ws = {};
-  let maxR = aoaRows.length;
+  const maxR = aoaRows.length;
   let maxC = 0;
 
   aoaRows.forEach((rowArr, rIdx) => {
@@ -632,7 +632,39 @@ function formatXlsxTimestamp() {
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
-function exportExcelData() {
+async function deliverXlsxWorkbook(wb, fileName) {
+  const outBuf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const file = new File([outBuf], fileName, { type: mimeType });
+
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: fileName
+        });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return;
+      }
+    }
+  }
+
+  const blob = new Blob([outBuf], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportExcelData() {
   const d = st.data;
   if (!d) return;
   if (typeof XLSX === "undefined") {
@@ -652,7 +684,6 @@ function exportExcelData() {
   ];
   const headerRow1 = h1Labels.map(lbl => styledCell(lbl, styles.header));
 
-  // 1. MUNKALAP: AKTUÁLIS CSAPAT TABELLA / RÁJÁTSZÁS ÁLLÁSA
   const sheet1Name = isPlayoffActive ? "Rájátszás Állása" : "Csapat Tabella";
   const rows1 = [headerRow1];
 
@@ -682,14 +713,12 @@ function exportExcelData() {
   }
   XLSX.utils.book_append_sheet(wb, makeSheetFromStyledRows(rows1, Array(13).fill(18)), sheet1Name);
 
-  // 2. MUNKALAP: ALAPSZAKASZ ARCHÍVUM
   const rowsArchive = [headerRow1];
   (ts.baseRows || []).forEach((sor, idx) => {
     rowsArchive.push(buildTabellaExcelRow(idx + 1, sor, idx % 2 === 1, styles));
   });
   XLSX.utils.book_append_sheet(wb, makeSheetFromStyledRows(rowsArchive, Array(13).fill(18)), "Alapszakasz Archívum");
 
-  // 3. MUNKALAP: EGYÉNI RANGLISTA
   const h2Labels = [
     "Helyezés", "Név", "Csapat", "Mérkőzés", "Pont",
     "Nyert leg", "Vesztett leg", "Leg különbség", "Átlag",
@@ -704,7 +733,6 @@ function exportExcelData() {
   });
   XLSX.utils.book_append_sheet(wb, makeSheetFromStyledRows(rowsRank, [12, 24, 18, 13, 11, 13, 14, 15, 12, 10, 10, 11, 11]), "Egyéni Ranglista");
 
-  // 4. MUNKALAP: NÉVSOR (ABC SORREND)
   const rowsAlpha = [headerRow2];
   const nevsorJatekosok = [...jatekosok].sort((a, b) => a.name.localeCompare(b.name, "hu"));
   nevsorJatekosok.forEach((stat, idx) => {
@@ -713,7 +741,6 @@ function exportExcelData() {
   });
   XLSX.utils.book_append_sheet(wb, makeSheetFromStyledRows(rowsAlpha, [12, 24, 18, 13, 11, 13, 14, 15, 12, 10, 10, 11, 11]), "Névsor");
 
-  // 5. FORDULÓK RÉSZLETEI (KÜLÖN FÜL MINDEN FORDULÓNAK)
   const resolver = cachedContext?.resolver || (n => normName(n));
   const groupedRounds = new Map();
   for (const m of (d.rawMatches || [])) {
@@ -814,10 +841,10 @@ function exportExcelData() {
     );
   });
 
-  XLSX.writeFile(wb, `PDL_Export_${formatXlsxTimestamp()}.xlsx`);
+  await deliverXlsxWorkbook(wb, `PDL_Export_${formatXlsxTimestamp()}.xlsx`);
 }
 
-function exportManualFixesToExcel() {
+async function exportManualFixesToExcel() {
   const edits = st.fixerEdits || {};
   const baseMatches = cachedContext?.baseRawMatches || [];
   if (typeof XLSX === "undefined") {
@@ -888,7 +915,7 @@ function exportManualFixesToExcel() {
   });
 
   XLSX.utils.book_append_sheet(wb, makeSheetFromStyledRows(rows, Array(9).fill(22)), "Adatjavítások");
-  XLSX.writeFile(wb, `PDL_Javitasok_${formatXlsxTimestamp()}.xlsx`);
+  await deliverXlsxWorkbook(wb, `PDL_Javitasok_${formatXlsxTimestamp()}.xlsx`);
 }
 
 function renderFixer() {
