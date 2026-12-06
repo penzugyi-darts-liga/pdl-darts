@@ -35,6 +35,38 @@ function syncResetPlayoffMenuItem() {
   resetBtn.classList.toggle("hidden-item", Boolean(st.playoffCleared));
 }
 
+function isRegularSeasonFinished() {
+  const d = st.data;
+  if (!d || !d.teamStandings) return false;
+  if (d.teamStandings.hasPlayoff) return false;
+
+  const baseRows = d.teamStandings.baseRows || [];
+  if (!baseRows.length) return false;
+
+  const targetRounds = parseNonNegInt(st.leagueRounds);
+  if (targetRounds > 0) {
+    const maxPlayed = Math.max(0, ...baseRows.map(t => Number(t.m || 0)));
+    return maxPlayed >= targetRounds;
+  }
+
+  const baseRoundNames = new Set(
+    (d.rawMatches || [])
+      .filter(m => !/rájátszás|alsóház|felsőház|rajatszas|alsohaz|felsohaz/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`))
+      .map(m => normName(m.forduloNev || ""))
+      .filter(Boolean)
+  );
+  return baseRoundNames.size >= 13;
+}
+
+function triggerStartPlayoff() {
+  st.playoffCleared = false;
+  st.showBaseArchive = false;
+  savePrefs();
+  syncResetPlayoffMenuItem();
+  recomputeAndRenderAll();
+  switchView("standings");
+}
+
 function switchView(nextView) {
   if (nextView !== "fixer") st.prevView = nextView;
   st.view = nextView;
@@ -426,8 +458,18 @@ function renderHome() {
 
   const top3 = d.players.slice(0, 3);
   const medals = ["🥇", "🥈", "🥉"];
+  const showPlayoffBanner = isRegularSeasonFinished();
 
   out.innerHTML = `
+    ${showPlayoffBanner ? `
+      <div class="start-playoff-banner">
+        <button type="button" class="start-playoff-btn" id="home-start-playoff-btn">
+          <span>▶</span>
+          <span>RÁJÁTSZÁS INDÍTÁSA</span>
+        </button>
+      </div>
+    ` : ""}
+
     <div class="dash-sec-title">A HÉT JÁTÉKOSAI (${esc(lastRound)})</div>
     <div class="dash-stack">
       ${bestRoundAvg ? `
@@ -481,6 +523,8 @@ function renderHome() {
       `).join("")}
     </div>
   `;
+
+  document.getElementById("home-start-playoff-btn")?.addEventListener("click", triggerStartPlayoff);
 
   out.querySelectorAll("[data-jump]").forEach(el => {
     el.addEventListener("click", () => switchView(el.dataset.jump));
