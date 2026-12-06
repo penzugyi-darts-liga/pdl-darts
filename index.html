@@ -111,38 +111,6 @@
       box-shadow: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
     }
 
-    .top-right-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .season-box {
-      display: flex;
-      gap: 4px;
-      padding: 3px;
-      border-radius: 9px;
-    }
-
-    .s-btn {
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
-      transition: all 0.15s ease;
-    }
-
-    .s-btn.active {
-      color: var(--accent);
-      box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
-    }
-
     .gear-btn {
       width: 34px;
       height: 34px;
@@ -164,7 +132,6 @@
       fill: currentColor;
     }
 
-    /* FOGASKERÉK LENYÍLÓ MENÜ */
     .gear-dropdown {
       display: none;
       position: absolute;
@@ -316,7 +283,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       padding: 0 2px;
     }
 
@@ -541,6 +508,149 @@
     select.full-select {
       width: 100%;
       font-weight: 700;
+      padding: 9px 12px;
+    }
+
+    .filter-chips-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .m-chip {
+      border: 1.5px solid var(--menu-border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .m-chip.active {
+      background: rgba(121, 85, 72, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    /* MÉRKŐZÉSEK KÁRTYA (ANDROID STÍLUS) */
+    .round-group-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 12px 2px 6px;
+    }
+
+    .match-card {
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      background: var(--surface-elevated);
+      border: 1.5px solid var(--menu-border);
+      box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+    }
+
+    .match-card-top {
+      display: grid;
+      grid-template-columns: 1fr auto minmax(0, 1fr) 18px;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mc-home {
+      font-weight: 800;
+      font-size: clamp(0.76rem, 3.4vw, 0.88rem);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mc-score-box {
+      background: #6d4c41;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.86rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mc-away {
+      font-weight: 800;
+      font-size: clamp(0.76rem, 3.4vw, 0.88rem);
+      text-transform: uppercase;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mc-arrow {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .match-card-body {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(128, 128, 128, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mc-sub-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      padding: 4px 2px;
+    }
+
+    .mc-sub-row.pair {
+      background: rgba(128, 128, 128, 0.08);
+      border-radius: 5px;
+      padding: 5px 4px;
+    }
+
+    .mc-p-home {
+      min-width: 0;
+    }
+
+    .mc-p-away {
+      min-width: 0;
+      text-align: right;
+    }
+
+    .mc-p-line {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mc-p-line.win {
+      font-weight: 800;
+    }
+
+    .mc-p-avg {
+      font-size: 0.64rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mc-sub-score {
+      text-align: center;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
     }
 
     .col-head {
@@ -1024,39 +1134,6 @@
       margin-top: 2px;
     }
 
-    .table-box {
-      overflow-x: auto;
-      border-radius: 10px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-
-    th, td {
-      padding: 7px 6px;
-      border-bottom: 1px solid rgba(163, 177, 198, 0.35);
-      text-align: left;
-      white-space: nowrap;
-    }
-
-    th.num, td.num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    th {
-      color: var(--muted);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-    }
-
-    tr:last-child td {
-      border-bottom: none;
-    }
-
     .rec-badge {
       padding: 4px 8px;
       border-radius: 6px;
@@ -1238,7 +1315,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* ADATJAVÍTÓ */
     .fixer-group {
       border-radius: 10px;
       padding: 10px 12px;
@@ -1309,7 +1385,7 @@
       cursor: pointer;
     }
 
-    /* MODÁLIS DIALÓGUSOK */
+    /* KOMPAKT MODÁLIS DIALÓGUSOK */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -1327,21 +1403,21 @@
 
     .modal-box {
       width: 100%;
-      max-width: 520px;
-      max-height: 85vh;
+      max-width: 440px;
+      max-height: 82vh;
       overflow-y: auto;
       background: var(--menu-bg);
       color: var(--text);
       border: 2px solid var(--menu-border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px 16px;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     }
 
     .modal-title {
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 900;
-      margin: 0 0 12px;
+      margin: 0 0 10px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -1351,44 +1427,47 @@
       display: flex;
       justify-content: flex-end;
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 10px;
     }
 
     .form-grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .form-field {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-bottom: 10px;
+      gap: 3px;
+      margin-bottom: 8px;
     }
 
     .form-field label {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       color: var(--muted);
     }
 
     .form-field input, .form-field select {
       width: 100%;
+      height: 36px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
     }
 
     .theme-option {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: 8px;
       border: 1.5px solid var(--menu-border);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       cursor: pointer;
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
 
     .theme-option.selected {
@@ -1402,8 +1481,8 @@
     }
 
     .swatch-box {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       border-radius: 4px;
       border: 1px solid rgba(128, 128, 128, 0.35);
     }
@@ -1416,25 +1495,17 @@
     }
 
     .help-acc-head {
-      padding: 10px 12px;
+      padding: 9px 12px;
       font-weight: 800;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: var(--accent);
       cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
     }
 
     .help-acc-body {
-      display: none;
-      padding: 0 12px 10px;
-      font-size: 0.78rem;
-      line-height: 1.45;
-    }
-
-    .help-acc.open .help-acc-body {
-      display: block;
+      padding: 0 12px 9px;
+      font-size: 0.76rem;
+      line-height: 1.42;
     }
 
     .muted {
@@ -1493,15 +1564,9 @@
           <button type="button" class="home-pill" id="home-btn">Főoldal</button>
         </div>
 
-        <div class="top-right-controls">
-          <div class="season-box neu-inset">
-            <button type="button" class="s-btn active" data-season="2026">2026</button>
-            <button type="button" class="s-btn" data-season="2027">2027</button>
-          </div>
-          <button type="button" class="gear-btn" id="gear-btn" aria-label="Beállítások menü">
-            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-          </button>
-        </div>
+        <button type="button" class="gear-btn" id="gear-btn" aria-label="Beállítások menü">
+          <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        </button>
       </div>
 
       <div class="gear-dropdown" id="gear-dropdown">
@@ -1646,6 +1711,17 @@
         <div class="sec-head">
           <h2>Mérkőzések</h2>
         </div>
+
+        <div class="filter-chips-row" id="matches-branch-chips">
+          <button type="button" class="m-chip active" data-mbranch="all">Összes</button>
+          <button type="button" class="m-chip" data-mbranch="upper">Felső ág</button>
+          <button type="button" class="m-chip" data-mbranch="lower">Alsó ág</button>
+        </div>
+
+        <div class="filters">
+          <select id="matches-round-select" class="full-select"><option value="">Összes forduló</option></select>
+        </div>
+
         <div id="matches-out" class="muted">Betöltés...</div>
       </section>
     </div>
@@ -1711,7 +1787,6 @@
     </div>
   </main>
 
-  <!-- MODÁLIS ABLAK -->
   <div class="modal-backdrop" id="modal-backdrop">
     <div class="modal-box" id="modal-box">
       <div class="modal-title" id="modal-title"></div>
@@ -1722,6 +1797,7 @@
 
   <script>
     const REPO_BASE = "https://raw.githubusercontent.com/veresszoltan1970-cyber/PDL/main";
+    const ADMIN_PASS = "PDL2366!";
 
     const THEMES = {
       traditional: {
@@ -1866,6 +1942,9 @@
       teamDetailed: false,
       showBaseArchive: false,
       expandedTeam: null,
+      matchBranch: "all",
+      matchRound: "",
+      expandedMatchKey: null,
       recTab: "individual",
       recType: IND_RECORD_TYPES[0],
       recPlayerQuery: "",
@@ -2860,7 +2939,6 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    /* MODÁLIS KEZELŐ */
     function openModal(title, bodyHtml, footerHtml) {
       document.getElementById("modal-title").innerHTML = title;
       document.getElementById("modal-body").innerHTML = bodyHtml;
@@ -2877,7 +2955,37 @@
       if (e.target.id === "modal-backdrop") closeModal();
     });
 
-    /* FOGASKERÉK MŰVELETEK */
+    function askPasswordThen(onSuccess) {
+      openModal(
+        "Jelszó szükséges",
+        `
+          <div class="form-field">
+            <label>Add meg a jelszót:</label>
+            <input type="password" id="admin-pwd-input" placeholder="Jelszó..." autocomplete="off" />
+            <div id="admin-pwd-err" style="color:#c62828;font-size:0.72rem;font-weight:700;display:none;margin-top:3px;">Hibás jelszó!</div>
+          </div>
+        `,
+        `
+          <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+          <button type="button" class="btn-primary" id="admin-pwd-ok">Belépés</button>
+        `
+      );
+      const inp = document.getElementById("admin-pwd-input");
+      const err = document.getElementById("admin-pwd-err");
+      const verify = () => {
+        if ((inp?.value || "") === ADMIN_PASS) {
+          closeModal();
+          onSuccess();
+        } else if (err) {
+          err.style.display = "block";
+        }
+      };
+      document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+      document.getElementById("admin-pwd-ok")?.addEventListener("click", verify);
+      inp?.addEventListener("keydown", e => { if (e.key === "Enter") verify(); });
+      setTimeout(() => inp?.focus(), 40);
+    }
+
     function handleGearAction(action) {
       document.getElementById("gear-dropdown")?.classList.remove("open");
 
@@ -2897,9 +3005,7 @@
         document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
         document.querySelectorAll("[data-pick-season]").forEach(el => {
           el.addEventListener("click", () => {
-            const ev = el.dataset.pickSeason;
-            st.season = ev;
-            document.querySelectorAll(".s-btn").forEach(x => x.classList.toggle("active", x.dataset.season === ev));
+            st.season = el.dataset.pickSeason;
             closeModal();
             refresh();
           });
@@ -2908,8 +3014,10 @@
       }
 
       if (action === "fixer") {
-        renderFixer();
-        switchView("fixer");
+        askPasswordThen(() => {
+          renderFixer();
+          switchView("fixer");
+        });
         return;
       }
 
@@ -2960,11 +3068,13 @@
       }
 
       if (action === "reset-playoff") {
-        st.playoffCleared = true;
-        st.showBaseArchive = false;
-        savePrefs();
-        recomputeAndRenderAll();
-        openModal("Értesítés", `<div style="font-size:0.9rem;">Rájátszás törölve, alapszakasz visszaállítva!</div>`);
+        askPasswordThen(() => {
+          st.playoffCleared = true;
+          st.showBaseArchive = false;
+          savePrefs();
+          recomputeAndRenderAll();
+          openModal("Értesítés", `<div style="font-size:0.9rem;">Rájátszás törölve, alapszakasz visszaállítva!</div>`);
+        });
         return;
       }
 
@@ -3632,22 +3742,119 @@
       });
     }
 
+    function formatShortRoundHeader(rName) {
+      const s = String(rName || "").trim();
+      const m = s.match(/rájátszás\s*(\d+)/i);
+      if (m) return `Rájátszás ${m[1]}.`;
+      return s;
+    }
+
     function renderMatchesAndSchedule() {
       const mOut = document.getElementById("matches-out");
+      const rSel = document.getElementById("matches-round-select");
       const sOut = document.getElementById("schedule-out");
       const d = st.data;
       if (!d) return;
 
-      const reversed = [...(d.rawMatches || [])].reverse();
+      const allRaw = [...(d.rawMatches || [])].sort((a, b) =>
+        (getRoundSortKey(b.forduloNev, b.fordulo) - getRoundSortKey(a.forduloNev, a.fordulo)) ||
+        String(b.datum || "").localeCompare(String(a.datum || ""))
+      );
+
+      let branchFiltered = allRaw;
+      if (st.matchBranch === "upper") {
+        branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("felso") || String(m.forduloNev || "").toLowerCase().includes("felsőház"));
+      } else if (st.matchBranch === "lower") {
+        branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("also") || String(m.forduloNev || "").toLowerCase().includes("alsóház"));
+      }
+
+      const roundNames = Array.from(new Set(branchFiltered.map(m => normName(m.forduloNev || "Forduló"))));
+      if (rSel) {
+        const prevR = st.matchRound && roundNames.includes(st.matchRound) ? st.matchRound : "";
+        st.matchRound = prevR;
+        rSel.innerHTML = `<option value="">Összes forduló</option>` +
+          roundNames.map(rn => `<option value="${esc(rn)}" ${rn === st.matchRound ? "selected" : ""}>${esc(formatShortRoundHeader(rn))}</option>`).join("");
+      }
+
+      const finalMatches = st.matchRound
+        ? branchFiltered.filter(m => normName(m.forduloNev || "Forduló") === st.matchRound)
+        : branchFiltered;
+
       if (mOut) {
-        mOut.innerHTML = `<div class="table-box neu-inset"><table><thead><tr><th>Dátum</th><th>Hazai</th><th>Vendég</th><th class="num">Eredmény</th></tr></thead><tbody>` +
-          reversed.map(m => `<tr><td>${esc(m.datum || "")}</td><td>${esc(normTeam(m.hazai_csapat))}</td><td>${esc(normTeam(m.vendeg_csapat))}</td><td class="num"><strong>${esc(m.papir_vegeredmeny || "-")}</strong></td></tr>`).join("") +
-          `</tbody></table></div>`;
+        if (!finalMatches.length) {
+          mOut.innerHTML = `<div class="muted">Nincs megjeleníthető mérkőzés.</div>`;
+        } else {
+          const grouped = new Map();
+          for (const m of finalMatches) {
+            const rn = normName(m.forduloNev || "Forduló");
+            if (!grouped.has(rn)) grouped.set(rn, []);
+            grouped.get(rn).push(m);
+          }
+
+          let html = "";
+          grouped.forEach((items, rn) => {
+            html += `<div class="round-group-title">${esc(formatShortRoundHeader(rn))}</div>`;
+            items.forEach((m, idx) => {
+              const mKey = `${rn}__${idx}__${m.hazai_csapat}__${m.vendeg_csapat}`;
+              const isOpen = st.expandedMatchKey === mKey;
+              const hName = normTeam(m.hazai_csapat);
+              const vName = normTeam(m.vendeg_csapat);
+              const resStr = String(m.papir_vegeredmeny || "-").replace(/\s*:\s*/, " : ");
+
+              const subRows = (m.meccsek || []).map(g => {
+                const isPair = isPairName(g.hazai) || isPairName(g.vendeg);
+                const pr = parsePair(g.eredmeny);
+                const hWin = pr ? pr.a > pr.b : false;
+                const vWin = pr ? pr.b > pr.a : false;
+                const hLines = String(g.hazai || "").split("-").map(x => x.trim()).filter(Boolean);
+                const vLines = String(g.vendeg || "").split("-").map(x => x.trim()).filter(Boolean);
+                const ha = Number(g.h_atlag || 0);
+                const va = Number(g.v_atlag || 0);
+
+                return `
+                  <div class="mc-sub-row ${isPair ? "pair" : ""}">
+                    <div class="mc-p-home">
+                      ${hLines.map(l => `<div class="mc-p-line ${hWin ? "win" : ""}">${esc(l)}</div>`).join("")}
+                      ${!isPair && ha > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(ha)}</div>` : ""}
+                    </div>
+                    <div class="mc-sub-score">${esc(g.eredmeny || "")}</div>
+                    <div class="mc-p-away">
+                      ${vLines.map(l => `<div class="mc-p-line ${vWin ? "win" : ""}">${esc(l)}</div>`).join("")}
+                      ${!isPair && va > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(va)}</div>` : ""}
+                    </div>
+                  </div>
+                `;
+              }).join("");
+
+              html += `
+                <div class="match-card" data-mkey="${esc(mKey)}">
+                  <div class="match-card-top">
+                    <div class="mc-home">${esc(hName)}</div>
+                    <div class="mc-score-box">${esc(resStr)}</div>
+                    <div class="mc-away">${esc(vName)}</div>
+                    <div class="mc-arrow">${isOpen ? "▴" : "▾"}</div>
+                  </div>
+                  ${isOpen ? `<div class="match-card-body">${subRows || `<div class="muted">Nincs adat.</div>`}</div>` : ""}
+                </div>
+              `;
+            });
+          });
+
+          mOut.innerHTML = html;
+
+          mOut.querySelectorAll(".match-card").forEach(card => {
+            card.addEventListener("click", () => {
+              const mk = card.dataset.mkey;
+              st.expandedMatchKey = st.expandedMatchKey === mk ? null : mk;
+              renderMatchesAndSchedule();
+            });
+          });
+        }
       }
 
       if (sOut) {
         const groups = new Map();
-        for (const m of (d.rawMatches || [])) {
+        for (const m of allRaw) {
           const rn = normName(m.forduloNev || "Forduló");
           if (!groups.has(rn)) groups.set(rn, []);
           groups.get(rn).push(m);
@@ -3659,7 +3866,7 @@
           return `
             <div class="p-card neu-card" style="cursor:default;">
               <div class="team-detail-top" style="margin-bottom:6px;">
-                <span class="team-detail-name">${esc(rn)}</span>
+                <span class="team-detail-name">${esc(formatShortRoundHeader(rn))}</span>
                 <span class="muted">${esc(dt)}</span>
               </div>
               <div class="team-sub-list">
@@ -4045,6 +4252,7 @@
     async function refresh() {
       st.expandedName = null;
       st.expandedTeam = null;
+      st.expandedMatchKey = null;
       st.expandedRecordKey = null;
       st.data = await loadSeason(st.season);
       fillTeams(st.data ? st.data.players : []);
@@ -4089,12 +4297,22 @@
       renderFixer();
     });
 
-    document.querySelectorAll(".s-btn").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll(".s-btn").forEach(x => x.classList.remove("active"));
-      b.classList.add("active");
-      st.season = b.dataset.season;
-      refresh();
-    }));
+    document.querySelectorAll(".m-chip[data-mbranch]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".m-chip[data-mbranch]").forEach(x => x.classList.remove("active"));
+        btn.classList.add("active");
+        st.matchBranch = btn.dataset.mbranch;
+        st.matchRound = "";
+        st.expandedMatchKey = null;
+        renderMatchesAndSchedule();
+      });
+    });
+
+    document.getElementById("matches-round-select")?.addEventListener("change", e => {
+      st.matchRound = e.target.value;
+      st.expandedMatchKey = null;
+      renderMatchesAndSchedule();
+    });
 
     document.querySelectorAll(".menu-tile").forEach(tile => tile.addEventListener("click", () => {
       switchView(tile.dataset.view);
