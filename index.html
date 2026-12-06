@@ -61,12 +61,6 @@
       max-width: 980px;
       margin: 0 auto;
       display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .top-row {
-      display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
@@ -77,7 +71,7 @@
       align-items: center;
       gap: 7px;
       font-weight: 900;
-      font-size: 0.96rem;
+      font-size: 0.98rem;
       color: var(--text);
     }
 
@@ -95,12 +89,12 @@
       border-radius: 9px;
     }
 
-    .s-btn, .nav-btn {
+    .s-btn {
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--muted);
       border-radius: 8px;
-      padding: 6px 9px;
+      padding: 6px 10px;
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
@@ -108,15 +102,9 @@
       transition: all 0.15s ease;
     }
 
-    .s-btn.active, .nav-btn.active {
+    .s-btn.active {
       color: var(--accent);
       box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
-    }
-
-    .nav-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
     }
 
     .wrap {
@@ -128,55 +116,65 @@
       gap: 18px;
     }
 
-    /* IKONOS 2x3 MENŰ RÁCS */
+    /* FIX 6 OSZLOPOS IKONOS SOR (MOBILON ÉS PC-N IS) */
     .menu-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
     }
 
     .menu-tile {
       background: #f8f9fb;
-      border-radius: 12px;
-      padding: 16px 10px 14px;
+      border-radius: 10px;
+      padding: 8px 3px 7px;
+      min-height: 76px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 5px;
       cursor: pointer;
-      border: 2px solid var(--tile-border, rgba(33, 150, 243, 0.35));
-      box-shadow: 4px 4px 10px rgba(163, 177, 198, 0.45), -4px -4px 10px rgba(255, 255, 255, 0.8);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      border: 1.5px solid var(--tile-border, rgba(33, 150, 243, 0.35));
+      box-shadow: 3px 3px 8px rgba(163, 177, 198, 0.45), -3px -3px 8px rgba(255, 255, 255, 0.8);
+      transition: transform 0.12s ease;
+      min-width: 0;
     }
 
     .menu-tile:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     .menu-icon-box {
-      width: 58px;
-      height: 58px;
-      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
       background: var(--tile-icon-bg, rgba(33, 150, 243, 0.14));
       border: 1.5px solid var(--tile-border, rgba(33, 150, 243, 0.45));
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--tile-color, #1976d2);
+      flex-shrink: 0;
     }
 
     .menu-icon-box svg {
-      width: 30px;
-      height: 30px;
+      width: 18px;
+      height: 18px;
       fill: currentColor;
+      display: block;
     }
 
     .menu-tile-label {
-      font-weight: 900;
-      font-size: 0.92rem;
+      font-weight: 800;
+      font-size: 0.62rem;
+      line-height: 1.1;
       color: #262b33;
       text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
     }
 
     .tile-cal { --tile-color: #1976d2; --tile-border: rgba(25, 118, 210, 0.45); --tile-icon-bg: rgba(25, 118, 210, 0.14); }
@@ -189,7 +187,7 @@
     .section {
       border-radius: 14px;
       padding: 12px 10px;
-      scroll-margin-top: 102px;
+      scroll-margin-top: 66px;
     }
 
     .sec-head {
@@ -535,7 +533,6 @@
     .mh-res.win { color: #2e7d32; }
     .mh-avg { text-align: right; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-    /* CSAPAT TABELLA */
     .team-col-head {
       display: grid;
       grid-template-columns: 38px minmax(0, 1fr) repeat(6, 23px) 26px;
@@ -792,7 +789,6 @@
       margin-top: 2px;
     }
 
-    /* REKORDOK */
     .rec-badge {
       padding: 4px 8px;
       border-radius: 6px;
@@ -852,7 +848,6 @@
       text-align: center;
     }
 
-    /* VS ELEMZÉS */
     .vs-pickers {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -981,19 +976,28 @@
     }
 
     @media (min-width: 720px) {
-      .topbar-inner {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-      }
-
-      .nav-row {
-        display: flex;
-      }
-
       .menu-grid {
-        grid-template-columns: repeat(6, 1fr);
-        gap: 10px;
+        gap: 12px;
+      }
+
+      .menu-tile {
+        padding: 14px 8px 12px;
+        min-height: 112px;
+        gap: 9px;
+      }
+
+      .menu-icon-box {
+        width: 54px;
+        height: 54px;
+      }
+
+      .menu-icon-box svg {
+        width: 28px;
+        height: 28px;
+      }
+
+      .menu-tile-label {
+        font-size: 0.88rem;
       }
 
       .section {
@@ -1013,21 +1017,14 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="top-row">
-        <div class="brand">
-          <span class="brand-dot"></span>
-          <span>PDL Darts Liga</span>
-        </div>
-        <div class="season-box neu-inset">
-          <button type="button" class="s-btn active" data-season="2026">2026</button>
-          <button type="button" class="s-btn" data-season="2027">2027</button>
-        </div>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>PDL Darts Liga</span>
       </div>
-      <nav class="nav-row">
-        <button type="button" class="nav-btn active" data-go="sec-ranglista">Ranglista</button>
-        <button type="button" class="nav-btn" data-go="sec-csapat">Csapat ranglista</button>
-        <button type="button" class="nav-btn" data-go="sec-rekord">Rekordok</button>
-      </nav>
+      <div class="season-box neu-inset">
+        <button type="button" class="s-btn active" data-season="2026">2026</button>
+        <button type="button" class="s-btn" data-season="2027">2027</button>
+      </div>
     </div>
   </header>
 
@@ -2786,8 +2783,9 @@
       }).join("") + `</div>`;
 
       out.querySelectorAll(".p-card[data-rkey]").forEach(card => {
+        const rk = card.dataset.rkey;
+        if (!rk) return;
         card.addEventListener("click", () => {
-          const rk = card.dataset.rkey;
           st.expandedRecordKey = st.expandedRecordKey === rk ? null : rk;
           renderRekord();
         });
@@ -2890,12 +2888,6 @@
       b.classList.add("active");
       st.season = b.dataset.season;
       refresh();
-    }));
-
-    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("active"));
-      b.classList.add("active");
-      document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: "smooth" });
     }));
 
     document.querySelectorAll(".menu-tile").forEach(tile => tile.addEventListener("click", () => {
