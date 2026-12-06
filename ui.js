@@ -80,6 +80,77 @@ function triggerStartPlayoff() {
   switchView("standings");
 }
 
+function getKnownNameSuggestions() {
+  const d = st.data;
+  const items = [];
+  const seen = new Set();
+
+  if (d?.players) {
+    for (const p of d.players) {
+      if (p.name && !seen.has(p.name.toLowerCase())) {
+        seen.add(p.name.toLowerCase());
+        items.push({ value: p.name, sub: p.team || "Játékos" });
+      }
+    }
+  }
+
+  const teams = new Set([
+    ...(d?.teamStandings?.baseRows || []).map(x => x.team),
+    ...(d?.players || []).map(x => x.team)
+  ]);
+
+  for (const t of teams) {
+    if (t && !seen.has(t.toLowerCase())) {
+      seen.add(t.toLowerCase());
+      items.push({ value: t, sub: "Csapat" });
+    }
+  }
+
+  return items.sort((a, b) => a.value.localeCompare(b.value, "hu"));
+}
+
+function bindNameAutocomplete(inputEl, listEl) {
+  if (!inputEl || !listEl) return;
+  const allItems = getKnownNameSuggestions();
+
+  const updateList = () => {
+    const q = inputEl.value.trim().toLowerCase();
+    if (!q) {
+      listEl.classList.remove("open");
+      listEl.innerHTML = "";
+      return;
+    }
+    const matches = allItems
+      .filter(it => it.value.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q))
+      .slice(0, 8);
+
+    if (!matches.length) {
+      listEl.classList.remove("open");
+      listEl.innerHTML = "";
+      return;
+    }
+
+    listEl.innerHTML = matches.map(m => `
+      <button type="button" class="suggest-item" data-pick-val="${esc(m.value)}">
+        <span>${esc(m.value)}</span>
+        <span class="suggest-sub">${esc(m.sub)}</span>
+      </button>
+    `).join("");
+    listEl.classList.add("open");
+
+    listEl.querySelectorAll(".suggest-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        inputEl.value = btn.dataset.pickVal || "";
+        listEl.classList.remove("open");
+        inputEl.focus();
+      });
+    });
+  };
+
+  inputEl.addEventListener("input", updateList);
+  inputEl.addEventListener("focus", updateList);
+}
+
 function switchView(nextView) {
   if (nextView !== "fixer") st.prevView = nextView;
   st.view = nextView;
@@ -143,11 +214,17 @@ function openWelcomeSetupModal() {
         </div>
       </div>
       <div class="form-field">
-        <label>Kiemelt játékos vagy csapat (opcionális)</label>
-        <input type="text" id="init-fav" value="${esc(st.favoriteName)}" />
+        <label>Kiemelt játékos / csapat</label>
+        <input type="text" id="init-fav" value="${esc(st.favoriteName)}" autocomplete="off" />
+        <div class="suggest-list" id="init-fav-suggest"></div>
       </div>
     `,
     `<button type="button" class="btn-primary" id="init-save-btn">Indítás</button>`
+  );
+
+  bindNameAutocomplete(
+    document.getElementById("init-fav"),
+    document.getElementById("init-fav-suggest")
   );
 
   document.querySelectorAll("[data-setup-theme]").forEach(el => {
@@ -231,14 +308,19 @@ function handleGearAction(action) {
           </div>
         </div>
         <div class="form-field">
-          <label>Kiemelt játékos vagy csapat (opcionális)</label>
-          <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" />
+          <label>Kiemelt játékos / csapat</label>
+          <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" autocomplete="off" />
+          <div class="suggest-list" id="cfg-fav-suggest"></div>
         </div>
       `,
       `
         <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
         <button type="button" class="btn-primary" id="cfg-save-btn">Mentés</button>
       `
+    );
+    bindNameAutocomplete(
+      document.getElementById("cfg-fav"),
+      document.getElementById("cfg-fav-suggest")
     );
     document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
     document.getElementById("cfg-save-btn")?.addEventListener("click", () => {
