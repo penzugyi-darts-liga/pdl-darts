@@ -3,23 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PDL Darts Liga — Statisztika</title>
+  <title>PDL Darts Liga</title>
   <style>
     :root {
       --bg: #181c24;
-      --surface: #1e2430;
-      --surface-alt: #232a38;
+      --card: #1e2430;
+      --card-alt: #242b3a;
       --text: #eef2f7;
       --muted: #9aa6b8;
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.16);
       --gold: #fbbf24;
-      --border: rgba(255, 255, 255, 0.06);
-      --shadow-light: rgba(255, 255, 255, 0.045);
-      --shadow-dark: rgba(7, 9, 13, 0.65);
-      --radius-lg: 20px;
-      --radius-md: 14px;
-      --radius-sm: 10px;
+      --border: rgba(255, 255, 255, 0.07);
+      --dark: rgba(7, 9, 13, 0.65);
+      --light: rgba(255, 255, 255, 0.045);
     }
 
     * {
@@ -33,57 +30,35 @@
 
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.4;
       min-height: 100vh;
-    }
-
-    .neu-raised {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow:
-        6px 6px 14px var(--shadow-dark),
-        -4px -4px 10px var(--shadow-light);
-    }
-
-    .neu-inset {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      box-shadow:
-        inset 4px 4px 9px var(--shadow-dark),
-        inset -3px -3px 7px var(--shadow-light);
     }
 
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 50;
-      background: rgba(24, 28, 36, 0.92);
+      z-index: 30;
+      background: rgba(24, 28, 36, 0.94);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       padding: 10px 14px;
-      transition: padding 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .topbar.compact {
-      padding: 7px 14px;
-      box-shadow: 0 8px 24px var(--shadow-dark);
     }
 
     .topbar-inner {
-      max-width: 1120px;
+      max-width: 960px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
 
-    .topbar-top {
+    .top-row {
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 10px;
     }
 
@@ -91,45 +66,40 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      font-weight: 700;
-      font-size: 0.98rem;
-      letter-spacing: 0.2px;
-      white-space: nowrap;
+      font-weight: 800;
+      font-size: 1rem;
     }
 
     .brand-dot {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
+      box-shadow: 0 0 8px var(--accent);
     }
 
-    .season-switch {
-      display: inline-flex;
-      padding: 3px;
-      border-radius: var(--radius-sm);
-      gap: 4px;
+    .season-box {
+      display: flex;
+      gap: 6px;
     }
 
-    .season-btn {
-      border: none;
-      background: transparent;
+    .s-btn, .nav-btn, .chip {
+      border: 1px solid var(--border);
+      background: var(--card);
       color: var(--muted);
-      font-weight: 700;
-      font-size: 0.8rem;
-      padding: 5px 11px;
-      border-radius: 8px;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.18s ease;
+      box-shadow: 3px 3px 7px var(--dark), -2px -2px 5px var(--light);
+      transition: all 0.16s ease;
     }
 
-    .season-btn.active {
-      background: var(--surface-alt);
-      color: var(--text);
-      box-shadow:
-        2px 2px 6px var(--shadow-dark),
-        -2px -2px 5px var(--shadow-light);
+    .s-btn.active, .nav-btn.active, .chip.active {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.4);
+      box-shadow: inset 3px 3px 6px var(--dark), inset -2px -2px 5px var(--light);
     }
 
     .nav-row {
@@ -138,114 +108,218 @@
       gap: 8px;
     }
 
-    .nav-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.82rem;
-      padding: 8px 8px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      box-shadow:
-        3px 3px 8px var(--shadow-dark),
-        -2px -2px 6px var(--shadow-light);
-      transition: all 0.18s ease;
-      white-space: nowrap;
-    }
-
-    .topbar.compact .nav-btn {
-      padding: 6px 8px;
-      font-size: 0.78rem;
-    }
-
-    .nav-btn.active {
-      color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.35);
-      box-shadow:
-        inset 3px 3px 7px var(--shadow-dark),
-        inset -2px -2px 5px var(--shadow-light);
-    }
-
-    .container {
-      max-width: 1120px;
+    .wrap {
+      max-width: 960px;
       margin: 0 auto;
-      padding: 16px 14px 48px;
+      padding: 16px 14px 44px;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 22px;
     }
 
     .section {
-      border-radius: var(--radius-lg);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
       padding: 16px;
+      box-shadow: 6px 6px 14px var(--dark), -4px -4px 10px var(--light);
       scroll-margin-top: 105px;
     }
 
-    .section-header {
+    .sec-head {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
-    .section-title {
+    .sec-head h2 {
       margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-size: 1.2rem;
+      font-weight: 800;
     }
 
-    .section-meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .controls {
+    .ext-toggle {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .chip {
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--muted);
-      font-size: 0.78rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      padding: 6px 11px;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
       border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      box-shadow: inset 3px 3px 6px var(--dark), inset -2px -2px 4px var(--light);
       cursor: pointer;
-      transition: all 0.16s ease;
+      padding: 0;
     }
 
-    .chip.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.4);
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.2s ease, background 0.2s ease;
     }
 
-    .search-input,
-    .select-input {
+    .switch.on::after {
+      transform: translateX(20px);
+      background: var(--accent);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 6px 4px;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    input, select {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 8px 11px;
+      border-radius: 10px;
+      padding: 8px 10px;
       font-size: 0.84rem;
       outline: none;
     }
 
-    .search-input {
-      flex: 1 1 180px;
-      min-width: 150px;
+    input {
+      flex: 1 1 160px;
+      min-width: 130px;
     }
 
-    .table-wrap {
+    .col-head {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      gap: 8px;
+      padding: 4px 12px 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .p-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .p-card {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 4px 4px 9px var(--dark), -2px -2px 6px var(--light);
+    }
+
+    .rank {
+      font-weight: 800;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .p-info {
+      min-width: 0;
+    }
+
+    .p-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .p-team {
+      font-size: 0.71rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-top: 1px;
+    }
+
+    .metrics {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+    }
+
+    .small-m {
+      min-width: 34px;
+      text-align: right;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .avg-m {
+      min-width: 42px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .pts {
+      font-weight: 800;
+      font-size: 0.92rem;
+      min-width: 28px;
+      text-align: right;
+    }
+
+    .ext-m {
+      min-width: 24px;
+      text-align: right;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .table-box {
       overflow-x: auto;
-      border-radius: var(--radius-md);
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
     }
 
     table {
@@ -256,17 +330,9 @@
 
     th, td {
       padding: 9px 10px;
-      text-align: left;
       border-bottom: 1px solid var(--border);
+      text-align: left;
       white-space: nowrap;
-    }
-
-    th {
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
     }
 
     th.num, td.num {
@@ -274,63 +340,46 @@
       font-variant-numeric: tabular-nums;
     }
 
+    th {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+    }
+
     tr:last-child td {
       border-bottom: none;
     }
 
-    .records-grid {
+    .rec-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .record-card {
-      border-radius: var(--radius-md);
-      padding: 13px 14px;
+    .rec-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .record-label {
-      font-size: 0.76rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-
-    .record-who {
-      font-size: 0.94rem;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-
-    .record-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .record-val {
-      font-size: 1.15rem;
+    .rec-val {
       font-weight: 800;
       color: var(--gold);
-      font-variant-numeric: tabular-nums;
+      font-size: 1.08rem;
       white-space: nowrap;
     }
 
-    .status-box {
-      padding: 14px;
-      border-radius: var(--radius-md);
+    .muted {
       color: var(--muted);
-      font-size: 0.86rem;
+      font-size: 0.82rem;
     }
 
-    .error-text {
-      color: #f87171;
-    }
-
-    @media (min-width: 760px) {
+    @media (min-width: 720px) {
       .topbar-inner {
         flex-direction: row;
         align-items: center;
@@ -339,724 +388,535 @@
 
       .nav-row {
         display: flex;
-        gap: 8px;
       }
 
-      .records-grid {
+      .rec-grid {
         grid-template-columns: repeat(2, 1fr);
-      }
-
-      .section {
-        padding: 20px;
       }
     }
   </style>
 </head>
 <body>
-  <header class="topbar" id="topbar">
+  <header class="topbar">
     <div class="topbar-inner">
-      <div class="topbar-top">
+      <div class="top-row">
         <div class="brand">
           <span class="brand-dot"></span>
           <span>PDL Darts Liga</span>
         </div>
-        <div class="season-switch neu-inset" role="group" aria-label="Szezon választó">
-          <button type="button" class="season-btn active" data-season="2026">2026</button>
-          <button type="button" class="season-btn" data-season="2027">2027</button>
+        <div class="season-box">
+          <button type="button" class="s-btn active" data-season="2026">2026</button>
+          <button type="button" class="s-btn" data-season="2027">2027</button>
         </div>
       </div>
-
-      <nav class="nav-row" aria-label="Fő szekciók">
-        <button type="button" class="nav-btn active" data-target="sec-ranglista">Ranglista</button>
-        <button type="button" class="nav-btn" data-target="sec-csapat-ranglista">Csapat ranglista</button>
-        <button type="button" class="nav-btn" data-target="sec-rekordok">Rekordok</button>
+      <nav class="nav-row">
+        <button type="button" class="nav-btn active" data-go="sec-ranglista">Ranglista</button>
+        <button type="button" class="nav-btn" data-go="sec-csapat">Csapat ranglista</button>
+        <button type="button" class="nav-btn" data-go="sec-rekord">Rekordok</button>
       </nav>
     </div>
   </header>
 
-  <main class="container">
-    <section id="sec-ranglista" class="section neu-raised">
-      <div class="section-header">
-        <h2 class="section-title">Ranglista</h2>
-        <span class="section-meta" id="egyeni-meta">Betöltés...</span>
+  <main class="wrap">
+    <section id="sec-ranglista" class="section">
+      <div class="sec-head">
+        <h2>Egyéni Ranglista</h2>
+        <div class="ext-toggle">
+          <span>Extrák</span>
+          <button type="button" id="ext-btn" class="switch" aria-pressed="false" aria-label="Extrák kapcsoló"></button>
+        </div>
       </div>
 
-      <div class="controls">
-        <button type="button" class="chip active" data-sort="d140">140+ (d_140)</button>
-        <button type="button" class="chip" data-sort="d170">170+ (d_170)</button>
-        <button type="button" class="chip" data-sort="co70">70+ CO (co_70)</button>
-        <button type="button" class="chip" data-sort="do100">100+ DO (do_100)</button>
-        <button type="button" class="chip" data-sort="osszes">Összes kiemelés</button>
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="Férfi">Férfi</button>
+        <button type="button" class="tab-btn" data-tab="Női">Női</button>
+        <button type="button" class="tab-btn" data-tab="Összes">Összes</button>
+        <button type="button" class="tab-btn" data-tab="Névsor">Névsor</button>
       </div>
 
-      <div class="controls">
-        <input type="search" id="player-search" class="search-input" placeholder="Játékos vagy csapat keresése..." />
-        <select id="team-filter" class="select-input" aria-label="Csapat szűrő">
-          <option value="">Minden csapat</option>
-        </select>
-        <select id="gender-filter" class="select-input" aria-label="Nem szűrő">
-          <option value="">Mindenki</option>
-          <option value="Férfi">Férfi</option>
-          <option value="Női">Női</option>
-        </select>
+      <div class="filters">
+        <input type="search" id="q-input" placeholder="Név vagy csapat keresése..." />
+        <select id="team-select"><option value="">Minden csapat</option></select>
       </div>
 
-      <div id="egyeni-content" class="status-box neu-inset">Adatok betöltése a ligából...</div>
+      <div id="ranglista-out" class="muted">Betöltés...</div>
     </section>
 
-    <section id="sec-csapat-ranglista" class="section neu-raised">
-      <div class="section-header">
-        <h2 class="section-title">Csapat ranglista</h2>
-        <span class="section-meta" id="csapat-meta">Betöltés...</span>
+    <section id="sec-csapat" class="section">
+      <div class="sec-head">
+        <h2>Csapat ranglista</h2>
+        <span id="csapat-info" class="muted"></span>
       </div>
-
-      <div class="controls">
-        <button type="button" class="chip active" data-team-view="standings">Csapat ranglista</button>
-        <button type="button" class="chip" data-team-view="matches">Lejátszott meccsek</button>
+      <div class="filters">
+        <button type="button" class="chip active" data-cview="standings">Csapat ranglista</button>
+        <button type="button" class="chip" data-cview="matches">Lejátszott meccsek</button>
       </div>
-
-      <div id="csapat-content" class="status-box neu-inset">Adatok betöltése a ligából...</div>
+      <div id="csapat-out" class="muted">Betöltés...</div>
     </section>
 
-    <section id="sec-rekordok" class="section neu-raised">
-      <div class="section-header">
-        <h2 class="section-title">Rekordok és kiemelések</h2>
-        <span class="section-meta" id="rekord-meta">Betöltés...</span>
+    <section id="sec-rekord" class="section">
+      <div class="sec-head">
+        <h2>Rekordok</h2>
       </div>
-      <div id="rekord-content" class="status-box neu-inset">Adatok betöltése a ligából...</div>
+      <div id="rekord-out" class="muted">Betöltés...</div>
     </section>
   </main>
 
   <script>
-    const DATA_REPO_BASE = "https://raw.githubusercontent.com/veresszoltan1970-cyber/PDL/main";
+    const REPO_BASE = "https://raw.githubusercontent.com/veresszoltan1970-cyber/PDL/main";
 
-    const state = {
+    const st = {
       season: "2026",
-      sortBy: "d140",
-      search: "",
-      teamFilter: "",
-      genderFilter: "",
-      teamView: "standings",
+      tab: "Férfi",
+      extras: false,
+      q: "",
+      team: "",
+      cview: "standings",
       data: null
     };
 
-    function normalizeName(name) {
-      return String(name || "").trim().replace(/\s+/g, " ");
-    }
+    const esc = s => String(s || "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
 
-    function getLastNameOnly(fullName) {
-      const clean = normalizeName(fullName);
-      if (!clean) return "";
-      const parts = clean.split(" ");
-      return parts[0];
-    }
+    const titleHu = n => {
+      const s = String(n || "").trim().replace(/\s+/g, " ");
+      if (!s) return "";
+      if (s === s.toUpperCase()) {
+        return s.toLowerCase().split(" ").map(w => w ? w[0].toUpperCase() + w.slice(1) : "").join(" ");
+      }
+      return s;
+    };
 
-    function normalizeTeam(team) {
-      const t = String(team || "").trim();
-      const map = {
-        "RAIFFEISEN": "Raiffeisen",
-        "RIDC-Raiffeisen": "Raiffeisen",
-        "Magyar Cofidis": "COFIDIS",
-        "COFIDIS": "COFIDIS",
-        "GARANTIQA": "GARANTIQA",
-        "ERSTE": "ERSTE",
-        "Erste Bank": "ERSTE",
-        "K&H": "K&H",
-        "K&H Bank": "K&H",
-        "UNICREDIT": "UNICREDIT",
-        "Unicredit Se": "UNICREDIT",
-        "MFB": "MFB",
-        "MFB Bank": "MFB"
-      };
-      return map[t] || t;
-    }
+    const normTeam = t => {
+      const s = String(t || "").trim();
+      if (!s) return "";
+      const l = s.toLowerCase();
+      if (l.includes("raiffeisen")) return "RAIFFEISEN";
+      if (l.includes("cofid")) return "COFIDIS";
+      if (l.includes("garantiqa")) return "GARANTIQA";
+      if (l.includes("erste")) return "ERSTE";
+      if (l.includes("k&h")) return "K&H";
+      if (l.includes("unicredit")) return "UNICREDIT";
+      if (l.includes("mfb")) return "MFB";
+      if (l.includes("otp 1") || l.includes("otp bank 1")) return "OTP 1";
+      if (l.includes("otp 2") || l.includes("otp bank 2")) return "OTP 2";
+      if (l.includes("mbh 1") || l.includes("mbh bank 1")) return "MBH 1";
+      if (l.includes("mbh 2") || l.includes("mbh bank 2")) return "MBH 2";
+      if (l.includes("mnb sk 1")) return "MNB SK 1";
+      if (l.includes("mnb sk 2")) return "MNB SK 2";
+      return s.toUpperCase();
+    };
 
-    function parseScore(scoreStr) {
-      if (!scoreStr || typeof scoreStr !== "string") return null;
-      const parts = scoreStr.split(":").map(s => Number(s.trim()));
-      if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
-      return { home: parts[0], away: parts[1] };
-    }
+    const parsePair = str => {
+      if (!str || typeof str !== "string") return null;
+      const p = str.split(":").map(x => Number(x.trim()));
+      if (p.length !== 2 || Number.isNaN(p[0]) || Number.isNaN(p[1])) return null;
+      return { a: p[0], b: p[1] };
+    };
 
-    async function fetchJsonSafe(url) {
+    async function getJson(url) {
       try {
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) return null;
-        return await res.json();
+        const r = await fetch(url, { cache: "no-store" });
+        return r.ok ? await r.json() : null;
       } catch {
         return null;
       }
     }
 
-    async function loadSeasonData(season) {
-      const base = `${DATA_REPO_BASE}/${season}`;
-      const [mester, jatekosokRaw, bankokRaw] = await Promise.all([
-        fetchJsonSafe(`${base}/mesterlista.json`),
-        fetchJsonSafe(`${base}/jatekosok.json`),
-        fetchJsonSafe(`${base}/bankok.json`)
+    async function loadSeason(season) {
+      const base = `${REPO_BASE}/${season}`;
+      const [mester, playersJson, banksJson] = await Promise.all([
+        getJson(`${base}/mesterlista.json`),
+        getJson(`${base}/jatekosok.json`),
+        getJson(`${base}/bankok.json`)
       ]);
 
-      const matchFileUrls = new Set();
-
+      const urls = new Set();
       if (Array.isArray(mester)) {
         for (const item of mester) {
           if (item && typeof item.url === "string" && item.url.endsWith(".json")) {
-            const lower = item.url.toLowerCase();
-            if (!lower.endsWith("naptar.json") && !lower.endsWith("jatekosok.json") && !lower.endsWith("bankok.json")) {
-              matchFileUrls.add(item.url);
+            const low = item.url.toLowerCase();
+            if (!low.endsWith("naptar.json") && !low.endsWith("jatekosok.json") && !low.endsWith("bankok.json")) {
+              urls.add(item.url);
             }
           }
         }
       }
-
-      const fallbackNames = [
-        ...Array.from({ length: 13 }, (_, i) => `fordulo${String(i + 1).padStart(2, "0")}.json`),
-        ...Array.from({ length: 5 }, (_, i) => `alsohaz${i + 1}.json`),
-        ...Array.from({ length: 5 }, (_, i) => `felsohaz${i + 1}.json`)
-      ];
-      for (const name of fallbackNames) {
-        matchFileUrls.add(`${base}/${name}`);
+      for (let i = 1; i <= 13; i++) {
+        urls.add(`${base}/fordulo${String(i).padStart(2, "0")}.json`);
+      }
+      for (let i = 1; i <= 5; i++) {
+        urls.add(`${base}/alsohaz${i}.json`);
+        urls.add(`${base}/felsohaz${i}.json`);
       }
 
-      const matchFiles = await Promise.all(
-        Array.from(matchFileUrls).map(async (url) => {
-          const json = await fetchJsonSafe(url);
-          return Array.isArray(json) ? { url, matches: json } : null;
-        })
-      );
+      const loaded = (await Promise.all(Array.from(urls).map(async u => {
+        const j = await getJson(u);
+        return Array.isArray(j) ? j : null;
+      }))).filter(Boolean);
 
-      const validFiles = matchFiles.filter(Boolean);
-      const playerMap = new Map();
-
-      if (Array.isArray(jatekosokRaw)) {
-        for (const p of jatekosokRaw) {
-          const nev = normalizeName(p.nev);
-          if (!nev) continue;
-          playerMap.set(nev.toLowerCase(), {
-            nev,
-            vezeteknev: getLastNameOnly(nev),
-            csapat: normalizeTeam(p.csapat),
-            nem: p.nem || "",
+      const pMap = new Map();
+      const ensureP = (raw, teamHint) => {
+        const name = titleHu(raw);
+        if (!name) return null;
+        const k = name.toLowerCase();
+        if (!pMap.has(k)) {
+          pMap.set(k, {
+            name,
+            team: normTeam(teamHint),
+            sex: "",
+            legW: 0,
+            legL: 0,
+            pts: 0,
+            avgSum: 0,
+            avgCnt: 0,
             d140: 0,
             d170: 0,
             co70: 0,
-            do100: 0,
-            meccsek: 0
+            do100: 0
           });
+        }
+        const p = pMap.get(k);
+        if (!p.team && teamHint) p.team = normTeam(teamHint);
+        return p;
+      };
+
+      if (Array.isArray(playersJson)) {
+        for (const row of playersJson) {
+          const p = ensureP(row.nev, row.csapat);
+          if (p) p.sex = row.nem || "";
         }
       }
 
-      const teamStatsMap = new Map();
-      if (Array.isArray(bankokRaw)) {
-        for (const b of bankokRaw) {
-          const name = normalizeTeam(b.teljes_nev || b.bece_nev || b.id);
-          if (!name) continue;
-          teamStatsMap.set(name.toLowerCase(), {
-            csapat: name,
-            m: 0,
-            gy: 0,
-            d: 0,
-            v: 0,
-            nyertLeg: 0,
-            kapottLeg: 0,
-            pont: 0
-          });
+      const tMap = new Map();
+      const ensureT = raw => {
+        const team = normTeam(raw);
+        if (!team) return null;
+        const k = team.toLowerCase();
+        if (!tMap.has(k)) {
+          tMap.set(k, { team, m: 0, gy: 0, d: 0, v: 0, lw: 0, ll: 0, pts: 0 });
+        }
+        return tMap.get(k);
+      };
+
+      if (Array.isArray(banksJson)) {
+        for (const b of banksJson) {
+          ensureT(b.teljes_nev || b.bece_nev || b.id);
         }
       }
 
-      function ensureTeam(name) {
-        const clean = normalizeTeam(name);
-        if (!clean) return null;
-        const key = clean.toLowerCase();
-        if (!teamStatsMap.has(key)) {
-          teamStatsMap.set(key, {
-            csapat: clean,
-            m: 0,
-            gy: 0,
-            d: 0,
-            v: 0,
-            nyertLeg: 0,
-            kapottLeg: 0,
-            pont: 0
-          });
-        }
-        return teamStatsMap.get(key);
-      }
+      const matches = [];
+      let bestMatchAvg = null;
 
-      const allMatches = [];
-      let bestSingleMatchHighlight = null;
-
-      for (const fileObj of validFiles) {
-        for (const m of fileObj.matches) {
+      for (const arr of loaded) {
+        for (const m of arr) {
           if (!m || typeof m !== "object") continue;
-          const homeName = normalizeTeam(m.hazai_csapat);
-          const awayName = normalizeTeam(m.vendeg_csapat);
-          const score = parseScore(m.papir_vegeredmeny);
+          const hTeam = normTeam(m.hazai_csapat);
+          const vTeam = normTeam(m.vendeg_csapat);
+          const res = parsePair(m.papir_vegeredmeny);
 
-          allMatches.push({
+          matches.push({
             datum: m.datum || "",
-            hazai: homeName,
-            vendeg: awayName,
+            hazai: hTeam,
+            vendeg: vTeam,
             eredmeny: m.papir_vegeredmeny || "-",
-            helyszin: m.helyszin || "",
-            tipus: m.tipus || ""
+            helyszin: m.helyszin || ""
           });
 
-          if (homeName && awayName && score) {
-            const hTeam = ensureTeam(homeName);
-            const aTeam = ensureTeam(awayName);
-            if (hTeam && aTeam) {
-              hTeam.m += 1;
-              aTeam.m += 1;
-              hTeam.nyertLeg += score.home;
-              hTeam.kapottLeg += score.away;
-              aTeam.nyertLeg += score.away;
-              aTeam.kapottLeg += score.home;
-
-              if (score.home > score.away) {
-                hTeam.gy += 1;
-                hTeam.pont += 2;
-                aTeam.v += 1;
-              } else if (score.away > score.home) {
-                aTeam.gy += 1;
-                aTeam.pont += 2;
-                hTeam.v += 1;
+          if (hTeam && vTeam && res) {
+            const ht = ensureT(hTeam);
+            const vt = ensureT(vTeam);
+            if (ht && vt) {
+              ht.m++;
+              vt.m++;
+              ht.lw += res.a;
+              ht.ll += res.b;
+              vt.lw += res.b;
+              vt.ll += res.a;
+              if (res.a > res.b) {
+                ht.gy++;
+                ht.pts += 2;
+                vt.v++;
+              } else if (res.b > res.a) {
+                vt.gy++;
+                vt.pts += 2;
+                ht.v++;
               } else {
-                hTeam.d += 1;
-                aTeam.d += 1;
-                hTeam.pont += 1;
-                aTeam.pont += 1;
+                ht.d++;
+                vt.d++;
+                ht.pts += 1;
+                vt.pts += 1;
               }
             }
           }
 
           if (Array.isArray(m.statisztikak)) {
-            for (const st of m.statisztikak) {
-              const nev = normalizeName(st.nev);
-              if (!nev) continue;
-              const key = nev.toLowerCase();
-              if (!playerMap.has(key)) {
-                playerMap.set(key, {
-                  nev,
-                  vezeteknev: getLastNameOnly(nev),
-                  csapat: normalizeTeam(st.csapat),
-                  nem: "",
-                  d140: 0,
-                  d170: 0,
-                  co70: 0,
-                  do100: 0,
-                  meccsek: 0
-                });
-              }
-              const pl = playerMap.get(key);
-              if (!pl.csapat && st.csapat) pl.csapat = normalizeTeam(st.csapat);
+            for (const s of m.statisztikak) {
+              const p = ensureP(s.nev, s.csapat);
+              if (!p) continue;
+              p.d140 += Number(s.d_140 || 0);
+              p.d170 += Number(s.d_170 || 0);
+              p.co70 += Number(s.co_70 || 0);
+              p.do100 += Number(s.do_100 || 0);
+            }
+          }
 
-              const d140 = Number(st.d_140 || 0);
-              const d170 = Number(st.d_170 || 0);
-              const co70 = Number(st.co_70 || 0);
-              const do100 = Number(st.do_100 || 0);
+          if (Array.isArray(m.meccsek)) {
+            for (const g of m.meccsek) {
+              if (!g) continue;
+              const lr = parsePair(g.eredmeny);
+              const ha = Number(g.h_atlag || 0);
+              const va = Number(g.v_atlag || 0);
 
-              pl.d140 += d140;
-              pl.d170 += d170;
-              pl.co70 += co70;
-              pl.do100 += do100;
-              pl.meccsek += 1;
-
-              const matchTotal = d140 + d170 + co70 + do100;
-              if (!bestSingleMatchHighlight || matchTotal > bestSingleMatchHighlight.value) {
-                bestSingleMatchHighlight = {
-                  nev: getLastNameOnly(nev),
-                  csapat: pl.csapat || normalizeTeam(st.csapat) || "-",
-                  datum: m.datum || "",
-                  value: matchTotal
-                };
+              if (g.tipus === "egyeni") {
+                const hp = ensureP(g.hazai, hTeam);
+                const vp = ensureP(g.vendeg, vTeam);
+                if (hp && lr) {
+                  hp.legW += lr.a;
+                  hp.legL += lr.b;
+                  hp.pts += lr.a + (lr.a > lr.b ? 2 : 0);
+                }
+                if (vp && lr) {
+                  vp.legW += lr.b;
+                  vp.legL += lr.a;
+                  vp.pts += lr.b + (lr.b > lr.a ? 2 : 0);
+                }
+                if (hp && ha > 0) {
+                  hp.avgSum += ha;
+                  hp.avgCnt++;
+                  if (!bestMatchAvg || ha > bestMatchAvg.val) {
+                    bestMatchAvg = { who: hp.name, sub: hp.team, val: ha };
+                  }
+                }
+                if (vp && va > 0) {
+                  vp.avgSum += va;
+                  vp.avgCnt++;
+                  if (!bestMatchAvg || va > bestMatchAvg.val) {
+                    bestMatchAvg = { who: vp.name, sub: vp.team, val: va };
+                  }
+                }
+              } else if (g.tipus === "paros" && lr) {
+                for (const hn of String(g.hazai || "").split(" - ").map(x => x.trim()).filter(Boolean)) {
+                  const hp = ensureP(hn, hTeam);
+                  if (hp) {
+                    hp.legW += lr.a;
+                    hp.legL += lr.b;
+                    hp.pts += lr.a + (lr.a > lr.b ? 1 : 0);
+                  }
+                }
+                for (const vn of String(g.vendeg || "").split(" - ").map(x => x.trim()).filter(Boolean)) {
+                  const vp = ensureP(vn, vTeam);
+                  if (vp) {
+                    vp.legW += lr.b;
+                    vp.legL += lr.a;
+                    vp.pts += lr.b + (lr.b > lr.a ? 1 : 0);
+                  }
+                }
               }
             }
           }
         }
       }
 
-      const players = Array.from(playerMap.values()).map(p => ({
+      const players = Array.from(pMap.values()).map(p => ({
         ...p,
-        osszes: p.d140 + p.d170 + p.co70 + p.do100
+        diff: p.legW - p.legL,
+        avg: p.avgCnt ? p.avgSum / p.avgCnt : 0
       }));
 
-      const teams = Array.from(teamStatsMap.values())
-        .filter(t => t.m > 0 || Array.isArray(bankokRaw))
-        .sort((a, b) => {
-          if (b.pont !== a.pont) return b.pont - a.pont;
-          const diffA = a.nyertLeg - a.kapottLeg;
-          const diffB = b.nyertLeg - b.kapottLeg;
-          if (diffB !== diffA) return diffB - diffA;
-          return b.nyertLeg - a.nyertLeg;
-        });
-
-      return {
-        season,
-        loadedFilesCount: validFiles.length,
-        players,
-        teams,
-        matches: allMatches,
-        bestSingleMatchHighlight
-      };
-    }
-
-    function populateTeamFilter(players) {
-      const select = document.getElementById("team-filter");
-      const current = state.teamFilter;
-      const teams = Array.from(new Set(players.map(p => p.csapat).filter(Boolean))).sort((a, b) =>
-        a.localeCompare(b, "hu")
+      const teams = Array.from(tMap.values()).sort((a, b) =>
+        (b.pts - a.pts) || ((b.lw - b.ll) - (a.lw - a.ll)) || (b.lw - a.lw)
       );
-      select.innerHTML = `<option value="">Minden csapat</option>` +
-        teams.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
-      select.value = teams.includes(current) ? current : "";
-      state.teamFilter = select.value;
+
+      return { players, teams, matches, bestMatchAvg };
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
+    const fmtDiff = n => n > 0 ? `+${n}` : `${n}`;
+    const badge = r => r === 1 ? "🥇" : r === 2 ? "🥈" : r === 3 ? "🥉" : `${r}.`;
+
+    function fillTeams(players) {
+      const sel = document.getElementById("team-select");
+      const prev = st.team;
+      const list = Array.from(new Set(players.map(p => p.team).filter(Boolean))).sort((a, b) => a.localeCompare(b, "hu"));
+      sel.innerHTML = `<option value="">Minden csapat</option>` + list.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+      sel.value = list.includes(prev) ? prev : "";
+      st.team = sel.value;
     }
 
-    function getSortMetricValue(player, sortKey) {
-      if (sortKey === "d170") return player.d170;
-      if (sortKey === "co70") return player.co70;
-      if (sortKey === "do100") return player.do100;
-      if (sortKey === "osszes") return player.osszes;
-      return player.d140;
-    }
-
-    function renderEgyeni() {
-      const wrap = document.getElementById("egyeni-content");
-      const meta = document.getElementById("egyeni-meta");
-      const d = state.data;
-
+    function renderRanglista() {
+      const out = document.getElementById("ranglista-out");
+      const d = st.data;
       if (!d) {
-        wrap.innerHTML = `<span class="error-text">Nem sikerült betölteni a szezont.</span>`;
+        out.textContent = "Nem sikerült betölteni.";
         return;
       }
 
-      const q = state.search.trim().toLowerCase();
-      const filtered = d.players
-        .filter(p => {
-          if (state.teamFilter && p.csapat !== state.teamFilter) return false;
-          if (state.genderFilter && p.nem !== state.genderFilter) return false;
-          if (q) {
-            const hay = `${p.nev} ${p.vezeteknev} ${p.csapat}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        })
-        .sort((a, b) => {
-          const diff = getSortMetricValue(b, state.sortBy) - getSortMetricValue(a, state.sortBy);
-          if (diff !== 0) return diff;
-          if (b.osszes !== a.osszes) return b.osszes - a.osszes;
-          return a.vezeteknev.localeCompare(b.vezeteknev, "hu");
-        });
+      const q = st.q.trim().toLowerCase();
+      const rows = d.players.filter(p => {
+        if (st.tab === "Férfi" && p.sex !== "Férfi") return false;
+        if (st.tab === "Női" && p.sex !== "Női") return false;
+        if (st.team && p.team !== st.team) return false;
+        if (q && !`${p.name} ${p.team}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
 
-      meta.textContent = `${d.season} • ${filtered.length} játékos • ${d.loadedFilesCount} adatfájl`;
+      if (st.tab === "Névsor") {
+        rows.sort((a, b) => a.name.localeCompare(b.name, "hu"));
+      } else {
+        rows.sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.avg - a.avg) || a.name.localeCompare(b.name, "hu"));
+      }
 
-      if (!filtered.length) {
-        wrap.innerHTML = `Nincs találat a megadott szűrőkre.`;
+      if (!rows.length) {
+        out.textContent = "Nincs találat.";
         return;
       }
 
-      wrap.className = "table-wrap neu-inset";
-      wrap.innerHTML = `
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Név</th>
-              <th>Csapat</th>
-              <th class="num">140+</th>
-              <th class="num">170+</th>
-              <th class="num">70+ CO</th>
-              <th class="num">100+ DO</th>
-              <th class="num">Össz</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filtered.map((p, idx) => `
-              <tr>
-                <td>${idx + 1}.</td>
-                <td><strong>${escapeHtml(p.vezeteknev)}</strong></td>
-                <td>${escapeHtml(p.csapat || "-")}</td>
-                <td class="num">${p.d140}</td>
-                <td class="num">${p.d170}</td>
-                <td class="num">${p.co70}</td>
-                <td class="num">${p.do100}</td>
-                <td class="num"><strong>${p.osszes}</strong></td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
+      const head = `
+        <div class="col-head">
+          <div>#</div>
+          <div>Név</div>
+          <div class="metrics">
+            <div class="small-m">L+/-</div>
+            <div class="avg-m">Átl</div>
+            <div class="pts">P</div>
+            ${st.extras ? `<div class="ext-m">140</div><div class="ext-m">170</div><div class="ext-m">CO</div><div class="ext-m">DO</div>` : ""}
+          </div>
+        </div>
       `;
+
+      const body = rows.map((p, i) => `
+        <div class="p-card">
+          <div class="rank">${st.tab === "Névsor" ? `${i + 1}.` : badge(i + 1)}</div>
+          <div class="p-info">
+            <div class="p-name">${esc(p.name)}</div>
+            <div class="p-team">${esc(p.team || "-")}</div>
+          </div>
+          <div class="metrics">
+            <div class="small-m">${fmtDiff(p.diff)}</div>
+            <div class="avg-m">${fmtAvg(p.avg)}</div>
+            <div class="pts">${p.pts}</div>
+            ${st.extras ? `<div class="ext-m">${p.d140}</div><div class="ext-m">${p.d170}</div><div class="ext-m">${p.co70}</div><div class="ext-m">${p.do100}</div>` : ""}
+          </div>
+        </div>
+      `).join("");
+
+      out.innerHTML = head + `<div class="p-list">${body}</div>`;
     }
 
     function renderCsapat() {
-      const wrap = document.getElementById("csapat-content");
-      const meta = document.getElementById("csapat-meta");
-      const d = state.data;
-
+      const out = document.getElementById("csapat-out");
+      const info = document.getElementById("csapat-info");
+      const d = st.data;
       if (!d) {
-        wrap.innerHTML = `<span class="error-text">Nem sikerült betölteni a csapatadatokat.</span>`;
+        out.textContent = "Nem sikerült betölteni.";
         return;
       }
 
-      if (state.teamView === "matches") {
-        meta.textContent = `${d.season} • ${d.matches.length} meccs`;
-        if (!d.matches.length) {
-          wrap.className = "status-box neu-inset";
-          wrap.innerHTML = `Még nincs rögzített meccs ebben a szezonban.`;
-          return;
-        }
-
-        wrap.className = "table-wrap neu-inset";
-        wrap.innerHTML = `
-          <table>
-            <thead>
-              <tr>
-                <th>Dátum</th>
-                <th>Hazai</th>
-                <th>Vendég</th>
-                <th class="num">Eredmény</th>
-                <th>Helyszín</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${d.matches.map(m => `
-                <tr>
-                  <td>${escapeHtml(m.datum || "-")}</td>
-                  <td>${escapeHtml(m.hazai || "-")}</td>
-                  <td>${escapeHtml(m.vendeg || "-")}</td>
-                  <td class="num"><strong>${escapeHtml(m.eredmeny)}</strong></td>
-                  <td>${escapeHtml(m.helyszin || "-")}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        `;
+      if (st.cview === "matches") {
+        info.textContent = `${d.matches.length} meccs`;
+        out.innerHTML = `<div class="table-box"><table><thead><tr><th>Dátum</th><th>Hazai</th><th>Vendég</th><th class="num">Eredmény</th><th>Helyszín</th></tr></thead><tbody>` +
+          d.matches.map(m => `<tr><td>${esc(m.datum)}</td><td>${esc(m.hazai)}</td><td>${esc(m.vendeg)}</td><td class="num"><strong>${esc(m.eredmeny)}</strong></td><td>${esc(m.helyszin)}</td></tr>`).join("") +
+          `</tbody></table></div>`;
         return;
       }
 
-      meta.textContent = `${d.season} • ${d.teams.length} csapat`;
-      if (!d.teams.length) {
-        wrap.className = "status-box neu-inset";
-        wrap.innerHTML = `Még nincs csapatstatisztika ebben a szezonban.`;
-        return;
-      }
-
-      wrap.className = "table-wrap neu-inset";
-      wrap.innerHTML = `
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Csapat</th>
-              <th class="num">M</th>
-              <th class="num">GY</th>
-              <th class="num">D</th>
-              <th class="num">V</th>
-              <th class="num">Leg +/-</th>
-              <th class="num">Pont</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${d.teams.map((t, idx) => {
-              const diff = t.nyertLeg - t.kapottLeg;
-              const diffStr = `${t.nyertLeg}:${t.kapottLeg} (${diff >= 0 ? "+" : ""}${diff})`;
-              return `
-                <tr>
-                  <td>${idx + 1}.</td>
-                  <td><strong>${escapeHtml(t.csapat)}</strong></td>
-                  <td class="num">${t.m}</td>
-                  <td class="num">${t.gy}</td>
-                  <td class="num">${t.d}</td>
-                  <td class="num">${t.v}</td>
-                  <td class="num">${escapeHtml(diffStr)}</td>
-                  <td class="num"><strong>${t.pont}</strong></td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      `;
+      info.textContent = `${d.teams.length} csapat`;
+      out.innerHTML = `<div class="table-box"><table><thead><tr><th>#</th><th>Csapat</th><th class="num">M</th><th class="num">GY</th><th class="num">D</th><th class="num">V</th><th class="num">Leg</th><th class="num">Pont</th></tr></thead><tbody>` +
+        d.teams.map((t, i) => `<tr><td>${i + 1}.</td><td><strong>${esc(t.team)}</strong></td><td class="num">${t.m}</td><td class="num">${t.gy}</td><td class="num">${t.d}</td><td class="num">${t.v}</td><td class="num">${t.lw}:${t.ll}</td><td class="num"><strong>${t.pts}</strong></td></tr>`).join("") +
+        `</tbody></table></div>`;
     }
 
-    function topPlayerBy(players, field) {
-      const sorted = [...players].sort((a, b) => (b[field] || 0) - (a[field] || 0));
-      return sorted[0] || null;
-    }
-
-    function renderRekordok() {
-      const wrap = document.getElementById("rekord-content");
-      const meta = document.getElementById("rekord-meta");
-      const d = state.data;
-
+    function renderRekord() {
+      const out = document.getElementById("rekord-out");
+      const d = st.data;
       if (!d || !d.players.length) {
-        meta.textContent = `${state.season}`;
-        wrap.className = "status-box neu-inset";
-        wrap.innerHTML = `Ehhez a szezonhoz még nem érkezett statisztika.`;
+        out.textContent = "Nincs adat.";
         return;
       }
 
-      meta.textContent = `${d.season} szezon csúcsai`;
+      const topAvg = [...d.players].filter(p => p.avg > 0).sort((a, b) => b.avg - a.avg)[0];
+      const top140 = [...d.players].sort((a, b) => b.d140 - a.d140)[0];
+      const top170 = [...d.players].sort((a, b) => b.d170 - a.d170)[0];
+      const topCo = [...d.players].sort((a, b) => b.co70 - a.co70)[0];
+      const topDo = [...d.players].sort((a, b) => b.do100 - a.do100)[0];
 
-      const top140 = topPlayerBy(d.players, "d140");
-      const top170 = topPlayerBy(d.players, "d170");
-      const topCo70 = topPlayerBy(d.players, "co70");
-      const topDo100 = topPlayerBy(d.players, "do100");
-      const topAll = topPlayerBy(d.players, "osszes");
-      const singleMatch = d.bestSingleMatchHighlight;
-
-      const cards = [
-        top140 && {
-          label: "Legtöbb 140+ dobás",
-          who: top140.vezeteknev,
-          sub: top140.csapat || "-",
-          val: `${top140.d140} db`
-        },
-        top170 && {
-          label: "Legtöbb 170+ dobás",
-          who: top170.vezeteknev,
-          sub: top170.csapat || "-",
-          val: `${top170.d170} db`
-        },
-        topCo70 && {
-          label: "Legtöbb 70+ kiszálló",
-          who: topCo70.vezeteknev,
-          sub: topCo70.csapat || "-",
-          val: `${topCo70.co70} db`
-        },
-        topDo100 && {
-          label: "Legtöbb 100+ kiszálló (DO)",
-          who: topDo100.vezeteknev,
-          sub: topDo100.csapat || "-",
-          val: `${topDo100.do100} db`
-        },
-        topAll && {
-          label: "Összesített kiemelés bajnoka",
-          who: topAll.vezeteknev,
-          sub: topAll.csapat || "-",
-          val: `${topAll.osszes} db`
-        },
-        singleMatch && {
-          label: "Egy meccsen legtöbb kiemelés",
-          who: singleMatch.nev,
-          sub: `${singleMatch.csapat}${singleMatch.datum ? " • " + singleMatch.datum : ""}`,
-          val: `${singleMatch.value} db`
-        }
+      const items = [
+        topAvg && { l: "Legjobb szezonátlag", w: topAvg.name, s: topAvg.team, v: fmtAvg(topAvg.avg) },
+        d.bestMatchAvg && { l: "Legjobb meccsátlag", w: d.bestMatchAvg.who, s: d.bestMatchAvg.sub, v: fmtAvg(d.bestMatchAvg.val) },
+        top140 && { l: "Legtöbb 140+", w: top140.name, s: top140.team, v: `${top140.d140} db` },
+        top170 && { l: "Legtöbb 170+", w: top170.name, s: top170.team, v: `${top170.d170} db` },
+        topCo && { l: "Legtöbb 70+ CO", w: topCo.name, s: topCo.team, v: `${topCo.co70} db` },
+        topDo && { l: "Legtöbb 100+ DO", w: topDo.name, s: topDo.team, v: `${topDo.do100} db` }
       ].filter(Boolean);
 
-      wrap.className = "records-grid";
-      wrap.innerHTML = cards.map(c => `
-        <div class="record-card neu-inset">
+      out.innerHTML = `<div class="rec-grid">` + items.map(x => `
+        <div class="rec-card">
           <div>
-            <div class="record-label">${escapeHtml(c.label)}</div>
-            <div class="record-who">${escapeHtml(c.who)}</div>
-            <div class="record-sub">${escapeHtml(c.sub)}</div>
+            <div class="muted">${esc(x.l)}</div>
+            <div class="p-name">${esc(x.w)}</div>
+            <div class="p-team">${esc(x.s || "-")}</div>
           </div>
-          <div class="record-val">${escapeHtml(c.val)}</div>
+          <div class="rec-val">${esc(x.v)}</div>
         </div>
-      `).join("");
+      `).join("") + `</div>`;
     }
 
-    async function refreshAll() {
-      document.getElementById("egyeni-meta").textContent = "Betöltés...";
-      document.getElementById("csapat-meta").textContent = "Betöltés...";
-      document.getElementById("rekord-meta").textContent = "Betöltés...";
-
-      state.data = await loadSeasonData(state.season);
-      populateTeamFilter(state.data ? state.data.players : []);
-      renderEgyeni();
+    async function refresh() {
+      st.data = await loadSeason(st.season);
+      fillTeams(st.data ? st.data.players : []);
+      renderRanglista();
       renderCsapat();
-      renderRekordok();
+      renderRekord();
     }
 
-    document.querySelectorAll(".season-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".season-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.season = btn.dataset.season;
-        refreshAll();
-      });
+    document.querySelectorAll(".s-btn").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".s-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      st.season = b.dataset.season;
+      refresh();
+    }));
+
+    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: "smooth" });
+    }));
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      st.tab = b.dataset.tab;
+      renderRanglista();
+    }));
+
+    const extBtn = document.getElementById("ext-btn");
+    extBtn.addEventListener("click", () => {
+      st.extras = !st.extras;
+      extBtn.classList.toggle("on", st.extras);
+      extBtn.setAttribute("aria-pressed", String(st.extras));
+      renderRanglista();
     });
 
-    document.querySelectorAll(".nav-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const targetEl = document.getElementById(btn.dataset.target);
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
+    document.querySelectorAll("[data-cview]").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-cview]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      st.cview = b.dataset.cview;
+      renderCsapat();
+    }));
+
+    document.getElementById("q-input").addEventListener("input", e => {
+      st.q = e.target.value;
+      renderRanglista();
     });
 
-    document.querySelectorAll('[data-sort]').forEach(chip => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll('[data-sort]').forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        state.sortBy = chip.dataset.sort;
-        renderEgyeni();
-      });
+    document.getElementById("team-select").addEventListener("change", e => {
+      st.team = e.target.value;
+      renderRanglista();
     });
 
-    document.querySelectorAll('[data-team-view]').forEach(chip => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll('[data-team-view]').forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        state.teamView = chip.dataset.teamView;
-        renderCsapat();
-      });
-    });
-
-    document.getElementById("player-search").addEventListener("input", (e) => {
-      state.search = e.target.value;
-      renderEgyeni();
-    });
-
-    document.getElementById("team-filter").addEventListener("change", (e) => {
-      state.teamFilter = e.target.value;
-      renderEgyeni();
-    });
-
-    document.getElementById("gender-filter").addEventListener("change", (e) => {
-      state.genderFilter = e.target.value;
-      renderEgyeni();
-    });
-
-    const topbar = document.getElementById("topbar");
-    window.addEventListener("scroll", () => {
-      if (window.scrollY > 24) {
-        topbar.classList.add("compact");
-      } else {
-        topbar.classList.remove("compact");
-      }
-
-      const sections = [
-        { id: "sec-ranglista", btn: document.querySelector('.nav-btn[data-target="sec-ranglista"]') },
-        { id: "sec-csapat-ranglista", btn: document.querySelector('.nav-btn[data-target="sec-csapat-ranglista"]') },
-        { id: "sec-rekordok", btn: document.querySelector('.nav-btn[data-target="sec-rekordok"]') }
-      ];
-
-      let activeSec = sections[0];
-      for (const s of sections) {
-        const el = document.getElementById(s.id);
-        if (el && el.getBoundingClientRect().top <= 160) {
-          activeSec = s;
-        }
-      }
-
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-      if (activeSec && activeSec.btn) activeSec.btn.classList.add("active");
-    }, { passive: true });
-
-    refreshAll();
+    refresh();
   </script>
 </body>
 </html>
