@@ -1293,9 +1293,32 @@ function formatShortRoundHeader(rName) {
   return s;
 }
 
+let currentRoundOptions = [];
+
+function openCompactRoundModal() {
+  const optionsHtml = [`<button type="button" class="compact-round-option ${!st.matchRound ? "active" : ""}" data-pick-round=""><span>Összes forduló</span><span>${!st.matchRound ? "✓" : ""}</span></button>`]
+    .concat(currentRoundOptions.map(rn => `
+      <button type="button" class="compact-round-option ${st.matchRound === rn ? "active" : ""}" data-pick-round="${esc(rn)}">
+        <span>${esc(formatShortRoundHeader(rn))}</span>
+        <span>${st.matchRound === rn ? "✓" : ""}</span>
+      </button>
+    `)).join("");
+
+  openModal("Forduló választása", `<div style="display:flex;flex-direction:column;">${optionsHtml}</div>`, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.querySelectorAll("[data-pick-round]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      st.matchRound = btn.dataset.pickRound || "";
+      st.expandedMatchKey = null;
+      closeModal();
+      renderMatchesAndSchedule();
+    });
+  });
+}
+
 function renderMatchesAndSchedule() {
   const mOut = document.getElementById("matches-out");
-  const rSel = document.getElementById("matches-round-select");
+  const rLbl = document.getElementById("matches-round-label");
   const sOut = document.getElementById("schedule-out");
   const d = st.data;
   if (!d) return;
@@ -1313,11 +1336,11 @@ function renderMatchesAndSchedule() {
   }
 
   const roundNames = Array.from(new Set(branchFiltered.map(m => normName(m.forduloNev || "Forduló"))));
-  if (rSel) {
-    const prevR = st.matchRound && roundNames.includes(st.matchRound) ? st.matchRound : "";
-    st.matchRound = prevR;
-    rSel.innerHTML = `<option value="">Összes forduló</option>` +
-      roundNames.map(rn => `<option value="${esc(rn)}" ${rn === st.matchRound ? "selected" : ""}>${esc(formatShortRoundHeader(rn))}</option>`).join("");
+  currentRoundOptions = roundNames;
+  const prevR = st.matchRound && roundNames.includes(st.matchRound) ? st.matchRound : "";
+  st.matchRound = prevR;
+  if (rLbl) {
+    rLbl.textContent = st.matchRound ? formatShortRoundHeader(st.matchRound) : "Összes forduló";
   }
 
   const finalMatches = st.matchRound
@@ -1854,11 +1877,7 @@ document.querySelectorAll(".m-chip[data-mbranch]").forEach(btn => {
   });
 });
 
-document.getElementById("matches-round-select")?.addEventListener("change", e => {
-  st.matchRound = e.target.value;
-  st.expandedMatchKey = null;
-  renderMatchesAndSchedule();
-});
+document.getElementById("matches-round-btn")?.addEventListener("click", openCompactRoundModal);
 
 document.querySelectorAll(".menu-tile").forEach(tile => tile.addEventListener("click", () => {
   switchView(tile.dataset.view);
