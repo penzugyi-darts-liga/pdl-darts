@@ -623,6 +623,28 @@ function findHighlightedTeam(activeTeamTable) {
   return allTeams.find(t => t.toLowerCase().includes(fav)) || null;
 }
 
+function calcRealTeamAvg(teamName, rawMatches) {
+  let sum = 0;
+  let cnt = 0;
+  const target = normTeam(teamName).toLowerCase();
+  for (const m of (rawMatches || [])) {
+    const ht = normTeam(m.hazai_csapat).toLowerCase();
+    const vt = normTeam(m.vendeg_csapat).toLowerCase();
+    if (ht !== target && vt !== target) continue;
+    for (const g of (m.meccsek || [])) {
+      if (!g || isPairName(g.hazai) || isPairName(g.vendeg)) continue;
+      if (ht === target) {
+        const ha = Number(g.h_atlag || 0);
+        if (ha > 0) { sum += ha; cnt += 1; }
+      } else if (vt === target) {
+        const va = Number(g.v_atlag || 0);
+        if (va > 0) { sum += va; cnt += 1; }
+      }
+    }
+  }
+  return cnt > 0 ? sum / cnt : 0;
+}
+
 function renderRingSvg(val, maxVal, strokeColor) {
   const r = 22;
   const circ = 2 * Math.PI * r;
@@ -710,12 +732,7 @@ function renderHome() {
   const favTeamRow = favTeamIdx >= 0 ? activeTeamTable[favTeamIdx] : { team: favTeamName };
   const favTeamRank = favTeamIdx >= 0 ? favTeamIdx + 1 : 1;
 
-  const teamMembersAvgList = favTeamName
-    ? d.players.filter(p => normTeam(p.team).toLowerCase() === favTeamName.toLowerCase() && Number(p.avg || 0) > 0)
-    : [];
-  const favTeamAvg = teamMembersAvgList.length
-    ? teamMembersAvgList.reduce((acc, p) => acc + Number(p.avg || 0), 0) / teamMembersAvgList.length
-    : 0;
+  const favTeamAvg = favTeamName ? calcRealTeamAvg(favTeamName, d.rawMatches) : 0;
   const favTeamForm = favTeamName ? getTeamRecentForm(favTeamName, d.rawMatches) : [];
 
   const teammates = favPlayer && favTeamName
@@ -1753,12 +1770,6 @@ function renderVs() {
   const hRank = hStat ? (tableRows.indexOf(hStat) + 1) : 0;
   const aRank = aStat ? (tableRows.indexOf(aStat) + 1) : 0;
 
-  const calcTeamAvg = tName => {
-    const list = d.players.filter(p => p.team === tName && p.avg > 0);
-    if (!list.length) return 0;
-    return list.reduce((acc, p) => acc + p.avg, 0) / list.length;
-  };
-
   const calcForm = tName => {
     const resList = [];
     for (const m of (d.rawMatches || [])) {
@@ -1797,14 +1808,14 @@ function renderVs() {
     <div class="vs-summary-card neu-inset">
       <div>
         <div class="vs-pill">${hRank || "-"}. hely • ${hStat ? hStat.pts : 0} pont</div>
-        <div class="vs-avg-val">${fmtAvg(calcTeamAvg(st.vsHome))}</div>
+        <div class="vs-avg-val">${fmtAvg(calcRealTeamAvg(st.vsHome, d.rawMatches))}</div>
         <div class="tds-lbl">ÁTLAG</div>
         <div class="vs-form-row">${calcForm(st.vsHome)}</div>
       </div>
       <div class="vs-divider"></div>
       <div>
         <div class="vs-pill">${aRank || "-"}. hely • ${aStat ? aStat.pts : 0} pont</div>
-        <div class="vs-avg-val">${fmtAvg(calcTeamAvg(st.vsAway))}</div>
+        <div class="vs-avg-val">${fmtAvg(calcRealTeamAvg(st.vsAway, d.rawMatches))}</div>
         <div class="tds-lbl">ÁTLAG</div>
         <div class="vs-form-row">${calcForm(st.vsAway)}</div>
       </div>
