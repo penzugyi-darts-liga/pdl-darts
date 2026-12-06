@@ -39,7 +39,7 @@ function hasPlayoffRoundsInMatches() {
   const d = st.data;
   if (!d || !Array.isArray(d.rawMatches)) return false;
   return d.rawMatches.some(m =>
-    /rájátszás|alsóház|felsőház|rajatszas|alsohaz|felsohaz/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`)
+    /rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz|\br\s*\d+/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`)
   );
 }
 
@@ -57,14 +57,14 @@ function isRegularSeasonFinished() {
   }
 
   const targetRounds = parseNonNegInt(st.leagueRounds);
-  if (targetRounds > 0) {
-    const maxPlayed = Math.max(0, ...baseRows.map(t => Number(t.m || 0)));
-    return maxPlayed >= targetRounds && !d.teamStandings.hasPlayoff;
+  const maxPlayed = Math.max(0, ...baseRows.map(t => Number(t.m || 0)));
+  if (targetRounds > 0 && maxPlayed >= targetRounds) {
+    return !d.teamStandings.hasPlayoff;
   }
 
   const baseRoundNames = new Set(
     (d.rawMatches || [])
-      .filter(m => !/rájátszás|alsóház|felsőház|rajatszas|alsohaz|felsohaz/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`))
+      .filter(m => !/rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz|\br\s*\d+/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`))
       .map(m => normName(m.forduloNev || ""))
       .filter(Boolean)
   );
