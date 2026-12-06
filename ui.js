@@ -73,13 +73,13 @@ function isRegularSeasonFinished() {
 
 function getPlayoffModeDescription(chosenMode) {
   if (chosenMode === PLAYOFF_MODES.POINTS_ONLY) {
-    return "A csapatok az alapszakaszból csak a bajnoki pontjaikat viszik magukkal, a szett- és legkülönbség a rájátszásban nulláról indul.";
+    return "A csapatok megtartják az alapszakaszban szerzett pontjaikat, viszont a szett- és legarányok, valamint a mérkőzésszámok nullázódnak.";
   }
   if (chosenMode === PLAYOFF_MODES.BONUS) {
-    return "A csapatok az alapszakaszbeli helyezésük alapján kapott bónuszpontokkal indulnak a rájátszásban.";
+    return "A rájátszást minden csapat 0 pontról és 0-s arányokkal kezdi, kivéve az alapszakasz dobogósait: az 1. helyezett 3 bónuszpontot, a 2. helyezett 2 bónuszpontot, a 3. helyezett pedig 1 bónuszpontot kap indulásként jutalmul.";
   }
   if (chosenMode === PLAYOFF_MODES.CLEAN_SLATE) {
-    return "A csapatok tiszta lappal, 0 ponttal és 0 szett-/legkülönbséggel kezdik meg a rájátszást.";
+    return "A Felsőház és az Alsóház minden csapata egyaránt 0 pontról, 0-s szett- és legaránnyal kezdi meg a rájátszást, így mindenki azonos esélyekkel indul a saját ágán.";
   }
   return "A csapatok minden eddig megszerzett bajnoki pontját, győzelmét, valamint a teljes szett- és legkülönbségét magukkal viszik.";
 }
@@ -102,7 +102,7 @@ function applyChosenPlayoffMode(chosenMode) {
     `
       <div style="font-size:0.86rem;line-height:1.45;">
         <div style="font-weight:800;margin-bottom:6px;">Kezdődik a rájátszás!</div>
-        <div style="margin-bottom:10px;">${esc(getPlayoffModeDescription(chosenMode))}</div>
+        <div style="margin-bottom:10px;white-space:pre-line;">${esc(getPlayoffModeDescription(chosenMode))}</div>
         <div>Felső ág: ${upperCount} csapat</div>
         <div>Alsó ág: ${lowerCount} csapat</div>
         <div>Kiesők: ${esc(relText)}</div>
