@@ -674,12 +674,14 @@ function renderHome() {
     : (d.teamStandings?.baseRows || []);
 
   const favTeamName = favPlayer ? normTeam(favPlayer.team) : "";
-  const favTeamIdx = favTeamName ? activeTeamTable.findIndex(t => normTeam(t.team) === favTeamName) : -1;
-  const favTeamRow = favTeamIdx >= 0 ? activeTeamTable[favTeamIdx] : null;
-  const favTeamRank = favTeamIdx >= 0 ? favTeamIdx + 1 : 0;
+  const favTeamIdx = favTeamName
+    ? activeTeamTable.findIndex(t => normTeam(t.team).toLowerCase() === favTeamName.toLowerCase())
+    : -1;
+  const favTeamRow = favTeamIdx >= 0 ? activeTeamTable[favTeamIdx] : { team: favTeamName };
+  const favTeamRank = favTeamIdx >= 0 ? favTeamIdx + 1 : 1;
 
   const teamMembersAvgList = favTeamName
-    ? d.players.filter(p => normTeam(p.team) === favTeamName && Number(p.avg || 0) > 0)
+    ? d.players.filter(p => normTeam(p.team).toLowerCase() === favTeamName.toLowerCase() && Number(p.avg || 0) > 0)
     : [];
   const favTeamAvg = teamMembersAvgList.length
     ? teamMembersAvgList.reduce((acc, p) => acc + Number(p.avg || 0), 0) / teamMembersAvgList.length
@@ -688,9 +690,52 @@ function renderHome() {
 
   const teammates = favTeamName
     ? d.players
-        .filter(p => normTeam(p.team) === favTeamName)
+        .filter(p => normTeam(p.team).toLowerCase() === favTeamName.toLowerCase())
         .sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.avg - a.avg) || a.name.localeCompare(b.name, "hu"))
     : [];
+
+  const myStatSectionHtml = favPlayer ? `
+    <div class="dash-sec-title">SAJÁT STATISZTIKA</div>
+    <div class="dash-stack">
+      <div class="my-stat-card" data-jump="ranking">
+        <div class="my-ring-wrap">
+          <div class="my-ring-box">
+            ${renderRingSvg(favPlayer.avg, 100, "#6d4c41")}
+            <span class="my-ring-val">${fmtOneDec(favPlayer.avg)}</span>
+          </div>
+          <div class="my-ring-lbl">ÁTLAG</div>
+        </div>
+        <div class="my-stat-main">
+          <div class="my-stat-title">${esc(favPlayer.name)}</div>
+          <div class="my-form-badges">${renderFormBadges(favForm)}</div>
+        </div>
+        <div class="my-rank-side">
+          <div class="my-rank-num">${favPlayer.rank}.</div>
+          <div class="my-rank-lbl">Hely</div>
+        </div>
+      </div>
+
+      ${favTeamName ? `
+        <div class="my-stat-card" data-jump="standings">
+          <div class="my-ring-wrap">
+            <div class="my-ring-box">
+              ${renderRingSvg(favTeamAvg, 100, "#6d4c41")}
+              <span class="my-ring-val">${fmtOneDec(favTeamAvg)}</span>
+            </div>
+            <div class="my-ring-lbl">CSAPAT ÁTLAG</div>
+          </div>
+          <div class="my-stat-main">
+            <div class="my-stat-title">${esc(favTeamRow.team || favTeamName)}</div>
+            <div class="my-form-badges">${renderFormBadges(favTeamForm)}</div>
+          </div>
+          <div class="my-rank-side">
+            <div class="my-rank-num">${favTeamRank === 1 ? `<span class="medal">🥇</span>` : ""}${favTeamRank}.</div>
+            <div class="my-rank-lbl">Hely</div>
+          </div>
+        </div>
+      ` : ""}
+    </div>
+  ` : "";
 
   out.innerHTML = `
     ${showPlayoffBanner ? `
@@ -742,49 +787,6 @@ function renderHome() {
       ` : ""}
     </div>
 
-    ${favPlayer ? `
-      <div class="dash-sec-title">SAJÁT STATISZTIKA</div>
-      <div class="dash-stack">
-        <div class="my-stat-card" data-jump="ranking">
-          <div class="my-ring-wrap">
-            <div class="my-ring-box">
-              ${renderRingSvg(favPlayer.avg, 100, "#6d4c41")}
-              <span class="my-ring-val">${fmtOneDec(favPlayer.avg)}</span>
-            </div>
-            <div class="my-ring-lbl">ÁTLAG</div>
-          </div>
-          <div class="my-stat-main">
-            <div class="my-stat-title">${esc(favPlayer.name)}</div>
-            <div class="my-form-badges">${renderFormBadges(favForm)}</div>
-          </div>
-          <div class="my-rank-side">
-            <div class="my-rank-num">${favPlayer.rank}.</div>
-            <div class="my-rank-lbl">Hely</div>
-          </div>
-        </div>
-
-        ${favTeamRow ? `
-          <div class="my-stat-card" data-jump="standings">
-            <div class="my-ring-wrap">
-              <div class="my-ring-box">
-                ${renderRingSvg(favTeamAvg, 100, "#6d4c41")}
-                <span class="my-ring-val">${fmtOneDec(favTeamAvg)}</span>
-              </div>
-              <div class="my-ring-lbl">CSAPAT ÁTLAG</div>
-            </div>
-            <div class="my-stat-main">
-              <div class="my-stat-title">${esc(favTeamRow.team)}</div>
-              <div class="my-form-badges">${renderFormBadges(favTeamForm)}</div>
-            </div>
-            <div class="my-rank-side">
-              <div class="my-rank-num">${favTeamRank === 1 ? `<span class="medal">🥇</span>` : ""}${favTeamRank}.</div>
-              <div class="my-rank-lbl">Hely</div>
-            </div>
-          </div>
-        ` : ""}
-      </div>
-    ` : ""}
-
     <div class="dash-sec-title">LIGA LEGJOBBJAI (TOP 3)</div>
     <div class="top3-card grad-purple" data-jump="ranking">
       <div class="top3-header-row">
@@ -833,6 +835,8 @@ function renderHome() {
         `).join("")}
       </div>
     ` : ""}
+
+    ${myStatSectionHtml}
   `;
 
   document.getElementById("home-start-playoff-btn")?.addEventListener("click", triggerStartPlayoff);
