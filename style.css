@@ -180,19 +180,6 @@ body {
   fill: #d32f2f;
 }
 
-.gear-item.admin-only {
-  display: none;
-}
-
-.gear-dropdown.is-admin .gear-item.admin-only {
-  display: flex;
-}
-
-.gear-item.admin-active {
-  color: var(--accent);
-  background: rgba(33, 150, 243, 0.12);
-}
-
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1390,7 +1377,6 @@ select.full-select {
   cursor: pointer;
 }
 
-/* ALACSONY, KOMPAKT MODÁLIS ABLAKOK */
 .modal-backdrop {
   display: none;
   position: fixed;
@@ -1408,8 +1394,8 @@ select.full-select {
 
 .modal-box {
   width: 100%;
-  max-width: 390px;
-  max-height: 78vh;
+  max-width: 400px;
+  max-height: 82vh;
   overflow-y: auto;
   background: var(--menu-bg);
   color: var(--text);
@@ -1469,18 +1455,18 @@ select.full-select {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-radius: 8px;
   border: 1.5px solid var(--menu-border);
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   cursor: pointer;
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 
 .theme-option.selected {
   border-color: var(--accent);
-  background: rgba(33, 150, 243, 0.1);
+  background: rgba(33, 150, 243, 0.12);
 }
 
 .theme-swatches {
