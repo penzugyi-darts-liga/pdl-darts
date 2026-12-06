@@ -668,6 +668,13 @@
       return { a: p[0], b: p[1] };
     };
 
+    function resolveUrl(url, seasonBase) {
+      const u = String(url || "").trim();
+      if (!u) return "";
+      if (u.startsWith("http://") || u.startsWith("https://")) return u;
+      return `${seasonBase}/${u.replace(/^\/+/, "")}`;
+    }
+
     function getRoundSortKey(roundName) {
       const trimmed = String(roundName || "").trim();
       const isPlayoff = /rájátszás|alsóház|felsőház/i.test(trimmed);
@@ -688,6 +695,7 @@
     }
 
     async function getJson(url) {
+      if (!url) return null;
       try {
         const r = await fetch(url, { cache: "no-store" });
         return r.ok ? await r.json() : null;
@@ -735,7 +743,7 @@
 
         if (Array.isArray(m.meccsek)) {
           for (const g of m.meccsek) {
-            if (!g || g.tipus !== "egyeni") continue;
+            if (!g) continue;
             if (isPairName(g.hazai) || isPairName(g.vendeg)) continue;
 
             const hp = ensureP(g.hazai, hTeam);
@@ -847,7 +855,7 @@
 
           if (Array.isArray(m.meccsek)) {
             for (const g of m.meccsek) {
-              if (!g || g.tipus !== "egyeni") continue;
+              if (!g) continue;
               if (isPairName(g.hazai) || isPairName(g.vendeg)) continue;
               const hn = resolver(g.hazai, ht);
               const vn = resolver(g.vendeg, vt);
@@ -880,10 +888,20 @@
 
     async function loadSeason(season) {
       const base = `${REPO_BASE}/${season}`;
-      const [mester, playersJson, banksJson] = await Promise.all([
-        getJson(`${base}/mesterlista.json`),
-        getJson(`${base}/jatekosok.json`),
-        getJson(`${base}/bankok.json`)
+      const config = await getJson(`${REPO_BASE}/pdl_config.json`);
+      let masterUrl = `${base}/mesterlista.json`;
+      if (config && Array.isArray(config.szezonok)) {
+        const sObj = config.szezonok.find(x => String(x.ev) === String(season));
+        if (sObj && sObj.adat_url) masterUrl = resolveUrl(sObj.adat_url, base);
+      }
+
+      const mester = await getJson(masterUrl);
+      const jatekosLink = Array.isArray(mester) ? mester.find(x => x.tipus === "jatekosok")?.url : null;
+      const bankokLink = Array.isArray(mester) ? mester.find(x => x.tipus === "bankok")?.url : null;
+
+      const [playersJson, banksJson] = await Promise.all([
+        getJson(resolveUrl(jatekosLink || `${base}/jatekosok.json`, base)),
+        getJson(resolveUrl(bankokLink || `${base}/bankok.json`, base))
       ]);
 
       const aliasMap = new Map();
@@ -931,41 +949,16 @@
         return aliasMap.get(low) || clean;
       };
 
+      const validTypes = new Set(["fordulo", "alapszakasz", "rajatszas_also", "rajatszas_felso"]);
       const fileEntries = [];
-      const seenUrls = new Set();
 
       if (Array.isArray(mester)) {
         for (const item of mester) {
-          if (item && typeof item.url === "string" && item.url.endsWith(".json")) {
-            const low = item.url.toLowerCase();
-            if (!low.endsWith("naptar.json") && !low.endsWith("jatekosok.json") && !low.endsWith("bankok.json")) {
-              seenUrls.add(item.url);
-              fileEntries.push({
-                url: item.url,
-                roundName: normName(item.nev || item.url.split("/").pop().replace(".json", "")).replace("Fordulo", "Forduló")
-              });
-            }
+          if (item && validTypes.has(item.tipus) && item.url) {
+            const fullUrl = resolveUrl(item.url, base);
+            const roundName = normName(item.nev || fullUrl.split("/").pop().replace(".json", "")).replace("Fordulo", "Forduló");
+            fileEntries.push({ url: fullUrl, roundName });
           }
-        }
-      }
-
-      for (let i = 1; i <= 13; i++) {
-        const u = `${base}/fordulo${String(i).padStart(2, "0")}.json`;
-        if (!seenUrls.has(u)) {
-          seenUrls.add(u);
-          fileEntries.push({ url: u, roundName: `${i}. Forduló` });
-        }
-      }
-      for (let i = 1; i <= 5; i++) {
-        const ua = `${base}/alsohaz${i}.json`;
-        if (!seenUrls.has(ua)) {
-          seenUrls.add(ua);
-          fileEntries.push({ url: ua, roundName: `Rájátszás ${i}. forduló (Alsóház)` });
-        }
-        const uf = `${base}/felsohaz${i}.json`;
-        if (!seenUrls.has(uf)) {
-          seenUrls.add(uf);
-          fileEntries.push({ url: uf, roundName: `Rájátszás ${i}. forduló (Felsőház)` });
         }
       }
 
@@ -1026,7 +1019,7 @@
 
           if (Array.isArray(m.meccsek)) {
             for (const g of m.meccsek) {
-              if (!g || g.tipus !== "egyeni") continue;
+              if (!g) continue;
               if (isPairName(g.hazai) || isPairName(g.vendeg)) continue;
               const hn = resolvePlayer(g.hazai, hTeam);
               const vn = resolvePlayer(g.vendeg, vTeam);
