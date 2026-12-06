@@ -125,6 +125,10 @@ function savePrefs() {
 }
 
 const saved = loadPrefs();
+const toZeroOrNum = (val) => {
+  const n = Number(val);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+};
 
 const st = {
   isAdmin: false,
@@ -132,9 +136,9 @@ const st = {
   view: "home",
   prevView: "home",
   themeKey: THEMES[saved.themeKey] ? saved.themeKey : "neumorph",
-  leagueTeams: Number(saved.teamsCount) || 13,
-  leagueRounds: Number(saved.roundsCount) || 13,
-  leagueRelegated: Number(saved.relegatedCount) || 1,
+  leagueTeams: saved.teamsCount !== undefined ? toZeroOrNum(saved.teamsCount) : 0,
+  leagueRounds: saved.roundsCount !== undefined ? toZeroOrNum(saved.roundsCount) : 0,
+  leagueRelegated: saved.relegatedCount !== undefined ? toZeroOrNum(saved.relegatedCount) : 0,
   favoriteName: String(saved.favoriteName || ""),
   playoffCleared: Boolean(saved.playoffCleared),
   tab: "Férfi",
