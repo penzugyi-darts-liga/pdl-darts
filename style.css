@@ -262,13 +262,21 @@ body {
   color: var(--text);
   border: 1.5px solid var(--menu-border);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   font-size: 0.84rem;
   font-weight: 800;
   display: flex;
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
+}
+
+.compact-round-scroll {
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .compact-round-option {
@@ -1670,7 +1678,7 @@ select.full-select {
 .modal-box {
   width: 100%;
   max-width: 400px;
-  max-height: 82vh;
+  max-height: 85vh;
   overflow-y: auto;
   background: var(--menu-bg);
   color: var(--text);
