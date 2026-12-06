@@ -610,10 +610,10 @@ function renderRingSvg(val, maxVal, strokeColor) {
 function renderFormBadges(codes) {
   const list = (codes || []).slice(-5);
   if (!list.length) return `<span class="muted">-</span>`;
-  return list.map(code => {
+  return `<div class="my-form-badges" style="flex-wrap:nowrap;gap:3px;">` + list.map(code => {
     const bg = code === "GY" ? "#2e7d32" : (code === "V" ? "#c62828" : "#8c96a6");
-    return `<span class="my-form-badge" style="background:${bg};">${esc(code)}</span>`;
-  }).join("");
+    return `<span class="my-form-badge" style="background:${bg};min-width:21px;height:20px;font-size:0.64rem;padding:0 4px;">${esc(code)}</span>`;
+  }).join("") + `</div>`;
 }
 
 function getTeamRecentForm(tName, rawMatches) {
@@ -707,7 +707,7 @@ function renderHome() {
         </div>
         <div class="my-stat-main">
           <div class="my-stat-title">${esc(favPlayer.name)}</div>
-          <div class="my-form-badges">${renderFormBadges(favForm)}</div>
+          ${renderFormBadges(favForm)}
         </div>
         <div class="my-rank-side">
           <div class="my-rank-num">${favPlayer.rank}.</div>
@@ -726,7 +726,7 @@ function renderHome() {
           </div>
           <div class="my-stat-main">
             <div class="my-stat-title">${esc(favTeamRow.team || favTeamName)}</div>
-            <div class="my-form-badges">${renderFormBadges(favTeamForm)}</div>
+            ${renderFormBadges(favTeamForm)}
           </div>
           <div class="my-rank-side">
             <div class="my-rank-num">${favTeamRank === 1 ? `<span class="medal">🥇</span>` : ""}${favTeamRank}.</div>
@@ -746,6 +746,8 @@ function renderHome() {
         </button>
       </div>
     ` : ""}
+
+    ${myStatSectionHtml}
 
     <div class="dash-sec-title">A HÉT JÁTÉKOSAI (${esc(lastRound)})</div>
     <div class="dash-stack">
@@ -835,8 +837,6 @@ function renderHome() {
         `).join("")}
       </div>
     ` : ""}
-
-    ${myStatSectionHtml}
   `;
 
   document.getElementById("home-start-playoff-btn")?.addEventListener("click", triggerStartPlayoff);
