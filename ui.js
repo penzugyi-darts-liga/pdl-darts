@@ -644,7 +644,7 @@ function triggerBlobDownload(outBuf, fileName, mimeType) {
   setTimeout(() => {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }, 1500);
+  }, 2000);
 }
 
 async function deliverXlsxWorkbook(wb, fileName) {
@@ -652,9 +652,7 @@ async function deliverXlsxWorkbook(wb, fileName) {
   const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const file = new File([outBuf], fileName, { type: mimeType });
 
-  const isMobileDevice = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
-
-  if (isMobileDevice && typeof navigator.share === "function") {
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
     try {
       const canShareFiles = typeof navigator.canShare === "function" ? navigator.canShare({ files: [file] }) : true;
       if (canShareFiles) {
@@ -672,12 +670,6 @@ async function deliverXlsxWorkbook(wb, fileName) {
   }
 
   triggerBlobDownload(outBuf, fileName, mimeType);
-  if (isMobileDevice) {
-    openModal(
-      "Excel exportálás",
-      `<div style="font-size:0.84rem;line-height:1.42;">A <strong>${esc(fileName)}</strong> fájl letöltése elindult. A böngésző Letöltések menüjében találod, ahonnan áthelyezheted a Drive-ba vagy megoszthatod.</div>`
-    );
-  }
 }
 
 async function exportExcelData() {
