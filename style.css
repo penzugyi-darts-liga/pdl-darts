@@ -190,7 +190,7 @@ body {
 
 .gear-item.admin-active {
   color: var(--accent);
-  background: rgba(33, 150, 243, 0.1);
+  background: rgba(33, 150, 243, 0.12);
 }
 
 .menu-grid {
@@ -1375,7 +1375,7 @@ select.full-select {
   color: #fff;
   font-weight: 800;
   font-size: 0.8rem;
-  padding: 8px 14px;
+  padding: 7px 13px;
   cursor: pointer;
 }
 
@@ -1386,10 +1386,11 @@ select.full-select {
   color: var(--text);
   font-weight: 700;
   font-size: 0.8rem;
-  padding: 8px 12px;
+  padding: 7px 11px;
   cursor: pointer;
 }
 
+/* ALACSONY, KOMPAKT MODÁLIS ABLAKOK */
 .modal-backdrop {
   display: none;
   position: fixed;
@@ -1398,7 +1399,7 @@ select.full-select {
   background: rgba(0, 0, 0, 0.55);
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 12px;
 }
 
 .modal-backdrop.open {
@@ -1407,21 +1408,21 @@ select.full-select {
 
 .modal-box {
   width: 100%;
-  max-width: 400px;
-  max-height: 82vh;
+  max-width: 390px;
+  max-height: 78vh;
   overflow-y: auto;
   background: var(--menu-bg);
   color: var(--text);
   border: 2px solid var(--menu-border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
 }
 
 .modal-title {
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 900;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1431,25 +1432,25 @@ select.full-select {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .form-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-bottom: 8px;
+  gap: 2px;
+  margin-bottom: 6px;
 }
 
 .form-field label {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -1459,22 +1460,22 @@ select.full-select {
   flex: none;
   width: 100%;
   min-width: 0;
-  height: 34px;
-  padding: 5px 8px;
-  font-size: 0.84rem;
+  height: 32px;
+  padding: 4px 8px;
+  font-size: 0.82rem;
 }
 
 .theme-option {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 9px 12px;
+  padding: 8px 10px;
   border-radius: 8px;
   border: 1.5px solid var(--menu-border);
-  margin-bottom: 6px;
+  margin-bottom: 5px;
   cursor: pointer;
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
 }
 
 .theme-option.selected {
@@ -1488,8 +1489,8 @@ select.full-select {
 }
 
 .swatch-box {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   border-radius: 4px;
   border: 1px solid rgba(128, 128, 128, 0.35);
 }
@@ -1497,22 +1498,22 @@ select.full-select {
 .help-acc {
   border: 1px solid var(--menu-border);
   border-radius: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   overflow: hidden;
 }
 
 .help-acc-head {
-  padding: 9px 12px;
+  padding: 8px 10px;
   font-weight: 800;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--accent);
   cursor: pointer;
 }
 
 .help-acc-body {
-  padding: 0 12px 9px;
-  font-size: 0.76rem;
-  line-height: 1.42;
+  padding: 0 10px 8px;
+  font-size: 0.74rem;
+  line-height: 1.38;
 }
 
 .muted {
