@@ -1,3 +1,5 @@
+const ADMIN_SESSION_KEY = "pdl_web_admin_active";
+
 const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
 const fmtDiff = n => n > 0 ? `+${n}` : `${n}`;
 const medal = r => r === 1 ? `<span class="medal">🥇</span>` : r === 2 ? `<span class="medal">🥈</span>` : r === 3 ? `<span class="medal">🥉</span>` : `${r}.`;
@@ -7,6 +9,32 @@ const trendHtml = t => {
   if (t < 0) return `<div class="trend-box trend-down"><span>▼</span><span>${t}</span></div>`;
   return `<div class="trend-box"><span>−</span><span>0</span></div>`;
 };
+
+function isAdminLoggedIn() {
+  try {
+    return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setAdminLoggedIn(flag) {
+  try {
+    if (flag) sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+    else sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  } catch {}
+  syncAdminMenuState();
+}
+
+function syncAdminMenuState() {
+  const active = isAdminLoggedIn();
+  const dd = document.getElementById("gear-dropdown");
+  const btn = document.getElementById("admin-menu-btn");
+  const lbl = document.getElementById("admin-menu-label");
+  dd?.classList.toggle("is-admin", active);
+  btn?.classList.toggle("admin-active", active);
+  if (lbl) lbl.textContent = active ? "Admin (Kilépés)" : "Admin";
+}
 
 function switchView(nextView) {
   if (nextView !== "fixer") st.prevView = nextView;
@@ -38,14 +66,18 @@ document.getElementById("modal-backdrop")?.addEventListener("click", e => {
   if (e.target.id === "modal-backdrop") closeModal();
 });
 
-function askPasswordThen(onSuccess) {
+function promptAdminPassword(onGranted) {
+  if (isAdminLoggedIn()) {
+    onGranted();
+    return;
+  }
   openModal(
-    "Jelszó szükséges",
+    "Admin belépés",
     `
       <div class="form-field">
-        <label>Add meg a jelszót:</label>
+        <label>Add meg az admin jelszót:</label>
         <input type="password" id="admin-pwd-input" placeholder="Jelszó..." autocomplete="off" />
-        <div id="admin-pwd-err" style="color:#c62828;font-size:0.72rem;font-weight:700;display:none;margin-top:3px;">Hibás jelszó!</div>
+        <div id="admin-pwd-err" style="color:#c62828;font-size:0.7rem;font-weight:700;display:none;margin-top:2px;">Hibás jelszó!</div>
       </div>
     `,
     `
@@ -55,22 +87,35 @@ function askPasswordThen(onSuccess) {
   );
   const inp = document.getElementById("admin-pwd-input");
   const err = document.getElementById("admin-pwd-err");
-  const verify = () => {
+  const check = () => {
     if ((inp?.value || "") === ADMIN_PASS) {
+      setAdminLoggedIn(true);
       closeModal();
-      onSuccess();
+      onGranted();
     } else if (err) {
       err.style.display = "block";
     }
   };
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
-  document.getElementById("admin-pwd-ok")?.addEventListener("click", verify);
-  inp?.addEventListener("keydown", e => { if (e.key === "Enter") verify(); });
-  setTimeout(() => inp?.focus(), 40);
+  document.getElementById("admin-pwd-ok")?.addEventListener("click", check);
+  inp?.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+  setTimeout(() => inp?.focus(), 30);
 }
 
 function handleGearAction(action) {
   document.getElementById("gear-dropdown")?.classList.remove("open");
+
+  if (action === "admin") {
+    if (isAdminLoggedIn()) {
+      setAdminLoggedIn(false);
+      if (st.view === "fixer") switchView("home");
+      return;
+    }
+    promptAdminPassword(() => {
+      document.getElementById("gear-dropdown")?.classList.add("open");
+    });
+    return;
+  }
 
   if (action === "refresh") {
     refresh();
@@ -97,7 +142,7 @@ function handleGearAction(action) {
   }
 
   if (action === "fixer") {
-    askPasswordThen(() => {
+    promptAdminPassword(() => {
       renderFixer();
       switchView("fixer");
     });
@@ -105,58 +150,74 @@ function handleGearAction(action) {
   }
 
   if (action === "export") {
-    exportExcelData();
+    promptAdminPassword(() => {
+      exportExcelData();
+    });
     return;
   }
 
   if (action === "league-settings") {
-    openModal(
-      "Liga Beállítások",
-      `
-        <div class="form-grid-3">
-          <div class="form-field">
-            <label>Csapatok</label>
-            <input type="number" id="cfg-teams" value="${st.leagueTeams}" min="2" max="32" />
+    promptAdminPassword(() => {
+      openModal(
+        "Liga Beállítások",
+        `
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label>Csapatok</label>
+              <input type="number" id="cfg-teams" value="${st.leagueTeams}" min="2" max="32" />
+            </div>
+            <div class="form-field">
+              <label>Fordulók</label>
+              <input type="number" id="cfg-rounds" value="${st.leagueRounds}" min="1" max="50" />
+            </div>
+            <div class="form-field">
+              <label>Kiesők</label>
+              <input type="number" id="cfg-rel" value="${st.leagueRelegated}" min="0" max="10" />
+            </div>
           </div>
           <div class="form-field">
-            <label>Fordulók</label>
-            <input type="number" id="cfg-rounds" value="${st.leagueRounds}" min="1" max="50" />
+            <label>Kiemelt játékos vagy csapat (opcionális)</label>
+            <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" placeholder="Pl.: OTP 1 vagy Bakondi Milán" />
           </div>
-          <div class="form-field">
-            <label>Kiesők</label>
-            <input type="number" id="cfg-rel" value="${st.leagueRelegated}" min="0" max="10" />
-          </div>
-        </div>
-        <div class="form-field">
-          <label>Kiemelt játékos vagy csapat (opcionális)</label>
-          <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" placeholder="Pl.: OTP 1 vagy Bakondi Milán" />
-        </div>
-      `,
-      `
-        <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
-        <button type="button" class="btn-primary" id="cfg-save-btn">Mentés</button>
-      `
-    );
-    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
-    document.getElementById("cfg-save-btn")?.addEventListener("click", () => {
-      st.leagueTeams = Math.max(2, Number(document.getElementById("cfg-teams")?.value) || 13);
-      st.leagueRounds = Math.max(1, Number(document.getElementById("cfg-rounds")?.value) || 13);
-      st.leagueRelegated = Math.max(0, Number(document.getElementById("cfg-rel")?.value) || 0);
-      st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
-      savePrefs();
-      closeModal();
-      recomputeAndRenderAll();
+        `,
+        `
+          <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+          <button type="button" class="btn-primary" id="cfg-save-btn">Mentés</button>
+        `
+      );
+      document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+      document.getElementById("cfg-save-btn")?.addEventListener("click", () => {
+        st.leagueTeams = Math.max(2, Number(document.getElementById("cfg-teams")?.value) || 13);
+        st.leagueRounds = Math.max(1, Number(document.getElementById("cfg-rounds")?.value) || 13);
+        st.leagueRelegated = Math.max(0, Number(document.getElementById("cfg-rel")?.value) || 0);
+        st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
+        savePrefs();
+        closeModal();
+        recomputeAndRenderAll();
+      });
     });
     return;
   }
 
   if (action === "reset-playoff") {
-    askPasswordThen(() => {
-      st.playoffCleared = true;
-      st.showBaseArchive = false;
-      savePrefs();
-      recomputeAndRenderAll();
-      openModal("Értesítés", `<div style="font-size:0.9rem;">Rájátszás törölve, alapszakasz visszaállítva!</div>`);
+    promptAdminPassword(() => {
+      openModal(
+        "Rájátszás törlése",
+        `<div style="font-size:0.84rem;">Biztosan törlöd a rájátszást és visszaállítod az alapszakaszt?</div>`,
+        `
+          <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+          <button type="button" class="btn-primary" id="confirm-reset-btn" style="background:#c62828;">Törlés</button>
+        `
+      );
+      document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+      document.getElementById("confirm-reset-btn")?.addEventListener("click", () => {
+        st.playoffCleared = true;
+        st.showBaseArchive = false;
+        savePrefs();
+        closeModal();
+        recomputeAndRenderAll();
+        openModal("Értesítés", `<div style="font-size:0.84rem;">Rájátszás törölve, alapszakasz visszaállítva!</div>`);
+      });
     });
     return;
   }
@@ -186,8 +247,7 @@ function handleGearAction(action) {
       ["Főoldal és Menü", "A felső ikonos sávval tiszta lapon válthatsz a Fordulók, Mérkőzések, Ranglista, Tabella, Rekordok és VS Elemzés nézetek között."],
       ["Egyéni Ranglista", "A játékosok pontszáma a győzelmekből (1 pont) és az extrákból (170+: 2p, DO 100+: 2p, 140+: 1p, DO 70+: 1p) áll össze. Kártyára kattintva láthatod a jelvényeket, a helyezésgörbét, vagy az Extrák kapcsolóval a meccstörténetet."],
       ["Csapat Tabella", "Győzelem 2 pont, döntetlen 1 pont, vereség 0 pont. Alap és Részletes nézet között válthatsz, és kártyára kattintva megnyílnak a mérkőzések vagy a csapattagok."],
-      ["Rekordok és VS Elemzés", "Egyéni és csapat rekordok, szűrés, valamint két csapat összehasonlítása (helyezés, pont, átlag, forma és játékosok)."],
-      ["Beállítások", "A fogaskerékkel frissíthetsz adatot, válthatsz szezont, használhatod az Adatjavítót, exportálhatsz Excelbe, módosíthatod a Liga Beállításokat, témát válthatsz vagy visszaállíthatod a rájátszást."]
+      ["Admin beállítások", "A beállításokban az Admin menüponttal (PDL2366!) léphetsz be a munkamenet idejére. Sikeres belépés után jelenik meg és állítható az Adatjavító, Excel exportálás, Liga Beállítások és Rájátszás törlése."]
     ];
     openModal(
       "Felhasználói Kézikönyv",
@@ -205,11 +265,11 @@ function handleGearAction(action) {
     openModal(
       "Névjegy",
       `
-        <div style="text-align:center;padding:8px 0;">
-          <div style="font-size:2.2rem;margin-bottom:8px;">🎯</div>
-          <div style="font-size:1.2rem;font-weight:900;">Pénzügyi Darts Liga</div>
-          <div style="color:var(--accent);font-weight:800;font-size:0.88rem;margin-top:4px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:10px;">Szezon: ${esc(st.season)} • Webes nézet</div>
+        <div style="text-align:center;padding:6px 0;">
+          <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
+          <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
+          <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -1350,6 +1410,7 @@ async function refresh() {
 }
 
 applyTheme(st.themeKey);
+syncAdminMenuState();
 
 document.getElementById("brand-home")?.addEventListener("click", () => switchView("home"));
 document.getElementById("home-btn")?.addEventListener("click", e => {
