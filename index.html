@@ -206,6 +206,15 @@
       margin-bottom: 10px;
     }
 
+    .tabs-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px;
+      border-bottom: 1px solid rgba(163, 177, 198, 0.5);
+      padding-bottom: 2px;
+      margin-bottom: 10px;
+    }
+
     .tab-btn {
       border: none;
       background: transparent;
@@ -244,6 +253,11 @@
     input {
       flex: 1 1 135px;
       min-width: 110px;
+    }
+
+    select.full-select {
+      width: 100%;
+      font-weight: 700;
     }
 
     .col-head {
@@ -463,7 +477,7 @@
     .mh-res.win { color: #2e7d32; }
     .mh-avg { text-align: right; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-    /* CSAPAT TABELLA (ANDROID STÍLUS) */
+    /* CSAPAT TABELLA */
     .team-col-head {
       display: grid;
       grid-template-columns: 38px minmax(0, 1fr) repeat(6, 23px) 26px;
@@ -720,26 +734,64 @@
       margin-top: 2px;
     }
 
-    .rec-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
+    /* REKORDOK (ANDROID STÍLUS) */
+    .rec-badge {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(92, 75, 59, 0.12);
+      color: #5c4b3b;
+      font-weight: 900;
+      font-size: 0.84rem;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
-    .rec-card {
-      border-radius: 10px;
-      padding: 11px 12px;
+    .rec-badge-sub {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .rec-ctx-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      font-size: 0.74rem;
+      padding: 3px 0;
     }
 
-    .rec-val {
+    .rec-ctx-breakdown {
+      margin-left: 12px;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .player-profile-card {
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .ppc-name {
+      font-size: 1.02rem;
       font-weight: 900;
-      color: var(--gold);
-      font-size: 1rem;
-      white-space: nowrap;
+    }
+
+    .ppc-team {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #5c4b3b;
+      margin-top: 2px;
+    }
+
+    .ppc-grid4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+      text-align: center;
     }
 
     .muted {
@@ -771,10 +823,6 @@
 
       .p-card {
         padding: 11px 14px;
-      }
-
-      .rec-grid {
-        grid-template-columns: repeat(2, 1fr);
       }
 
       .mh-row {
@@ -851,12 +899,51 @@
       <div class="sec-head">
         <h2>Rekordok</h2>
       </div>
+
+      <div class="tabs-2">
+        <button type="button" class="tab-btn active" data-rtab="individual">Egyéni</button>
+        <button type="button" class="tab-btn" data-rtab="team">Csapat</button>
+      </div>
+
+      <div class="filters">
+        <select id="rec-type-select" class="full-select"></select>
+      </div>
+
+      <div id="rec-player-filter" class="filters">
+        <input type="search" id="rec-player-search" placeholder="Játékos keresése (részletes adatlap)..." />
+        <select id="rec-player-select"><option value="">-- Összes játékos --</option></select>
+      </div>
+
       <div id="rekord-out" class="muted">Betöltés...</div>
     </section>
   </main>
 
   <script>
     const REPO_BASE = "https://raw.githubusercontent.com/veresszoltan1970-cyber/PDL/main";
+
+    const IND_RECORD_TYPES = [
+      "Legtöbb győzelem",
+      "Súlyozott győzelmi arány",
+      "Összes extra pont",
+      "Legtöbb 170+",
+      "Legtöbb 140+",
+      "Legtöbb DO 100+",
+      "Legtöbb DO 70+",
+      "Legmagasabb átlag (össz. mérk.)",
+      "Legmagasabb meccsátlag",
+      "Leghosszabb győzelmi sorozat",
+      "Legtöbb 2:0-s győzelem"
+    ];
+
+    const TEAM_RECORD_TYPES = [
+      "Legjobb párosok",
+      "Összes extra pont",
+      "Legmagasabb meccsátlag",
+      "Legtöbb 170+",
+      "Legtöbb 140+",
+      "Legtöbb DO 100+",
+      "Legtöbb DO 70+"
+    ];
 
     const st = {
       season: "2026",
@@ -868,6 +955,11 @@
       teamDetailed: false,
       showBaseArchive: false,
       expandedTeam: null,
+      recTab: "individual",
+      recType: IND_RECORD_TYPES[0],
+      recPlayerQuery: "",
+      recSelectedPlayer: "",
+      expandedRecordKey: null,
       data: null
     };
 
@@ -879,8 +971,11 @@
 
     const isPairName = n => {
       const s = normName(n);
-      return s.includes("-") || s.includes("–") || s.includes("—") || s.includes("/");
+      return s.includes("-") || s.includes("–") || s.includes("—") || s.includes("−") || s.includes("/");
     };
+
+    const cleanPairName = n =>
+      String(n || "").split(/[-–—−/]/).map(x => normName(x)).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu")).join(" - ");
 
     const normTeam = t => {
       const s = String(t || "").trim();
@@ -964,10 +1059,14 @@
             wins: 0,
             matchesPlayed: 0,
             avgSum: 0,
+            maxMatchAvg: 0,
             d140: 0,
             d170: 0,
             co70: 0,
             do100: 0,
+            currStreak: 0,
+            maxStreak: 0,
+            clean20Wins: 0,
             historyMatches: []
           });
         }
@@ -997,13 +1096,23 @@
               hp.legW += lr.a;
               hp.legL += lr.b;
               hp.matchesPlayed += 1;
-              if (lr.a > lr.b) hp.wins += 1;
+              if (ha > hp.maxMatchAvg) hp.maxMatchAvg = ha;
+              if (lr.a > lr.b) {
+                hp.wins += 1;
+                hp.currStreak += 1;
+                if (hp.currStreak > hp.maxStreak) hp.maxStreak = hp.currStreak;
+                if (lr.a === 2 && lr.b === 0) hp.clean20Wins += 1;
+                if (vp) vp.currStreak = 0;
+              } else if (lr.b > lr.a) {
+                hp.currStreak = 0;
+              }
               if (ha > 0) {
                 hp.avgSum += ha;
                 avgCntMap.set(hp.name.toLowerCase(), (avgCntMap.get(hp.name.toLowerCase()) || 0) + 1);
               }
               hp.historyMatches.push({
-                round: roundShort,
+                round: m.forduloNev || roundShort,
+                oppTeam: vTeam,
                 opp: vp ? vp.name : normName(g.vendeg),
                 res: `${lr.a}:${lr.b}`,
                 avg: ha,
@@ -1015,13 +1124,23 @@
               vp.legW += lr.b;
               vp.legL += lr.a;
               vp.matchesPlayed += 1;
-              if (lr.b > lr.a) vp.wins += 1;
+              if (va > vp.maxMatchAvg) vp.maxMatchAvg = va;
+              if (lr.b > lr.a) {
+                vp.wins += 1;
+                vp.currStreak += 1;
+                if (vp.currStreak > vp.maxStreak) vp.maxStreak = vp.currStreak;
+                if (lr.b === 2 && lr.a === 0) vp.clean20Wins += 1;
+                if (hp) hp.currStreak = 0;
+              } else if (lr.a > lr.b) {
+                vp.currStreak = 0;
+              }
               if (va > 0) {
                 vp.avgSum += va;
                 avgCntMap.set(vp.name.toLowerCase(), (avgCntMap.get(vp.name.toLowerCase()) || 0) + 1);
               }
               vp.historyMatches.push({
-                round: roundShort,
+                round: m.forduloNev || roundShort,
+                oppTeam: hTeam,
                 opp: hp ? hp.name : normName(g.hazai),
                 res: `${lr.b}:${lr.a}`,
                 avg: va,
@@ -1049,9 +1168,19 @@
         .map(p => {
           const cnt = avgCntMap.get(p.name.toLowerCase()) || 0;
           const avg = cnt > 0 ? p.avgSum / cnt : 0;
-          const pts = p.wins + (p.d170 * 2) + (p.do100 * 2) + (p.d140 * 1) + (p.co70 * 1);
+          const extraPts = (p.d170 * 2) + (p.do100 * 2) + (p.d140 * 1) + (p.co70 * 1);
+          const pts = p.wins + extraPts;
           const diff = p.legW - p.legL;
-          return { ...p, avg, pts, diff, historyMatches: [...p.historyMatches].reverse() };
+          const weightedWinPct = ((p.wins + 2.0) / (p.matchesPlayed + 4.0)) * 100.0;
+          return {
+            ...p,
+            avg,
+            extraPts,
+            pts,
+            diff,
+            weightedWinPct,
+            historyMatches: [...p.historyMatches].reverse()
+          };
         })
         .filter(p => p.matchesPlayed > 0)
         .sort((a, b) =>
@@ -1127,6 +1256,244 @@
       return historyMap;
     }
 
+    function computeRecordsBundle(rawMatches, resolver) {
+      const sortedMatches = [...rawMatches].sort((a, b) =>
+        (getRoundSortKey(a.forduloNev, a.fordulo) - getRoundSortKey(b.forduloNev, b.fordulo)) ||
+        String(a.datum || "").localeCompare(String(b.datum || ""))
+      );
+
+      const playerCtx = new Map();
+      const playerMaxAvgCtx = new Map();
+      const teamExtraCtx = new Map();
+      const teamMaxAvgCtx = new Map();
+
+      const addPlayerCtx = (pName, typeKey, roundName, oppTeam, count) => {
+        if (!pName || isPairName(pName) || count <= 0) return;
+        const pk = pName.toLowerCase();
+        if (!playerCtx.has(pk)) playerCtx.set(pk, new Map());
+        const tMap = playerCtx.get(pk);
+        if (!tMap.has(typeKey)) tMap.set(typeKey, []);
+        tMap.get(typeKey).push({ roundName, oppTeam, count });
+      };
+
+      const addTeamExtraCtx = (teamName, typeKey, roundName, oppTeam, pName, count) => {
+        if (!teamName || count <= 0) return;
+        const tk = teamName.toUpperCase();
+        if (!teamExtraCtx.has(tk)) teamExtraCtx.set(tk, new Map());
+        const tMap = teamExtraCtx.get(tk);
+        if (!tMap.has(typeKey)) tMap.set(typeKey, new Map());
+        const mMap = tMap.get(typeKey);
+        const mKey = `${roundName}__${oppTeam}`;
+        if (!mMap.has(mKey)) {
+          mMap.set(mKey, { roundName, oppTeam, count: 0, breakdown: new Map() });
+        }
+        const entry = mMap.get(mKey);
+        entry.count += count;
+        if (pName) {
+          entry.breakdown.set(pName, (entry.breakdown.get(pName) || 0) + count);
+        }
+      };
+
+      for (const m of sortedMatches) {
+        const hTeam = normTeam(m.hazai_csapat);
+        const vTeam = normTeam(m.vendeg_csapat);
+        const roundName = m.forduloNev || "Forduló";
+        const rows = Array.isArray(m.meccsek) ? m.meccsek : [];
+        const extras = Array.isArray(m.statisztikak) ? m.statisztikak : [];
+
+        const hAvgs = [];
+        const vAvgs = [];
+
+        for (const g of rows) {
+          if (!g) continue;
+          const isHP = isPairName(g.hazai);
+          const isVP = isPairName(g.vendeg);
+          if (isHP || isVP) continue;
+
+          const hn = resolver(g.hazai, hTeam);
+          const vn = resolver(g.vendeg, vTeam);
+          const ha = Number(g.h_atlag || 0);
+          const va = Number(g.v_atlag || 0);
+
+          if (ha > 0) {
+            hAvgs.push(ha);
+            if (hn) {
+              const prev = playerMaxAvgCtx.get(hn.toLowerCase());
+              if (!prev || ha > prev.avg) {
+                playerMaxAvgCtx.set(hn.toLowerCase(), { roundName, oppTeam: vTeam, avg: ha });
+              }
+            }
+          }
+          if (va > 0) {
+            vAvgs.push(va);
+            if (vn) {
+              const prev = playerMaxAvgCtx.get(vn.toLowerCase());
+              if (!prev || va > prev.avg) {
+                playerMaxAvgCtx.set(vn.toLowerCase(), { roundName, oppTeam: hTeam, avg: va });
+              }
+            }
+          }
+        }
+
+        if (hAvgs.length && hTeam) {
+          const avgH = hAvgs.reduce((a, b) => a + b, 0) / hAvgs.length;
+          const prev = teamMaxAvgCtx.get(hTeam);
+          if (!prev || avgH > prev.avg) teamMaxAvgCtx.set(hTeam, { roundName, oppTeam: vTeam, avg: avgH });
+        }
+        if (vAvgs.length && vTeam) {
+          const avgV = vAvgs.reduce((a, b) => a + b, 0) / vAvgs.length;
+          const prev = teamMaxAvgCtx.get(vTeam);
+          if (!prev || avgV > prev.avg) teamMaxAvgCtx.set(vTeam, { roundName, oppTeam: hTeam, avg: avgV });
+        }
+
+        for (const s of extras) {
+          const pName = resolver(s.nev, s.csapat);
+          if (!pName) continue;
+          const matchRow = rows.find(g => {
+            const hn = resolver(g.hazai, hTeam);
+            const vn = resolver(g.vendeg, vTeam);
+            return hn === pName || vn === pName;
+          });
+          const isHome = matchRow ? resolver(matchRow.hazai, hTeam) === pName : normTeam(s.csapat) === hTeam;
+          const ownTeam = isHome ? hTeam : vTeam;
+          const oppTeam = isHome ? vTeam : hTeam;
+
+          const d170 = Number(s.d_170 || 0);
+          const d140 = Number(s.d_140 || 0);
+          const do100 = Number(s.do_100 || 0);
+          const co70 = Number(s.co_70 || 0);
+          const sumExtra = (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1);
+
+          if (!isPairName(pName)) {
+            addPlayerCtx(pName, "Összes extra pont", roundName, oppTeam, sumExtra);
+            addPlayerCtx(pName, "Legtöbb 170+", roundName, oppTeam, d170);
+            addPlayerCtx(pName, "Legtöbb 140+", roundName, oppTeam, d140);
+            addPlayerCtx(pName, "Legtöbb DO 100+", roundName, oppTeam, do100);
+            addPlayerCtx(pName, "Legtöbb DO 70+", roundName, oppTeam, co70);
+          }
+
+          addTeamExtraCtx(ownTeam, "Összes extra pont", roundName, oppTeam, pName, sumExtra);
+          addTeamExtraCtx(ownTeam, "Legtöbb 170+", roundName, oppTeam, pName, d170);
+          addTeamExtraCtx(ownTeam, "Legtöbb 140+", roundName, oppTeam, pName, d140);
+          addTeamExtraCtx(ownTeam, "Legtöbb DO 100+", roundName, oppTeam, pName, do100);
+          addTeamExtraCtx(ownTeam, "Legtöbb DO 70+", roundName, oppTeam, pName, co70);
+        }
+      }
+
+      function computePairs(list) {
+        const map = new Map();
+        for (const m of list) {
+          const hTeam = normTeam(m.hazai_csapat);
+          const vTeam = normTeam(m.vendeg_csapat);
+          for (const g of (m.meccsek || [])) {
+            const lr = parsePair(g?.eredmeny);
+            if (!lr) continue;
+            if (isPairName(g.hazai)) {
+              const pname = cleanPairName(resolver(g.hazai, hTeam));
+              const key = `${pname}__${hTeam}`;
+              if (!map.has(key)) map.set(key, { pairName: pname, team: hTeam, wins: 0, played: 0, lw: 0, ll: 0 });
+              const cur = map.get(key);
+              cur.played += 1;
+              cur.lw += lr.a;
+              cur.ll += lr.b;
+              if (lr.a > lr.b) cur.wins += 1;
+            }
+            if (isPairName(g.vendeg)) {
+              const pname = cleanPairName(resolver(g.vendeg, vTeam));
+              const key = `${pname}__${vTeam}`;
+              if (!map.has(key)) map.set(key, { pairName: pname, team: vTeam, wins: 0, played: 0, lw: 0, ll: 0 });
+              const cur = map.get(key);
+              cur.played += 1;
+              cur.lw += lr.b;
+              cur.ll += lr.a;
+              if (lr.b > lr.a) cur.wins += 1;
+            }
+          }
+        }
+        return Array.from(map.values()).sort((a, b) =>
+          (b.wins - a.wins) || ((b.lw - b.ll) - (a.lw - a.ll)) || (a.played - b.played)
+        );
+      }
+
+      const currPairs = computePairs(sortedMatches);
+      const lastDate = sortedMatches.length ? (sortedMatches[sortedMatches.length - 1].datum || "") : "";
+      const prevPairs = lastDate ? computePairs(sortedMatches.filter(x => (x.datum || "") !== lastDate)) : [];
+      const prevPairRank = new Map();
+      prevPairs.forEach((p, i) => prevPairRank.set(`${p.pairName}__${p.team}`, i + 1));
+      const pairs = currPairs.map((p, i) => {
+        const prev = prevPairRank.get(`${p.pairName}__${p.team}`);
+        return { ...p, trend: prev ? (prev - (i + 1)) : 0 };
+      });
+
+      function computeTeamExtras(list) {
+        const map = new Map();
+        for (const m of list) {
+          const hTeam = normTeam(m.hazai_csapat);
+          const vTeam = normTeam(m.vendeg_csapat);
+          const rows = Array.isArray(m.meccsek) ? m.meccsek : [];
+          const hAvgs = rows.filter(g => g && !isPairName(g.hazai) && !isPairName(g.vendeg) && Number(g.h_atlag || 0) > 0).map(g => Number(g.h_atlag));
+          const vAvgs = rows.filter(g => g && !isPairName(g.hazai) && !isPairName(g.vendeg) && Number(g.v_atlag || 0) > 0).map(g => Number(g.v_atlag));
+
+          const ensure = t => {
+            if (!t) return null;
+            if (!map.has(t)) map.set(t, { team: t, d170: 0, d140: 0, do100: 0, co70: 0, extraPts: 0, maxAvg: 0, avgSum: 0, avgCnt: 0, trend: 0 });
+            return map.get(t);
+          };
+
+          const ht = ensure(hTeam);
+          const vt = ensure(vTeam);
+          if (ht && hAvgs.length) {
+            const a = hAvgs.reduce((x, y) => x + y, 0) / hAvgs.length;
+            if (a > ht.maxAvg) ht.maxAvg = a;
+            ht.avgSum += hAvgs.reduce((x, y) => x + y, 0);
+            ht.avgCnt += hAvgs.length;
+          }
+          if (vt && vAvgs.length) {
+            const a = vAvgs.reduce((x, y) => x + y, 0) / vAvgs.length;
+            if (a > vt.maxAvg) vt.maxAvg = a;
+            vt.avgSum += vAvgs.reduce((x, y) => x + y, 0);
+            vt.avgCnt += vAvgs.length;
+          }
+
+          for (const s of (m.statisztikak || [])) {
+            const pName = resolver(s.nev, s.csapat);
+            const matchRow = rows.find(g => resolver(g.hazai, hTeam) === pName || resolver(g.vendeg, vTeam) === pName);
+            const isHome = matchRow ? resolver(matchRow.hazai, hTeam) === pName : normTeam(s.csapat) === hTeam;
+            const tObj = ensure(isHome ? hTeam : vTeam);
+            if (!tObj) continue;
+            const d170 = Number(s.d_170 || 0);
+            const d140 = Number(s.d_140 || 0);
+            const do100 = Number(s.do_100 || 0);
+            const co70 = Number(s.co_70 || 0);
+            tObj.d170 += d170;
+            tObj.d140 += d140;
+            tObj.do100 += do100;
+            tObj.co70 += co70;
+            tObj.extraPts += (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1);
+          }
+        }
+        return Array.from(map.values());
+      }
+
+      const currTeamExt = computeTeamExtras(sortedMatches);
+      const prevTeamExt = lastDate ? computeTeamExtras(sortedMatches.filter(x => (x.datum || "") !== lastDate)) : [];
+      const prevTeamRank = new Map();
+      prevTeamExt.forEach((t, i) => prevTeamRank.set(t.team, i + 1));
+      const teamExtras = currTeamExt.map((t, i) => {
+        const prev = prevTeamRank.get(t.team);
+        return { ...t, trend: prev ? (prev - (i + 1)) : 0 };
+      });
+
+      return {
+        playerCtx,
+        playerMaxAvgCtx,
+        teamExtraCtx,
+        teamMaxAvgCtx,
+        pairs,
+        teamExtras
+      };
+    }
+
     function computeRawTeamTable(matchesList, teamRosterMap) {
       const tMap = new Map();
       const ensureT = raw => {
@@ -1136,16 +1503,7 @@
         if (!tMap.has(k)) {
           tMap.set(k, {
             team: clean,
-            m: 0,
-            gy: 0,
-            d: 0,
-            v: 0,
-            sw: 0,
-            sl: 0,
-            lw: 0,
-            ll: 0,
-            pts: 0,
-            trend: 0,
+            m: 0, gy: 0, d: 0, v: 0, sw: 0, sl: 0, lw: 0, ll: 0, pts: 0, trend: 0,
             matchesPlayedList: [],
             players: Array.from(teamRosterMap.get(k) || []).sort((a, b) => a.localeCompare(b, "hu"))
           });
@@ -1186,31 +1544,15 @@
           }
         }
 
-        ht.m += 1;
-        vt.m += 1;
-        ht.sw += res.a;
-        ht.sl += res.b;
-        vt.sw += res.b;
-        vt.sl += res.a;
-        ht.lw += hLegs;
-        ht.ll += vLegs;
-        vt.lw += vLegs;
-        vt.ll += hLegs;
+        ht.m += 1; vt.m += 1;
+        ht.sw += res.a; ht.sl += res.b;
+        vt.sw += res.b; vt.sl += res.a;
+        ht.lw += hLegs; ht.ll += vLegs;
+        vt.lw += vLegs; vt.ll += hLegs;
 
-        if (res.a > res.b) {
-          ht.gy += 1;
-          ht.pts += 2;
-          vt.v += 1;
-        } else if (res.b > res.a) {
-          vt.gy += 1;
-          vt.pts += 2;
-          ht.v += 1;
-        } else {
-          ht.d += 1;
-          vt.d += 1;
-          ht.pts += 1;
-          vt.pts += 1;
-        }
+        if (res.a > res.b) { ht.gy += 1; ht.pts += 2; vt.v += 1; }
+        else if (res.b > res.a) { vt.gy += 1; vt.pts += 2; ht.v += 1; }
+        else { ht.d += 1; vt.d += 1; ht.pts += 1; vt.pts += 1; }
 
         ht.matchesPlayedList.push({ opp: vt.team, score: `${res.a} : ${res.b}`, date: m.datum || "" });
         vt.matchesPlayedList.push({ opp: ht.team, score: `${res.b} : ${res.a}`, date: m.datum || "" });
@@ -1253,13 +1595,7 @@
 
       const hasPlayoff = playoffMatches.some(m => parsePair(m.papir_vegeredmeny) !== null);
       if (!hasPlayoff) {
-        return {
-          hasPlayoff: false,
-          baseRows: baseWithTrend,
-          playoffUpper: [],
-          playoffLower: [],
-          relegatedTeam: ""
-        };
+        return { hasPlayoff: false, baseRows: baseWithTrend, playoffUpper: [], playoffLower: [], relegatedTeam: "" };
       }
 
       const upperSet = new Set();
@@ -1291,8 +1627,6 @@
 
       const baseRankMap = new Map();
       currBase.forEach((x, idx) => baseRankMap.set(x.team.toLowerCase(), idx + 1));
-      const baseMap = new Map();
-      currBase.forEach(x => baseMap.set(x.team.toLowerCase(), x));
 
       function buildBranch(filterSet, listToUse) {
         const pTable = computeRawTeamTable(listToUse, teamRosterMap);
@@ -1302,7 +1636,6 @@
         const members = currBase.filter(x => filterSet.has(x.team));
         return members.map(bItem => {
           const pItem = pMap.get(bItem.team.toLowerCase());
-          const bonus = 0;
           const allMatches = [...bItem.matchesPlayedList, ...(pItem ? pItem.matchesPlayedList : [])];
           return {
             team: bItem.team,
@@ -1314,7 +1647,7 @@
             sl: bItem.sl + (pItem ? pItem.sl : 0),
             lw: bItem.lw + (pItem ? pItem.lw : 0),
             ll: bItem.ll + (pItem ? pItem.ll : 0),
-            pts: bItem.pts + bonus + (pItem ? pItem.pts : 0),
+            pts: bItem.pts + (pItem ? pItem.pts : 0),
             matchesPlayedList: allMatches,
             players: bItem.players
           };
@@ -1524,10 +1857,11 @@
 
       const rankHistory = computeRankHistory(rawMatches, playerMetaMap, resolvePlayer);
       const teamStandings = buildTeamStandingsData(rawMatches, teamRosterMap);
+      const recordsBundle = computeRecordsBundle(rawMatches, resolvePlayer);
 
       const debugText = `Fájlok: ${okFiles}/${fileEntries.length} | 13. ford.: ${f13Status} | Utolsó ford.: ${lastRoundName || "-"}`;
 
-      return { players, rankHistory, teamStandings, bestMatchAvg, debugText };
+      return { players, rankHistory, teamStandings, recordsBundle, bestMatchAvg, debugText };
     }
 
     const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
@@ -1621,6 +1955,26 @@
       st.team = sel.value;
     }
 
+    function fillRecordSelectors(players) {
+      const typeSel = document.getElementById("rec-type-select");
+      const types = st.recTab === "individual" ? IND_RECORD_TYPES : TEAM_RECORD_TYPES;
+      if (!types.includes(st.recType)) st.recType = types[0];
+      typeSel.innerHTML = types.map(t => `<option value="${esc(t)}" ${t === st.recType ? "selected" : ""}>${esc(t)}</option>`).join("");
+
+      const pFilter = document.getElementById("rec-player-filter");
+      if (pFilter) pFilter.style.display = st.recTab === "individual" ? "flex" : "none";
+
+      const pSel = document.getElementById("rec-player-select");
+      if (pSel && st.recTab === "individual") {
+        const q = st.recPlayerQuery.trim().toLowerCase();
+        const filtered = players
+          .filter(p => !q || p.name.toLowerCase().includes(q))
+          .sort((a, b) => a.name.localeCompare(b.name, "hu"));
+        pSel.innerHTML = `<option value="">-- Összes játékos (${filtered.length}) --</option>` +
+          filtered.map(p => `<option value="${esc(p.name)}" ${p.name === st.recSelectedPlayer ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+      }
+    }
+
     function renderRanglista() {
       const out = document.getElementById("ranglista-out");
       const dbg = document.getElementById("debug-info");
@@ -1676,7 +2030,7 @@
           const topBlock = st.showMatchesInCard
             ? `<div class="match-history-list">${p.historyMatches.map(m => `
                 <div class="mh-row">
-                  <div class="mh-round">${esc(m.round)}</div>
+                  <div class="mh-round">${esc(extractRoundLabel(m.round, 0))}</div>
                   <div class="mh-opp">${esc(m.opp)}</div>
                   <div class="mh-res ${m.win ? "win" : ""}">${esc(m.res)}</div>
                   <div class="mh-avg">${fmtAvg(m.avg)}</div>
@@ -1925,38 +2279,291 @@
         return;
       }
 
-      const topAvg = [...d.players].filter(p => p.avg > 0).sort((a, b) => b.avg - a.avg)[0];
-      const top140 = [...d.players].sort((a, b) => b.d140 - a.d140)[0];
-      const top170 = [...d.players].sort((a, b) => b.d170 - a.d170)[0];
-      const topCo = [...d.players].sort((a, b) => b.co70 - a.co70)[0];
-      const topDo = [...d.players].sort((a, b) => b.do100 - a.do100)[0];
+      const rb = d.recordsBundle;
 
-      const items = [
-        topAvg && { l: "Legjobb szezonátlag", w: topAvg.name, s: topAvg.team, v: fmtAvg(topAvg.avg) },
-        d.bestMatchAvg && { l: "Legjobb meccsátlag", w: d.bestMatchAvg.who, s: d.bestMatchAvg.sub, v: fmtAvg(d.bestMatchAvg.val) },
-        top140 && { l: "Legtöbb 140+", w: top140.name, s: top140.team, v: `${top140.d140} db` },
-        top170 && { l: "Legtöbb 170+", w: top170.name, s: top170.team, v: `${top170.d170} db` },
-        topCo && { l: "Legtöbb 70+ CO", w: topCo.name, s: topCo.team, v: `${topCo.co70} db` },
-        topDo && { l: "Legtöbb 100+ DO", w: topDo.name, s: topDo.team, v: `${topDo.do100} db` }
-      ].filter(Boolean);
-
-      out.innerHTML = `<div class="rec-grid">` + items.map(x => `
-        <div class="rec-card neu-inset">
-          <div>
-            <div class="muted">${esc(x.l)}</div>
-            <div class="p-name">${esc(x.w)}</div>
-            <div class="p-team">${esc(x.s || "-")}</div>
+      if (st.recTab === "individual" && st.recSelectedPlayer) {
+        const p = d.players.find(x => x.name === st.recSelectedPlayer);
+        if (!p) {
+          out.textContent = "Nincs találat erre a játékosra.";
+          return;
+        }
+        const histList = d.rankHistory?.["Összes"]?.get(p.name.toLowerCase()) || [];
+        const matchRows = p.historyMatches.map(m => `
+          <div class="mh-row">
+            <div class="mh-round">${esc(extractRoundLabel(m.round, 0))}</div>
+            <div class="mh-opp">${esc(m.oppTeam || m.opp)}</div>
+            <div class="mh-res ${m.win ? "win" : ""}">${esc(m.res)}</div>
+            <div class="mh-avg">${fmtAvg(m.avg)}</div>
           </div>
-          <div class="rec-val">${esc(x.v)}</div>
-        </div>
-      `).join("") + `</div>`;
+        `).join("");
+
+        out.innerHTML = `
+          <div class="player-profile-card neu-inset">
+            <div class="ppc-name">${esc(p.name)}</div>
+            <div class="ppc-team">${esc(p.team || "-")}</div>
+            <div class="ppc-grid4">
+              <div><div class="tds-lbl">MECCS</div><div class="tds-val">${p.matchesPlayed}</div></div>
+              <div><div class="tds-lbl">GYŐZELEM</div><div class="tds-val">${p.wins}</div></div>
+              <div><div class="tds-lbl">ÁTLAG</div><div class="tds-val">${fmtAvg(p.avg)}</div></div>
+              <div><div class="tds-lbl">PONT</div><div class="tds-val">${p.pts}</div></div>
+            </div>
+            <div class="badges-row">
+              <div class="stat-badge sb-170"><div class="sb-lbl">170+</div><div class="sb-val">${p.d170}</div></div>
+              <div class="stat-badge sb-140"><div class="sb-lbl">140+</div><div class="sb-val">${p.d140}</div></div>
+              <div class="stat-badge sb-do100"><div class="sb-lbl">DO 100+</div><div class="sb-val">${p.do100}</div></div>
+              <div class="stat-badge sb-co70"><div class="sb-lbl">DO 70+</div><div class="sb-val">${p.co70}</div></div>
+              <div class="stat-badge sb-win"><div class="sb-lbl">L+/-</div><div class="sb-val">${fmtDiff(p.diff)}</div></div>
+            </div>
+            ${renderRankSvg(histList)}
+          </div>
+          <div class="team-expand-title">MÉRKŐZÉSTÖRTÉNET</div>
+          <div class="match-history-list">${matchRows || `<div class="muted">Nincs mérkőzés.</div>`}</div>
+        `;
+        return;
+      }
+
+      if (st.recTab === "individual") {
+        const type = st.recType;
+        let list = [...d.players];
+
+        if (type === "Legtöbb győzelem") list.sort((a, b) => (b.wins - a.wins) || (a.matchesPlayed - b.matchesPlayed));
+        else if (type === "Súlyozott győzelmi arány") list.sort((a, b) => (b.weightedWinPct - a.weightedWinPct) || (b.wins - a.wins) || (a.matchesPlayed - b.matchesPlayed));
+        else if (type === "Összes extra pont") list = list.filter(p => p.extraPts > 0).sort((a, b) => b.extraPts - a.extraPts);
+        else if (type === "Legtöbb 170+") list = list.filter(p => p.d170 > 0).sort((a, b) => b.d170 - a.d170);
+        else if (type === "Legtöbb 140+") list = list.filter(p => p.d140 > 0).sort((a, b) => b.d140 - a.d140);
+        else if (type === "Legtöbb DO 100+") list = list.filter(p => p.do100 > 0).sort((a, b) => b.do100 - a.do100);
+        else if (type === "Legtöbb DO 70+") list = list.filter(p => p.co70 > 0).sort((a, b) => b.co70 - a.co70);
+        else if (type === "Legmagasabb átlag (össz. mérk.)") list = list.filter(p => p.avg > 0).sort((a, b) => b.avg - a.avg);
+        else if (type === "Legmagasabb meccsátlag") list = list.filter(p => p.maxMatchAvg > 0).sort((a, b) => b.maxMatchAvg - a.maxMatchAvg);
+        else if (type === "Leghosszabb győzelmi sorozat") list = list.filter(p => p.maxStreak > 0).sort((a, b) => (b.maxStreak - a.maxStreak) || (b.wins - a.wins));
+        else if (type === "Legtöbb 2:0-s győzelem") list = list.filter(p => p.clean20Wins > 0).sort((a, b) => (b.clean20Wins - a.clean20Wins) || (b.wins - a.wins));
+
+        const clickableTypes = new Set(["Összes extra pont", "Legtöbb 170+", "Legtöbb 140+", "Legtöbb DO 100+", "Legtöbb DO 70+", "Legmagasabb meccsátlag"]);
+        const isClickable = clickableTypes.has(type);
+
+        out.innerHTML = `<div class="p-list">` + list.map((p, idx) => {
+          const pos = idx + 1;
+          const key = `ind__${p.name}`;
+          const isOpen = isClickable && st.expandedRecordKey === key;
+
+          let rightHtml = `<div class="rec-badge">${p.wins}</div>`;
+          if (type === "Legtöbb győzelem") {
+            rightHtml = `<div class="rec-badge"><span class="muted">${p.matchesPlayed}/</span>${p.wins}</div>`;
+          } else if (type === "Súlyozott győzelmi arány") {
+            rightHtml = `<div><div class="rec-badge">${p.weightedWinPct.toFixed(1).replace(".", ",")}%</div><div class="rec-badge-sub">(${p.matchesPlayed}/${p.wins})</div></div>`;
+          } else if (type === "Összes extra pont") {
+            rightHtml = `<div class="rec-badge">${p.extraPts}</div>`;
+          } else if (type === "Legtöbb 170+") {
+            rightHtml = `<div class="rec-badge">${p.d170}</div>`;
+          } else if (type === "Legtöbb 140+") {
+            rightHtml = `<div class="rec-badge">${p.d140}</div>`;
+          } else if (type === "Legtöbb DO 100+") {
+            rightHtml = `<div class="rec-badge">${p.do100}</div>`;
+          } else if (type === "Legtöbb DO 70+") {
+            rightHtml = `<div class="rec-badge">${p.co70}</div>`;
+          } else if (type === "Legmagasabb átlag (össz. mérk.)") {
+            rightHtml = `<div class="rec-badge">${fmtAvg(p.avg)}</div>`;
+          } else if (type === "Legmagasabb meccsátlag") {
+            rightHtml = `<div class="rec-badge">${fmtAvg(p.maxMatchAvg)}</div>`;
+          } else if (type === "Leghosszabb győzelmi sorozat") {
+            rightHtml = `<div class="rec-badge">${p.maxStreak}</div>`;
+          } else if (type === "Legtöbb 2:0-s győzelem") {
+            rightHtml = `<div class="rec-badge">${p.clean20Wins}</div>`;
+          }
+
+          let expandHtml = "";
+          if (isOpen) {
+            if (type === "Összes extra pont") {
+              expandHtml = `
+                <div class="team-expand-box">
+                  <div class="team-expand-title">AZ EXTRA PONTOK ÖSSZETÉTELE</div>
+                  <div class="badges-row" style="margin-bottom:0;">
+                    <div class="stat-badge sb-170"><div class="sb-lbl">170+</div><div class="sb-val">${p.d170}</div></div>
+                    <div class="stat-badge sb-140"><div class="sb-lbl">140+</div><div class="sb-val">${p.d140}</div></div>
+                    <div class="stat-badge sb-do100"><div class="sb-lbl">DO 100+</div><div class="sb-val">${p.do100}</div></div>
+                    <div class="stat-badge sb-co70"><div class="sb-lbl">DO 70+</div><div class="sb-val">${p.co70}</div></div>
+                    <div class="stat-badge sb-win"><div class="sb-lbl">Pont</div><div class="sb-val">${p.extraPts}</div></div>
+                  </div>
+                </div>
+              `;
+            } else if (type === "Legmagasabb meccsátlag") {
+              const info = rb?.playerMaxAvgCtx?.get(p.name.toLowerCase());
+              expandHtml = `
+                <div class="team-expand-box">
+                  <div class="team-expand-title">ELÉRVE</div>
+                  <div class="rec-ctx-item"><span>${esc(info ? `${info.roundName}, ${info.oppTeam} ellen` : "Nincs adat")}</span></div>
+                </div>
+              `;
+            } else {
+              const ctxArr = rb?.playerCtx?.get(p.name.toLowerCase())?.get(type) || [];
+              expandHtml = `
+                <div class="team-expand-box">
+                  <div class="team-expand-title">RÉSZLETEZÉS</div>
+                  ${ctxArr.length ? ctxArr.map(c => `
+                    <div class="rec-ctx-item">
+                      <span>• ${esc(`${c.roundName}, ${c.oppTeam} ellen`)}</span>
+                      <strong>${c.count} db</strong>
+                    </div>
+                  `).join("") : `<div class="muted">Nincs adat.</div>`}
+                </div>
+              `;
+            }
+          }
+
+          return `
+            <div class="p-card neu-card" data-rkey="${isClickable ? esc(key) : ""}">
+              <div class="p-row-top">
+                <div class="rank-wrap">
+                  <div class="rank-main">${medal(pos)}</div>
+                  ${trendHtml(p.trend)}
+                </div>
+                <div class="p-info">
+                  <div class="p-name">${esc(p.name)}</div>
+                  <div class="p-team">${esc(p.team || "-")}</div>
+                </div>
+                ${rightHtml}
+              </div>
+              ${expandHtml}
+            </div>
+          `;
+        }).join("") + `</div>`;
+
+        out.querySelectorAll(".p-card[data-rkey]").forEach(card => {
+          const rk = card.dataset.rkey;
+          if (!rk) return;
+          card.addEventListener("click", () => {
+            st.expandedRecordKey = st.expandedRecordKey === rk ? null : rk;
+            renderRekord();
+          });
+        });
+        return;
+      }
+
+      // CSAPAT REKORDOK
+      const type = st.recType;
+      if (type === "Legjobb párosok") {
+        const pairs = rb?.pairs || [];
+        out.innerHTML = `<div class="p-list">` + pairs.map((pr, idx) => `
+          <div class="p-card neu-card">
+            <div class="p-row-top">
+              <div class="rank-wrap">
+                <div class="rank-main">${medal(idx + 1)}</div>
+                ${trendHtml(pr.trend)}
+              </div>
+              <div class="p-info">
+                <div class="p-name">${esc(pr.pairName)}</div>
+                <div class="p-team">${esc(pr.team || "-")} • Legarány: ${pr.lw}:${pr.ll}</div>
+              </div>
+              <div>
+                <div class="rec-badge">${pr.wins} győzelem</div>
+                <div class="rec-badge-sub">(${pr.played} meccs)</div>
+              </div>
+            </div>
+          </div>
+        `).join("") + `</div>`;
+        return;
+      }
+
+      let tList = [...(rb?.teamExtras || [])];
+      if (type === "Összes extra pont") tList = tList.filter(t => t.extraPts > 0).sort((a, b) => b.extraPts - a.extraPts);
+      else if (type === "Legmagasabb meccsátlag") tList = tList.filter(t => t.maxAvg > 0).sort((a, b) => b.maxAvg - a.maxAvg);
+      else if (type === "Legtöbb 170+") tList = tList.filter(t => t.d170 > 0).sort((a, b) => b.d170 - a.d170);
+      else if (type === "Legtöbb 140+") tList = tList.filter(t => t.d140 > 0).sort((a, b) => b.d140 - a.d140);
+      else if (type === "Legtöbb DO 100+") tList = tList.filter(t => t.do100 > 0).sort((a, b) => b.do100 - a.do100);
+      else if (type === "Legtöbb DO 70+") tList = tList.filter(t => t.co70 > 0).sort((a, b) => b.co70 - a.co70);
+
+      out.innerHTML = `<div class="p-list">` + tList.map((t, idx) => {
+        const key = `team__${t.team}`;
+        const isOpen = st.expandedRecordKey === key;
+
+        let valStr = `${t.extraPts}`;
+        if (type === "Legmagasabb meccsátlag") valStr = fmtAvg(t.maxAvg);
+        else if (type === "Legtöbb 170+") valStr = `${t.d170}`;
+        else if (type === "Legtöbb 140+") valStr = `${t.d140}`;
+        else if (type === "Legtöbb DO 100+") valStr = `${t.do100}`;
+        else if (type === "Legtöbb DO 70+") valStr = `${t.co70}`;
+
+        let expandHtml = "";
+        if (isOpen) {
+          if (type === "Összes extra pont") {
+            expandHtml = `
+              <div class="team-expand-box">
+                <div class="team-expand-title">AZ EXTRA PONTOK ÖSSZETÉTELE</div>
+                <div class="badges-row" style="margin-bottom:0;">
+                  <div class="stat-badge sb-170"><div class="sb-lbl">170+</div><div class="sb-val">${t.d170}</div></div>
+                  <div class="stat-badge sb-140"><div class="sb-lbl">140+</div><div class="sb-val">${t.d140}</div></div>
+                  <div class="stat-badge sb-do100"><div class="sb-lbl">DO 100+</div><div class="sb-val">${t.do100}</div></div>
+                  <div class="stat-badge sb-co70"><div class="sb-lbl">DO 70+</div><div class="sb-val">${t.co70}</div></div>
+                  <div class="stat-badge sb-win"><div class="sb-lbl">Pont</div><div class="sb-val">${t.extraPts}</div></div>
+                </div>
+              </div>
+            `;
+          } else if (type === "Legmagasabb meccsátlag") {
+            const info = rb?.teamMaxAvgCtx?.get(t.team);
+            expandHtml = `
+              <div class="team-expand-box">
+                <div class="team-expand-title">ELÉRVE</div>
+                <div class="rec-ctx-item"><span>${esc(info ? `${info.roundName}, ${info.oppTeam} ellen` : "Nincs adat")}</span></div>
+              </div>
+            `;
+          } else {
+            const mMap = rb?.teamExtraCtx?.get(t.team)?.get(type);
+            const entries = mMap ? Array.from(mMap.values()) : [];
+            expandHtml = `
+              <div class="team-expand-box">
+                <div class="team-expand-title">RÉSZLETEZÉS CSAPATSZINTEN</div>
+                ${entries.length ? entries.map(e => {
+                  const bLines = Array.from(e.breakdown.entries()).map(([pName, cnt]) =>
+                    `<div class="rec-ctx-breakdown">• ${esc(pName)}: ${cnt}</div>`
+                  ).join("");
+                  return `
+                    <div style="margin-bottom:6px;">
+                      <div class="rec-ctx-item">
+                        <span>• ${esc(`${e.roundName}, ${e.oppTeam} ellen`)}</span>
+                        <strong>${e.count} db</strong>
+                      </div>
+                      ${bLines}
+                    </div>
+                  `;
+                }).join("") : `<div class="muted">Nincs adat.</div>`}
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="p-card neu-card" data-rkey="${esc(key)}">
+            <div class="p-row-top">
+              <div class="rank-wrap">
+                <div class="rank-main">${medal(idx + 1)}</div>
+                ${trendHtml(t.trend)}
+              </div>
+              <div class="p-info">
+                <div class="p-name">${esc(t.team)}</div>
+              </div>
+              <div class="rec-badge">${esc(valStr)}</div>
+            </div>
+            ${expandHtml}
+          </div>
+        `;
+      }).join("") + `</div>`;
+
+      out.querySelectorAll(".p-card[data-rkey]").forEach(card => {
+        card.addEventListener("click", () => {
+          const rk = card.dataset.rkey;
+          st.expandedRecordKey = st.expandedRecordKey === rk ? null : rk;
+          renderRekord();
+        });
+      });
     }
 
     async function refresh() {
       st.expandedName = null;
       st.expandedTeam = null;
+      st.expandedRecordKey = null;
       st.data = await loadSeason(st.season);
       fillTeams(st.data ? st.data.players : []);
+      fillRecordSelectors(st.data ? st.data.players : []);
       renderRanglista();
       renderCsapat();
       renderRekord();
@@ -1975,13 +2582,40 @@
       document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: "smooth" });
     }));
 
-    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".tab-btn[data-tab]").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn[data-tab]").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
       st.tab = b.dataset.tab;
       st.expandedName = null;
       renderRanglista();
     }));
+
+    document.querySelectorAll(".tab-btn[data-rtab]").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn[data-rtab]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      st.recTab = b.dataset.rtab;
+      st.recSelectedPlayer = "";
+      st.expandedRecordKey = null;
+      fillRecordSelectors(st.data ? st.data.players : []);
+      renderRekord();
+    }));
+
+    document.getElementById("rec-type-select").addEventListener("change", e => {
+      st.recType = e.target.value;
+      st.expandedRecordKey = null;
+      renderRekord();
+    });
+
+    document.getElementById("rec-player-search").addEventListener("input", e => {
+      st.recPlayerQuery = e.target.value;
+      fillRecordSelectors(st.data ? st.data.players : []);
+    });
+
+    document.getElementById("rec-player-select").addEventListener("change", e => {
+      st.recSelectedPlayer = e.target.value;
+      st.expandedRecordKey = null;
+      renderRekord();
+    });
 
     const extBtn = document.getElementById("ext-btn");
     const extLbl = document.getElementById("ext-label");
