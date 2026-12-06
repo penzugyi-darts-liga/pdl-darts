@@ -29,6 +29,12 @@ function parseNonNegInt(raw) {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
+function syncResetPlayoffMenuItem() {
+  const resetBtn = document.querySelector('.gear-item[data-gaction="reset-playoff"]');
+  if (!resetBtn) return;
+  resetBtn.classList.toggle("hidden-item", Boolean(st.playoffCleared));
+}
+
 function switchView(nextView) {
   if (nextView !== "fixer") st.prevView = nextView;
   st.view = nextView;
@@ -217,6 +223,7 @@ function handleGearAction(action) {
       st.playoffCleared = true;
       st.showBaseArchive = false;
       savePrefs();
+      syncResetPlayoffMenuItem();
       closeModal();
       recomputeAndRenderAll();
       openModal("Értesítés", `<div style="font-size:0.84rem;">Rájátszás törölve, alapszakasz visszaállítva!</div>`);
@@ -1400,6 +1407,7 @@ async function refresh() {
   st.expandedMatchKey = null;
   st.expandedRecordKey = null;
   st.data = await loadSeason(st.season);
+  syncResetPlayoffMenuItem();
   fillTeams(st.data ? st.data.players : []);
   fillRecordSelectors(st.data ? st.data.players : []);
   renderHome();
@@ -1412,6 +1420,7 @@ async function refresh() {
 }
 
 applyTheme(st.themeKey);
+syncResetPlayoffMenuItem();
 
 document.getElementById("brand-home")?.addEventListener("click", () => switchView("home"));
 document.getElementById("home-btn")?.addEventListener("click", e => {
