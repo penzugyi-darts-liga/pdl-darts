@@ -513,6 +513,13 @@
       font-size: 0.8rem;
     }
 
+    .debug-bar {
+      margin-top: 8px;
+      font-size: 0.66rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
     @media (min-width: 720px) {
       .topbar-inner {
         flex-direction: row;
@@ -594,6 +601,7 @@
       </div>
 
       <div id="ranglista-out" class="muted">Betöltés...</div>
+      <div id="debug-info" class="debug-bar"></div>
     </section>
 
     <section id="sec-csapat" class="section neu-card">
@@ -675,18 +683,18 @@
       return `${seasonBase}/${u.replace(/^\/+/, "")}`;
     }
 
-    function getRoundSortKey(roundName) {
+    function getRoundSortKey(roundName, fallbackForduloNum) {
       const trimmed = String(roundName || "").trim();
       const isPlayoff = /rájátszás|alsóház|felsőház/i.test(trimmed);
       const numMatch = trimmed.match(/\d+/);
-      const num = numMatch ? Number(numMatch[0]) : 999;
+      const num = numMatch ? Number(numMatch[0]) : (Number(fallbackForduloNum) || 999);
       return isPlayoff ? 1000 + num : num;
     }
 
-    function extractRoundLabel(roundName, fallbackIdx) {
+    function extractRoundLabel(roundName, fallbackIdx, fallbackForduloNum) {
       const trimmed = String(roundName || "").trim();
       const numMatch = trimmed.match(/\d+/);
-      const num = numMatch ? Number(numMatch[0]) : null;
+      const num = numMatch ? Number(numMatch[0]) : (Number(fallbackForduloNum) || null);
       if (/rájátszás|alsóház|felsőház/i.test(trimmed)) {
         return num ? `R${num}` : "R";
       }
@@ -739,7 +747,7 @@
         if (!m || typeof m !== "object") continue;
         const hTeam = normTeam(m.hazai_csapat);
         const vTeam = normTeam(m.vendeg_csapat);
-        const roundShort = extractRoundLabel(m.forduloNev, 0);
+        const roundShort = extractRoundLabel(m.forduloNev, 0, m.fordulo);
 
         if (Array.isArray(m.meccsek)) {
           for (const g of m.meccsek) {
@@ -841,7 +849,7 @@
       for (const rName of sortedRoundNames) {
         const roundItems = groups.get(rName);
         if (!/rájátszás|alsóház|felsőház/i.test(rName)) baseFallback += 1;
-        const label = extractRoundLabel(rName, baseFallback);
+        const label = extractRoundLabel(rName, baseFallback, roundItems[0]?.fordulo);
 
         const activePlayers = new Set();
         const activeTeams = new Set();
@@ -959,8 +967,9 @@
             const fullUrl = resolveUrl(item.url, base);
             if (!seenUrls.has(fullUrl)) {
               seenUrls.add(fullUrl);
-              const roundName = normName(item.nev || fullUrl.split("/").pop().replace(".json", "")).replace("Fordulo", "Forduló");
-              fileEntries.push({ url: fullUrl, roundName });
+              const roundName = normName(item.nev || fullUrl.split("/").pop().replace(".json", ""))
+                .replace(/Fordulo/g, "Forduló");
+              fileEntries.push({ url: fullUrl, roundName, forduloNum: item.fordulo || 0 });
             }
           }
         }
@@ -970,14 +979,32 @@
         const u = `${base}/fordulo${String(i).padStart(2, "0")}.json`;
         if (!seenUrls.has(u)) {
           seenUrls.add(u);
-          fileEntries.push({ url: u, roundName: `${i}. Forduló` });
+          fileEntries.push({ url: u, roundName: `${i}. Forduló`, forduloNum: i });
         }
       }
 
+      let okFiles = 0;
+      let f13Status = "nincs a listában";
+      const f13Entry = fileEntries.find(e => e.url.includes("fordulo13") || e.roundName.includes("13."));
+      if (f13Entry) f13Status = `URL: ${f13Entry.url.split("/").pop()}`;
+
       const loaded = (await Promise.all(fileEntries.map(async entry => {
         const j = await getJson(entry.url);
-        if (!Array.isArray(j)) return null;
-        return j.map(m => ({ ...m, forduloNev: m.forduloNev || entry.roundName }));
+        if (!Array.isArray(j)) {
+          if (entry.url.includes("fordulo13") || entry.roundName.includes("13.")) {
+            f13Status = `hiba/nem tömb (${entry.url.split("/").pop()})`;
+          }
+          return null;
+        }
+        okFiles += 1;
+        if (entry.url.includes("fordulo13") || entry.roundName.includes("13.")) {
+          f13Status = `OK (${j.length} meccs)`;
+        }
+        return j.map(m => ({
+          ...m,
+          fordulo: m.fordulo || entry.forduloNum || 0,
+          forduloNev: m.forduloNev || entry.roundName
+        }));
       }))).filter(Boolean);
 
       const rawMatches = [];
@@ -1049,7 +1076,7 @@
       }
 
       rawMatches.sort((a, b) =>
-        (getRoundSortKey(a.forduloNev) - getRoundSortKey(b.forduloNev)) ||
+        (getRoundSortKey(a.forduloNev, a.fordulo) - getRoundSortKey(b.forduloNev, b.fordulo)) ||
         String(a.datum || "").localeCompare(String(b.datum || ""))
       );
 
@@ -1074,7 +1101,9 @@
         (b.pts - a.pts) || ((b.lw - b.ll) - (a.lw - a.ll)) || (b.lw - a.lw)
       );
 
-      return { players, rankHistory, teams, matches: matchesList, bestMatchAvg };
+      const debugText = `Fájlok: ${okFiles}/${fileEntries.length} | 13. ford.: ${f13Status} | Utolsó ford.: ${lastRoundName || "-"}`;
+
+      return { players, rankHistory, teams, matches: matchesList, bestMatchAvg, debugText };
     }
 
     const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
@@ -1170,11 +1199,15 @@
 
     function renderRanglista() {
       const out = document.getElementById("ranglista-out");
+      const dbg = document.getElementById("debug-info");
       const d = st.data;
       if (!d) {
         out.textContent = "Nem sikerült betölteni.";
+        if (dbg) dbg.textContent = "";
         return;
       }
+
+      if (dbg) dbg.textContent = d.debugText || "";
 
       const q = st.q.trim().toLowerCase();
       let rows = d.players.filter(p => {
