@@ -79,6 +79,13 @@ const THEMES = {
   }
 };
 
+const PLAYOFF_MODES = {
+  FULL_CARRY: "full_carry",
+  POINTS_ONLY: "points_only",
+  BONUS: "bonus",
+  CLEAN_SLATE: "clean_slate"
+};
+
 const IND_RECORD_TYPES = [
   "Legtöbb győzelem",
   "Súlyozott győzelmi arány",
@@ -119,7 +126,8 @@ function savePrefs() {
       roundsCount: st.leagueRounds,
       relegatedCount: st.leagueRelegated,
       favoriteName: st.favoriteName,
-      playoffCleared: st.playoffCleared
+      playoffCleared: st.playoffCleared,
+      playoffMode: st.playoffMode
     }));
   } catch {}
 }
@@ -141,6 +149,7 @@ const st = {
   leagueRelegated: saved.relegatedCount !== undefined ? toZeroOrNum(saved.relegatedCount) : 0,
   favoriteName: String(saved.favoriteName || ""),
   playoffCleared: Boolean(saved.playoffCleared),
+  playoffMode: Object.values(PLAYOFF_MODES).includes(saved.playoffMode) ? saved.playoffMode : PLAYOFF_MODES.FULL_CARRY,
   tab: "Férfi",
   showMatchesInCard: false,
   expandedName: null,
@@ -874,11 +883,16 @@ function attachTrend(currentList, prevList) {
   });
 }
 
+function getBranchBonusPoints(branchIndex, mode) {
+  if (mode !== PLAYOFF_MODES.BONUS) return 0;
+  return Math.max(0, 6 - branchIndex);
+}
+
 function buildTeamStandingsData(rawMatches, teamRosterMap) {
   const isPlayoffMatch = m => {
     const t = String(m.tipus || "").toLowerCase();
     const n = String(m.forduloNev || "").toLowerCase();
-    return t.includes("rajatszas") || t.includes("rájátszás") || n.includes("rájátszás") || n.includes("rajatszas") || n.includes("alsóház") || n.includes("alsohaz") || n.includes("felsőház") || n.includes("felsohaz");
+    return isPlayoffRoundLabel(`${t} ${n}`);
   };
 
   const baseMatches = rawMatches.filter(m => !isPlayoffMatch(m)).sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || "")));
@@ -924,27 +938,62 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
   const baseRankMap = new Map();
   currBase.forEach((x, idx) => baseRankMap.set(x.team.toLowerCase(), idx + 1));
 
-  function buildBranch(filterSet, listToUse) {
+  function buildBranch(filterSet, listToUse, mode) {
     const pTable = computeRawTeamTable(listToUse, teamRosterMap);
     const pMap = new Map();
     pTable.forEach(x => pMap.set(x.team.toLowerCase(), x));
 
     const members = currBase.filter(x => filterSet.has(x.team));
-    return members.map(bItem => {
-      const pItem = pMap.get(bItem.team.toLowerCase());
-      const allMatches = [...bItem.matchesPlayedList, ...(pItem ? pItem.matchesPlayedList : [])];
+    return members.map((bItem, branchIdx) => {
+      const pItem = pMap.get(bItem.team.toLowerCase()) || {
+        m: 0, gy: 0, d: 0, v: 0, sw: 0, sl: 0, lw: 0, ll: 0, pts: 0, matchesPlayedList: []
+      };
+
+      let m = pItem.m;
+      let gy = pItem.gy;
+      let d = pItem.d;
+      let v = pItem.v;
+      let sw = pItem.sw;
+      let sl = pItem.sl;
+      let lw = pItem.lw;
+      let ll = pItem.ll;
+      let pts = pItem.pts;
+      let matchesPlayedList = [...pItem.matchesPlayedList];
+
+      if (mode === PLAYOFF_MODES.FULL_CARRY) {
+        m += bItem.m;
+        gy += bItem.gy;
+        d += bItem.d;
+        v += bItem.v;
+        sw += bItem.sw;
+        sl += bItem.sl;
+        lw += bItem.lw;
+        ll += bItem.ll;
+        pts += bItem.pts;
+        matchesPlayedList = [...bItem.matchesPlayedList, ...matchesPlayedList];
+      } else if (mode === PLAYOFF_MODES.POINTS_ONLY) {
+        m += bItem.m;
+        gy += bItem.gy;
+        d += bItem.d;
+        v += bItem.v;
+        pts += bItem.pts;
+        matchesPlayedList = [...bItem.matchesPlayedList, ...matchesPlayedList];
+      } else if (mode === PLAYOFF_MODES.BONUS) {
+        pts += getBranchBonusPoints(branchIdx, mode);
+      }
+
       return {
         team: bItem.team,
-        m: bItem.m + (pItem ? pItem.m : 0),
-        gy: bItem.gy + (pItem ? pItem.gy : 0),
-        d: bItem.d + (pItem ? pItem.d : 0),
-        v: bItem.v + (pItem ? pItem.v : 0),
-        sw: bItem.sw + (pItem ? pItem.sw : 0),
-        sl: bItem.sl + (pItem ? pItem.sl : 0),
-        lw: bItem.lw + (pItem ? pItem.lw : 0),
-        ll: bItem.ll + (pItem ? pItem.ll : 0),
-        pts: bItem.pts + (pItem ? pItem.pts : 0),
-        matchesPlayedList: allMatches,
+        m,
+        gy,
+        d,
+        v,
+        sw,
+        sl,
+        lw,
+        ll,
+        pts,
+        matchesPlayedList,
         players: bItem.players
       };
     }).sort((a, b) =>
@@ -955,12 +1004,13 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
     );
   }
 
-  const currUpper = buildBranch(upperSet, playoffMatches);
-  const currLower = buildBranch(lowerSet, playoffMatches);
+  const mode = st.playoffMode || PLAYOFF_MODES.FULL_CARRY;
+  const currUpper = buildBranch(upperSet, playoffMatches, mode);
+  const currLower = buildBranch(lowerSet, playoffMatches, mode);
   const lastPDate = playoffMatches.length ? (playoffMatches[playoffMatches.length - 1].datum || "") : "";
   const prevPlayoff = lastPDate ? playoffMatches.filter(x => (x.datum || "") !== lastPDate) : [];
-  const prevUpper = buildBranch(upperSet, prevPlayoff);
-  const prevLower = buildBranch(lowerSet, prevPlayoff);
+  const prevUpper = buildBranch(upperSet, prevPlayoff, mode);
+  const prevLower = buildBranch(lowerSet, prevPlayoff, mode);
 
   return {
     hasPlayoff: true,
