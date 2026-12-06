@@ -24,6 +24,11 @@ function markOnboardingCompleted() {
   } catch {}
 }
 
+function parseNonNegInt(raw) {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
 function switchView(nextView) {
   if (nextView !== "fixer") st.prevView = nextView;
   st.view = nextView;
@@ -75,11 +80,11 @@ function openWelcomeSetupModal() {
       <div class="form-grid-3">
         <div class="form-field">
           <label>Csapatok</label>
-          <input type="number" id="init-teams" value="${st.leagueTeams}" min="2" max="32" />
+          <input type="number" id="init-teams" value="${st.leagueTeams}" min="0" max="32" />
         </div>
         <div class="form-field">
           <label>Fordulók</label>
-          <input type="number" id="init-rounds" value="${st.leagueRounds}" min="1" max="50" />
+          <input type="number" id="init-rounds" value="${st.leagueRounds}" min="0" max="50" />
         </div>
         <div class="form-field">
           <label>Kiesők</label>
@@ -88,7 +93,7 @@ function openWelcomeSetupModal() {
       </div>
       <div class="form-field">
         <label>Kiemelt játékos vagy csapat (opcionális)</label>
-        <input type="text" id="init-fav" value="${esc(st.favoriteName)}" placeholder="Pl.: OTP 1 vagy Bakondi Milán" />
+        <input type="text" id="init-fav" value="${esc(st.favoriteName)}" />
       </div>
     `,
     `<button type="button" class="btn-primary" id="init-save-btn">Indítás</button>`
@@ -106,9 +111,9 @@ function openWelcomeSetupModal() {
 
   document.getElementById("init-save-btn")?.addEventListener("click", () => {
     st.themeKey = pickedTheme;
-    st.leagueTeams = Math.max(2, Number(document.getElementById("init-teams")?.value) || 13);
-    st.leagueRounds = Math.max(1, Number(document.getElementById("init-rounds")?.value) || 13);
-    st.leagueRelegated = Math.max(0, Number(document.getElementById("init-rel")?.value) || 0);
+    st.leagueTeams = parseNonNegInt(document.getElementById("init-teams")?.value);
+    st.leagueRounds = parseNonNegInt(document.getElementById("init-rounds")?.value);
+    st.leagueRelegated = parseNonNegInt(document.getElementById("init-rel")?.value);
     st.favoriteName = String(document.getElementById("init-fav")?.value || "").trim();
     markOnboardingCompleted();
     savePrefs();
@@ -163,11 +168,11 @@ function handleGearAction(action) {
         <div class="form-grid-3">
           <div class="form-field">
             <label>Csapatok</label>
-            <input type="number" id="cfg-teams" value="${st.leagueTeams}" min="2" max="32" />
+            <input type="number" id="cfg-teams" value="${st.leagueTeams}" min="0" max="32" />
           </div>
           <div class="form-field">
             <label>Fordulók</label>
-            <input type="number" id="cfg-rounds" value="${st.leagueRounds}" min="1" max="50" />
+            <input type="number" id="cfg-rounds" value="${st.leagueRounds}" min="0" max="50" />
           </div>
           <div class="form-field">
             <label>Kiesők</label>
@@ -176,7 +181,7 @@ function handleGearAction(action) {
         </div>
         <div class="form-field">
           <label>Kiemelt játékos vagy csapat (opcionális)</label>
-          <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" placeholder="Pl.: OTP 1 vagy Bakondi Milán" />
+          <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" />
         </div>
       `,
       `
@@ -186,9 +191,9 @@ function handleGearAction(action) {
     );
     document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
     document.getElementById("cfg-save-btn")?.addEventListener("click", () => {
-      st.leagueTeams = Math.max(2, Number(document.getElementById("cfg-teams")?.value) || 13);
-      st.leagueRounds = Math.max(1, Number(document.getElementById("cfg-rounds")?.value) || 13);
-      st.leagueRelegated = Math.max(0, Number(document.getElementById("cfg-rel")?.value) || 0);
+      st.leagueTeams = parseNonNegInt(document.getElementById("cfg-teams")?.value);
+      st.leagueRounds = parseNonNegInt(document.getElementById("cfg-rounds")?.value);
+      st.leagueRelegated = parseNonNegInt(document.getElementById("cfg-rel")?.value);
       st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
       markOnboardingCompleted();
       savePrefs();
