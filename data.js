@@ -196,10 +196,28 @@ const esc = s => String(s || "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[c]));
 
-const normName = n => String(n || "").trim().replace(/\s+/g, " ");
+function capitalizeToken(part) {
+  const trimmed = String(part || "").trim();
+  if (!trimmed) return "";
+  if (/^\d+$/.test(trimmed)) return trimmed;
+  return trimmed
+    .split(/([-–—/])/)
+    .map(seg => {
+      if (!seg || /^[-–—/]$/.test(seg)) return seg;
+      const lower = seg.toLocaleLowerCase("hu");
+      return lower.charAt(0).toLocaleUpperCase("hu") + lower.slice(1);
+    })
+    .join("");
+}
+
+const normName = n => {
+  const s = String(n || "").trim().replace(/\s+/g, " ");
+  if (!s) return "";
+  return s.split(" ").map(capitalizeToken).join(" ");
+};
 
 const isPairName = n => {
-  const s = normName(n);
+  const s = String(n || "").trim().replace(/\s+/g, " ");
   return s.includes("-") || s.includes("–") || s.includes("—") || s.includes("−") || s.includes("/");
 };
 
@@ -1048,10 +1066,11 @@ async function loadSeason(season) {
   const addRosterMember = (teamRaw, playerName) => {
     const tNorm = normTeam(teamRaw);
     const mapped = bankAliasMap.get(tNorm.toLowerCase()) || tNorm;
-    if (!mapped || !playerName || isPairName(playerName)) return;
+    const cleanP = normName(playerName);
+    if (!mapped || !cleanP || isPairName(cleanP)) return;
     const k = mapped.toLowerCase();
     if (!teamRosterMap.has(k)) teamRosterMap.set(k, new Set());
-    teamRosterMap.get(k).add(playerName);
+    teamRosterMap.get(k).add(cleanP);
   };
 
   if (Array.isArray(banksJson)) {
@@ -1081,21 +1100,21 @@ async function loadSeason(season) {
   }
 
   const resolvePlayer = (rawName, teamHint) => {
-    const clean = normName(rawName);
-    if (!clean) return "";
-    if (isPairName(clean)) {
-      return clean.split(/[-–—/]/).map(x => resolvePlayer(x.trim(), teamHint)).join(" - ");
+    const trimmedRaw = String(rawName || "").trim().replace(/\s+/g, " ");
+    if (!trimmedRaw) return "";
+    if (isPairName(trimmedRaw)) {
+      return trimmedRaw.split(/[-–—/]/).map(x => resolvePlayer(x.trim(), teamHint)).join(" - ");
     }
-    const low = clean.toLowerCase();
+    const low = trimmedRaw.toLowerCase();
     const mappedTeam = teamHint ? (bankAliasMap.get(normTeam(teamHint).toLowerCase()) || normTeam(teamHint)) : "";
     if (mappedTeam && Array.isArray(playersJson)) {
       const teamMatch = playersJson.find(p =>
         normTeam(p.csapat) === mappedTeam &&
-        (normName(p.nev).toLowerCase() === low || normName(p.becenev).toLowerCase() === low || normName(p.nev).toLowerCase().endsWith(low))
+        (String(p.nev || "").trim().toLowerCase() === low || String(p.becenev || "").trim().toLowerCase() === low || String(p.nev || "").trim().toLowerCase().endsWith(low))
       );
       if (teamMatch) return normName(teamMatch.nev);
     }
-    return aliasMap.get(low) || clean;
+    return aliasMap.get(low) || normName(trimmedRaw);
   };
 
   const nonMatchTypes = new Set(["naptar", "jatekosok", "bankok"]);
@@ -1108,7 +1127,8 @@ async function loadSeason(season) {
         const fullUrl = resolveUrl(item.url, base);
         if (!seenUrls.has(fullUrl)) {
           seenUrls.add(fullUrl);
-          const roundName = normName(item.nev || fullUrl.split("/").pop().replace(".json", ""))
+          const roundName = String(item.nev || fullUrl.split("/").pop().replace(".json", ""))
+            .trim()
             .replace(/Fordulo/g, "Forduló");
           fileEntries.push({ url: fullUrl, roundName, forduloNum: item.fordulo || 0, tipus: item.tipus || "" });
         }
