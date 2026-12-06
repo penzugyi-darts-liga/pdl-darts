@@ -883,9 +883,12 @@ function attachTrend(currentList, prevList) {
   });
 }
 
-function getBranchBonusPoints(branchIndex, mode) {
+function getPodiumBonusPoints(overallBaseIndex, mode) {
   if (mode !== PLAYOFF_MODES.BONUS) return 0;
-  return Math.max(0, 6 - branchIndex);
+  if (overallBaseIndex === 0) return 3;
+  if (overallBaseIndex === 1) return 2;
+  if (overallBaseIndex === 2) return 1;
+  return 0;
 }
 
 function buildTeamStandingsData(rawMatches, teamRosterMap) {
@@ -944,10 +947,11 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
     pTable.forEach(x => pMap.set(x.team.toLowerCase(), x));
 
     const members = currBase.filter(x => filterSet.has(x.team));
-    return members.map((bItem, branchIdx) => {
+    return members.map(bItem => {
       const pItem = pMap.get(bItem.team.toLowerCase()) || {
         m: 0, gy: 0, d: 0, v: 0, sw: 0, sl: 0, lw: 0, ll: 0, pts: 0, matchesPlayedList: []
       };
+      const overallBaseIdx = currBase.findIndex(x => x.team.toLowerCase() === bItem.team.toLowerCase());
 
       let m = pItem.m;
       let gy = pItem.gy;
@@ -972,14 +976,9 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
         pts += bItem.pts;
         matchesPlayedList = [...bItem.matchesPlayedList, ...matchesPlayedList];
       } else if (mode === PLAYOFF_MODES.POINTS_ONLY) {
-        m += bItem.m;
-        gy += bItem.gy;
-        d += bItem.d;
-        v += bItem.v;
         pts += bItem.pts;
-        matchesPlayedList = [...bItem.matchesPlayedList, ...matchesPlayedList];
       } else if (mode === PLAYOFF_MODES.BONUS) {
-        pts += getBranchBonusPoints(branchIdx, mode);
+        pts += getPodiumBonusPoints(overallBaseIdx, mode);
       }
 
       return {
