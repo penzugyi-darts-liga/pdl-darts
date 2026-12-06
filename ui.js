@@ -1304,7 +1304,7 @@ function openCompactRoundModal() {
       </button>
     `)).join("");
 
-  openModal("Forduló választása", `<div style="display:flex;flex-direction:column;">${optionsHtml}</div>`, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
+  openModal("Forduló választása", `<div class="compact-round-scroll">${optionsHtml}</div>`, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
   document.querySelectorAll("[data-pick-round]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1877,7 +1877,13 @@ document.querySelectorAll(".m-chip[data-mbranch]").forEach(btn => {
   });
 });
 
-document.getElementById("matches-round-btn")?.addEventListener("click", openCompactRoundModal);
+const roundBtn = document.getElementById("matches-round-btn");
+if (roundBtn) {
+  roundBtn.addEventListener("click", e => {
+    e.preventDefault();
+    openCompactRoundModal();
+  });
+}
 
 document.querySelectorAll(".menu-tile").forEach(tile => tile.addEventListener("click", () => {
   switchView(tile.dataset.view);
