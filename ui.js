@@ -632,14 +632,32 @@ function formatXlsxTimestamp() {
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
+function triggerBlobDownload(outBuf, fileName, mimeType) {
+  const blob = new Blob([outBuf], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1500);
+}
+
 async function deliverXlsxWorkbook(wb, fileName) {
   const outBuf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
   const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const file = new File([outBuf], fileName, { type: mimeType });
 
-  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+  const isMobileDevice = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+
+  if (isMobileDevice && typeof navigator.share === "function") {
     try {
-      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+      const canShareFiles = typeof navigator.canShare === "function" ? navigator.canShare({ files: [file] }) : true;
+      if (canShareFiles) {
         await navigator.share({
           files: [file],
           title: fileName
@@ -653,15 +671,13 @@ async function deliverXlsxWorkbook(wb, fileName) {
     }
   }
 
-  const blob = new Blob([outBuf], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  triggerBlobDownload(outBuf, fileName, mimeType);
+  if (isMobileDevice) {
+    openModal(
+      "Excel exportálás",
+      `<div style="font-size:0.84rem;line-height:1.42;">A <strong>${esc(fileName)}</strong> fájl letöltése elindult. A böngésző Letöltések menüjében találod, ahonnan áthelyezheted a Drive-ba vagy megoszthatod.</div>`
+    );
+  }
 }
 
 async function exportExcelData() {
@@ -744,7 +760,7 @@ async function exportExcelData() {
   const resolver = cachedContext?.resolver || (n => normName(n));
   const groupedRounds = new Map();
   for (const m of (d.rawMatches || [])) {
-    const rName = normName(m.forduloNev || "Forduló");
+    const rName = String(m.forduloNev || "Forduló").trim();
     if (!groupedRounds.has(rName)) groupedRounds.set(rName, []);
     groupedRounds.get(rName).push(m);
   }
@@ -817,15 +833,18 @@ async function exportExcelData() {
         const hStyle = hWin ? (isZebra ? styles.winZebra : styles.win) : baseStyle;
         const vStyle = vWin ? (isZebra ? styles.winZebra : styles.win) : baseStyle;
 
+        const hNameDisp = isPairName(reszlet.hazai) ? normName(reszlet.hazai) : resolver(reszlet.hazai, hTeam);
+        const vNameDisp = isPairName(reszlet.vendeg) ? normName(reszlet.vendeg) : resolver(reszlet.vendeg, vTeam);
+
         const hExtraText = formatExtraForPlayer(reszlet.hazai, hTeam, kiirottHazaiExtrak);
         const vExtraText = formatExtraForPlayer(reszlet.vendeg, vTeam, kiirottVendegExtrak);
 
         roundRows.push([
-          styledCell(reszlet.hazai || "", hStyle),
+          styledCell(hNameDisp || "", hStyle),
           styledCell(hExtraText, baseStyle),
           styledCell(Number(Number(reszlet.h_atlag || 0).toFixed(2)), baseDecStyle, "0.00"),
           styledCell(reszlet.eredmeny || "", baseStyle),
-          styledCell(reszlet.vendeg || "", vStyle),
+          styledCell(vNameDisp || "", vStyle),
           styledCell(vExtraText, baseStyle),
           styledCell(Number(Number(reszlet.v_atlag || 0).toFixed(2)), baseDecStyle, "0.00")
         ]);
@@ -872,7 +891,7 @@ async function exportManualFixesToExcel() {
         changes.push({
           fordulo: rName,
           csapatok: `${normTeam(hCs)} vs ${normTeam(vCs)}`,
-          jatekosok: `${g.hazai} - ${g.vendeg}`,
+          jatekosok: `${normName(g.hazai)} - ${normName(g.vendeg)}`,
           origRes,
           newRes,
           origH,
@@ -955,7 +974,7 @@ function renderFixer() {
 
       return `
         <div class="fixer-item ${isChanged ? "changed" : ""}">
-          <div style="font-size:0.78rem;font-weight:800;">${esc(row.hazai)} — ${esc(row.vendeg)}</div>
+          <div style="font-size:0.78rem;font-weight:800;">${esc(normName(row.hazai))} — ${esc(normName(row.vendeg))}</div>
           <div class="fixer-inputs">
             <input type="text" data-ekey="${esc(editKey)}" data-efield="hAvg" value="${esc(cur.hAvg)}" placeholder="H. átlag" />
             <input type="text" data-ekey="${esc(editKey)}" data-efield="result" value="${esc(cur.result)}" placeholder="Eredmény" />
@@ -1053,14 +1072,14 @@ function calcRealTeamAvg(teamName, rawMatches) {
 }
 
 function renderRingSvg(val, maxVal, strokeColor) {
-  const r = 22;
+  const r = 19;
   const circ = 2 * Math.PI * r;
   const ratio = Math.max(0, Math.min(1, Number(val || 0) / (maxVal || 100)));
   const dash = (circ * ratio).toFixed(1);
   return `
-    <svg viewBox="0 0 56 56" width="56" height="56" style="position:absolute;inset:0;transform:rotate(-90deg);">
-      <circle cx="28" cy="28" r="${r}" fill="none" stroke="rgba(121,85,72,0.18)" stroke-width="5" />
-      <circle cx="28" cy="28" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="5" stroke-dasharray="${dash} ${circ.toFixed(1)}" stroke-linecap="round" />
+    <svg viewBox="0 0 46 46" width="46" height="46" style="position:absolute;inset:0;transform:rotate(-90deg);">
+      <circle cx="23" cy="23" r="${r}" fill="none" stroke="rgba(121,85,72,0.18)" stroke-width="4.5" />
+      <circle cx="23" cy="23" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="4.5" stroke-dasharray="${dash} ${circ.toFixed(1)}" stroke-linecap="round" />
     </svg>
   `;
 }
@@ -1214,7 +1233,8 @@ function renderHome() {
             <div class="hero-icon">🏆</div>
             <div style="min-width:0;">
               <div class="hero-name">${esc(bestRoundAvg.name)}</div>
-              <div class="hero-sub">Legmagasabb Átlag • ${esc(bestRoundAvg.team)}</div>
+              <div class="hero-sub-team">${esc(bestRoundAvg.team)}</div>
+              <div class="hero-sub-cat">Legmagasabb Átlag</div>
             </div>
           </div>
           <div class="hero-val">${fmtAvg(bestRoundAvg.val)}</div>
@@ -1226,7 +1246,8 @@ function renderHome() {
             <div class="hero-icon">🔥</div>
             <div style="min-width:0;">
               <div class="hero-name">${esc(bestRoundExtra.name)}</div>
-              <div class="hero-sub">Legtöbb Extra Pont • ${esc(bestRoundExtra.team)}</div>
+              <div class="hero-sub-team">${esc(bestRoundExtra.team)}</div>
+              <div class="hero-sub-cat">Legtöbb Extra Pont</div>
             </div>
           </div>
           <div class="hero-val">${bestRoundExtra.val} pont</div>
@@ -1238,7 +1259,8 @@ function renderHome() {
             <div class="hero-icon">🎯</div>
             <div style="min-width:0;">
               <div class="hero-name">${esc(bestRound140.name)}</div>
-              <div class="hero-sub">Legtöbb 140+ • ${esc(bestRound140.team)}</div>
+              <div class="hero-sub-team">${esc(bestRound140.team)}</div>
+              <div class="hero-sub-cat">Legtöbb 140+</div>
             </div>
           </div>
           <div class="hero-val">${bestRound140.val} db</div>
@@ -1759,7 +1781,7 @@ function renderMatchesAndSchedule() {
     branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("also") || String(m.forduloNev || "").toLowerCase().includes("alsóház"));
   }
 
-  const roundNames = Array.from(new Set(branchFiltered.map(m => normName(m.forduloNev || "Forduló"))));
+  const roundNames = Array.from(new Set(branchFiltered.map(m => String(m.forduloNev || "Forduló").trim())));
   currentRoundOptions = roundNames;
   const prevR = st.matchRound && roundNames.includes(st.matchRound) ? st.matchRound : "";
   st.matchRound = prevR;
@@ -1768,7 +1790,7 @@ function renderMatchesAndSchedule() {
   }
 
   const finalMatches = st.matchRound
-    ? branchFiltered.filter(m => normName(m.forduloNev || "Forduló") === st.matchRound)
+    ? branchFiltered.filter(m => String(m.forduloNev || "Forduló").trim() === st.matchRound)
     : branchFiltered;
 
   if (mOut) {
@@ -1777,7 +1799,7 @@ function renderMatchesAndSchedule() {
     } else {
       const grouped = new Map();
       for (const m of finalMatches) {
-        const rn = normName(m.forduloNev || "Forduló");
+        const rn = String(m.forduloNev || "Forduló").trim();
         if (!grouped.has(rn)) grouped.set(rn, []);
         grouped.get(rn).push(m);
       }
@@ -1797,8 +1819,8 @@ function renderMatchesAndSchedule() {
             const pr = parsePair(g.eredmeny);
             const hWin = pr ? pr.a > pr.b : false;
             const vWin = pr ? pr.b > pr.a : false;
-            const hLines = String(g.hazai || "").split("-").map(x => x.trim()).filter(Boolean);
-            const vLines = String(g.vendeg || "").split("-").map(x => x.trim()).filter(Boolean);
+            const hLines = String(g.hazai || "").split("-").map(x => normName(x)).filter(Boolean);
+            const vLines = String(g.vendeg || "").split("-").map(x => normName(x)).filter(Boolean);
             const ha = Number(g.h_atlag || 0);
             const va = Number(g.v_atlag || 0);
 
@@ -1846,7 +1868,7 @@ function renderMatchesAndSchedule() {
   if (sOut) {
     const groups = new Map();
     for (const m of allRaw) {
-      const rn = normName(m.forduloNev || "Forduló");
+      const rn = String(m.forduloNev || "Forduló").trim();
       if (!groups.has(rn)) groups.set(rn, []);
       groups.get(rn).push(m);
     }
