@@ -1,6 +1,7 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 
 const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
+const fmtOneDec = n => Number(n || 0).toFixed(1).replace(".", ",");
 const fmtDiff = n => n > 0 ? `+${n}` : `${n}`;
 const medal = r => r === 1 ? `<span class="medal">🥇</span>` : r === 2 ? `<span class="medal">🥈</span>` : r === 3 ? `<span class="medal">🥉</span>` : `${r}.`;
 
@@ -593,6 +594,41 @@ function findHighlightedPlayer() {
   return players.find(p => String(p.name || "").toLowerCase().includes(fav)) || null;
 }
 
+function renderRingSvg(val, maxVal, strokeColor) {
+  const r = 25;
+  const circ = 2 * Math.PI * r;
+  const ratio = Math.max(0, Math.min(1, Number(val || 0) / (maxVal || 100)));
+  const dash = (circ * ratio).toFixed(1);
+  return `
+    <svg viewBox="0 0 64 64" width="64" height="64" style="position:absolute;inset:0;transform:rotate(-90deg);">
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(121,85,72,0.18)" stroke-width="5.5" />
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="5.5" stroke-dasharray="${dash} ${circ.toFixed(1)}" stroke-linecap="round" />
+    </svg>
+  `;
+}
+
+function renderFormBadges(codes) {
+  const list = (codes || []).slice(-5);
+  if (!list.length) return `<span class="muted">-</span>`;
+  return list.map(code => {
+    const bg = code === "GY" ? "#2e7d32" : (code === "V" ? "#c62828" : "#8c96a6");
+    return `<span class="my-form-badge" style="background:${bg};">${esc(code)}</span>`;
+  }).join("");
+}
+
+function getTeamRecentForm(tName, rawMatches) {
+  const resList = [];
+  for (const m of (rawMatches || [])) {
+    const ht = normTeam(m.hazai_csapat);
+    const vt = normTeam(m.vendeg_csapat);
+    const pr = parsePair(m.papir_vegeredmeny);
+    if (!pr) continue;
+    if (ht === tName) resList.push(pr.a > pr.b ? "GY" : (pr.a < pr.b ? "V" : "D"));
+    else if (vt === tName) resList.push(pr.b > pr.a ? "GY" : (pr.b < pr.a ? "V" : "D"));
+  }
+  return resList.slice(-5);
+}
+
 function renderHome() {
   const out = document.getElementById("home-out");
   const d = st.data;
@@ -629,9 +665,30 @@ function renderHome() {
   const favPlayer = findHighlightedPlayer();
   const favInTop3 = favPlayer ? top3.some(p => p.name.toLowerCase() === favPlayer.name.toLowerCase()) : false;
 
-  const teammates = favPlayer && favPlayer.team
+  const favForm = favPlayer
+    ? [...(favPlayer.historyMatches || [])].reverse().slice(-5).map(m => m.win ? "GY" : "V")
+    : [];
+
+  const activeTeamTable = (d.teamStandings?.hasPlayoff && !st.showBaseArchive)
+    ? [...(d.teamStandings?.playoffUpper || []), ...(d.teamStandings?.playoffLower || [])]
+    : (d.teamStandings?.baseRows || []);
+
+  const favTeamName = favPlayer ? normTeam(favPlayer.team) : "";
+  const favTeamIdx = favTeamName ? activeTeamTable.findIndex(t => normTeam(t.team) === favTeamName) : -1;
+  const favTeamRow = favTeamIdx >= 0 ? activeTeamTable[favTeamIdx] : null;
+  const favTeamRank = favTeamIdx >= 0 ? favTeamIdx + 1 : 0;
+
+  const teamMembersAvgList = favTeamName
+    ? d.players.filter(p => normTeam(p.team) === favTeamName && Number(p.avg || 0) > 0)
+    : [];
+  const favTeamAvg = teamMembersAvgList.length
+    ? teamMembersAvgList.reduce((acc, p) => acc + Number(p.avg || 0), 0) / teamMembersAvgList.length
+    : 0;
+  const favTeamForm = favTeamName ? getTeamRecentForm(favTeamName, d.rawMatches) : [];
+
+  const teammates = favTeamName
     ? d.players
-        .filter(p => normTeam(p.team) === normTeam(favPlayer.team))
+        .filter(p => normTeam(p.team) === favTeamName)
         .sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.avg - a.avg) || a.name.localeCompare(b.name, "hu"))
     : [];
 
@@ -684,6 +741,49 @@ function renderHome() {
         </div>
       ` : ""}
     </div>
+
+    ${favPlayer ? `
+      <div class="dash-sec-title">SAJÁT STATISZTIKA</div>
+      <div class="dash-stack">
+        <div class="my-stat-card" data-jump="ranking">
+          <div class="my-ring-wrap">
+            <div class="my-ring-box">
+              ${renderRingSvg(favPlayer.avg, 100, "#6d4c41")}
+              <span class="my-ring-val">${fmtOneDec(favPlayer.avg)}</span>
+            </div>
+            <div class="my-ring-lbl">ÁTLAG</div>
+          </div>
+          <div class="my-stat-main">
+            <div class="my-stat-title">${esc(favPlayer.name)}</div>
+            <div class="my-form-badges">${renderFormBadges(favForm)}</div>
+          </div>
+          <div class="my-rank-side">
+            <div class="my-rank-num">${favPlayer.rank}.</div>
+            <div class="my-rank-lbl">Hely</div>
+          </div>
+        </div>
+
+        ${favTeamRow ? `
+          <div class="my-stat-card" data-jump="standings">
+            <div class="my-ring-wrap">
+              <div class="my-ring-box">
+                ${renderRingSvg(favTeamAvg, 100, "#6d4c41")}
+                <span class="my-ring-val">${fmtOneDec(favTeamAvg)}</span>
+              </div>
+              <div class="my-ring-lbl">CSAPAT ÁTLAG</div>
+            </div>
+            <div class="my-stat-main">
+              <div class="my-stat-title">${esc(favTeamRow.team)}</div>
+              <div class="my-form-badges">${renderFormBadges(favTeamForm)}</div>
+            </div>
+            <div class="my-rank-side">
+              <div class="my-rank-num">${favTeamRank === 1 ? `<span class="medal">🥇</span>` : ""}${favTeamRank}.</div>
+              <div class="my-rank-lbl">Hely</div>
+            </div>
+          </div>
+        ` : ""}
+      </div>
+    ` : ""}
 
     <div class="dash-sec-title">LIGA LEGJOBBJAI (TOP 3)</div>
     <div class="top3-card grad-purple" data-jump="ranking">
