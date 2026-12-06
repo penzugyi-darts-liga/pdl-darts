@@ -1,1 +1,1119 @@
+const REPO_BASE = "https://raw.githubusercontent.com/veresszoltan1970-cyber/PDL/main";
+const ADMIN_PASS = "PDL2366!";
 
+const THEMES = {
+  traditional: {
+    name: "Alap",
+    bg: "#004d40",
+    card: "#00382e",
+    elevated: "#004237",
+    text: "#ffffff",
+    muted: "#a7ffeb",
+    accent: "#ffa000",
+    border: "rgba(128, 203, 196, 0.35)",
+    menuBg: "#00332a",
+    menuBorder: "#80cbc4",
+    shadowDark: "rgba(0, 15, 10, 0.55)",
+    shadowLight: "rgba(255, 255, 255, 0.08)",
+    swatches: ["#004d40", "#00332a", "#ffa000"]
+  },
+  pastel_blue: {
+    name: "Pasztell kék",
+    bg: "#bbdefb",
+    card: "#e3f2fd",
+    elevated: "#ffffff",
+    text: "#0d47a1",
+    muted: "#1976d2",
+    accent: "#1976d2",
+    border: "rgba(144, 202, 249, 0.7)",
+    menuBg: "#e3f2fd",
+    menuBorder: "#90caf9",
+    shadowDark: "rgba(25, 118, 210, 0.2)",
+    shadowLight: "rgba(255, 255, 255, 0.85)",
+    swatches: ["#bbdefb", "#e3f2fd", "#1976d2"]
+  },
+  beige: {
+    name: "Bézs",
+    bg: "#f5f5dc",
+    card: "#fff8e7",
+    elevated: "#ffffff",
+    text: "#3e2723",
+    muted: "#795548",
+    accent: "#795548",
+    border: "rgba(215, 204, 200, 0.75)",
+    menuBg: "#fff8e7",
+    menuBorder: "#d7ccc8",
+    shadowDark: "rgba(121, 85, 72, 0.18)",
+    shadowLight: "rgba(255, 255, 255, 0.9)",
+    swatches: ["#f5f5dc", "#fff8e7", "#795548"]
+  },
+  dark: {
+    name: "Éjszakai",
+    bg: "#121212",
+    card: "#1e1e1e",
+    elevated: "#262626",
+    text: "#ffffff",
+    muted: "#b0bec5",
+    accent: "#bb86fc",
+    border: "rgba(187, 134, 252, 0.25)",
+    menuBg: "#1e1e1e",
+    menuBorder: "#37474f",
+    shadowDark: "rgba(0, 0, 0, 0.65)",
+    shadowLight: "rgba(255, 255, 255, 0.05)",
+    swatches: ["#121212", "#1e1e1e", "#bb86fc"]
+  },
+  neumorph: {
+    name: "Neumorph",
+    bg: "#e0e5ec",
+    card: "#e0e5ec",
+    elevated: "#f8f9fb",
+    text: "#2d3440",
+    muted: "#6b7688",
+    accent: "#2196f3",
+    border: "rgba(255, 255, 255, 0.65)",
+    menuBg: "#eef2f6",
+    menuBorder: "#c5d0de",
+    shadowDark: "rgba(163, 177, 198, 0.72)",
+    shadowLight: "rgba(255, 255, 255, 0.85)",
+    swatches: ["#e0e5ec", "#eef2f6", "#2196f3"]
+  }
+};
+
+const IND_RECORD_TYPES = [
+  "Legtöbb győzelem",
+  "Súlyozott győzelmi arány",
+  "Összes extra pont",
+  "Legtöbb 170+",
+  "Legtöbb 140+",
+  "Legtöbb DO 100+",
+  "Legtöbb DO 70+",
+  "Legmagasabb átlag (össz. mérk.)",
+  "Legmagasabb meccsátlag",
+  "Leghosszabb győzelmi sorozat",
+  "Legtöbb 2:0-s győzelem"
+];
+
+const TEAM_RECORD_TYPES = [
+  "Legjobb párosok",
+  "Összes extra pont",
+  "Legmagasabb meccsátlag",
+  "Legtöbb 170+",
+  "Legtöbb 140+",
+  "Legtöbb DO 100+",
+  "Legtöbb DO 70+"
+];
+
+function loadPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem("pdl_web_prefs_v1") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem("pdl_web_prefs_v1", JSON.stringify({
+      themeKey: st.themeKey,
+      teamsCount: st.leagueTeams,
+      roundsCount: st.leagueRounds,
+      relegatedCount: st.leagueRelegated,
+      favoriteName: st.favoriteName,
+      playoffCleared: st.playoffCleared
+    }));
+  } catch {}
+}
+
+const saved = loadPrefs();
+
+const st = {
+  isAdmin: false,
+  season: "2026",
+  view: "home",
+  prevView: "home",
+  themeKey: THEMES[saved.themeKey] ? saved.themeKey : "neumorph",
+  leagueTeams: Number(saved.teamsCount) || 13,
+  leagueRounds: Number(saved.roundsCount) || 13,
+  leagueRelegated: Number(saved.relegatedCount) || 1,
+  favoriteName: String(saved.favoriteName || ""),
+  playoffCleared: Boolean(saved.playoffCleared),
+  tab: "Férfi",
+  showMatchesInCard: false,
+  expandedName: null,
+  q: "",
+  team: "",
+  teamDetailed: false,
+  showBaseArchive: false,
+  expandedTeam: null,
+  matchBranch: "all",
+  matchRound: "",
+  expandedMatchKey: null,
+  recTab: "individual",
+  recType: IND_RECORD_TYPES[0],
+  recPlayerQuery: "",
+  recSelectedPlayer: "",
+  expandedRecordKey: null,
+  vsHome: "",
+  vsAway: "",
+  fixerRound: "",
+  fixerExpandedGroup: null,
+  fixerEdits: {},
+  data: null
+};
+
+function applyTheme(key) {
+  const t = THEMES[key] || THEMES.neumorph;
+  st.themeKey = THEMES[key] ? key : "neumorph";
+  const root = document.documentElement;
+  root.style.setProperty("--bg", t.bg);
+  root.style.setProperty("--card", t.card);
+  root.style.setProperty("--surface-elevated", t.elevated);
+  root.style.setProperty("--text", t.text);
+  root.style.setProperty("--muted", t.muted);
+  root.style.setProperty("--accent", t.accent);
+  root.style.setProperty("--border", t.border);
+  root.style.setProperty("--menu-bg", t.menuBg);
+  root.style.setProperty("--menu-border", t.menuBorder);
+  root.style.setProperty("--shadow-dark", t.shadowDark);
+  root.style.setProperty("--shadow-light", t.shadowLight);
+  savePrefs();
+}
+
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[c]));
+
+const normName = n => String(n || "").trim().replace(/\s+/g, " ");
+
+const isPairName = n => {
+  const s = normName(n);
+  return s.includes("-") || s.includes("–") || s.includes("—") || s.includes("−") || s.includes("/");
+};
+
+const cleanPairName = n =>
+  String(n || "").split(/[-–—−/]/).map(x => normName(x)).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu")).join(" - ");
+
+const normTeam = t => {
+  const s = String(t || "").trim();
+  if (!s) return "";
+  const l = s.toLowerCase();
+  if (l.includes("raiffeisen")) return "RAIFFEISEN";
+  if (l.includes("cofid")) return "COFIDIS";
+  if (l.includes("garantiqa")) return "GARANTIQA";
+  if (l.includes("erste")) return "ERSTE";
+  if (l.includes("k&h")) return "K&H";
+  if (l.includes("unicredit")) return "UNICREDIT";
+  if (l.includes("mfb")) return "MFB";
+  if (l.includes("otp 1") || l.includes("otp bank 1")) return "OTP 1";
+  if (l.includes("otp 2") || l.includes("otp bank 2")) return "OTP 2";
+  if (l.includes("mbh 1") || l.includes("mbh bank 1")) return "MBH 1";
+  if (l.includes("mbh 2") || l.includes("mbh bank 2")) return "MBH 2";
+  if (l.includes("mnb sk 1")) return "MNB SK 1";
+  if (l.includes("mnb sk 2")) return "MNB SK 2";
+  return s.toUpperCase();
+};
+
+const parsePair = str => {
+  if (!str || typeof str !== "string") return null;
+  const p = str.split(":").map(x => Number(x.trim()));
+  if (p.length !== 2 || Number.isNaN(p[0]) || Number.isNaN(p[1])) return null;
+  return { a: p[0], b: p[1] };
+};
+
+function isFavoriteMatch(playerName, playerTeam) {
+  const fav = st.favoriteName.trim().toLowerCase();
+  if (!fav) return false;
+  return String(playerName || "").toLowerCase().includes(fav) || String(playerTeam || "").toLowerCase().includes(fav);
+}
+
+function resolveUrl(url, seasonBase) {
+  const u = String(url || "").trim();
+  if (!u) return "";
+  if (u.startsWith("http://") || u.startsWith("https://")) return u;
+  return `${seasonBase}/${u.replace(/^\/+/, "")}`;
+}
+
+function getRoundSortKey(roundName, fallbackForduloNum) {
+  const trimmed = String(roundName || "").trim();
+  const isPlayoff = /rájátszás|alsóház|felsőház/i.test(trimmed);
+  const numMatch = trimmed.match(/\d+/);
+  const num = numMatch ? Number(numMatch[0]) : (Number(fallbackForduloNum) || 999);
+  return isPlayoff ? 1000 + num : num;
+}
+
+function extractRoundLabel(roundName, fallbackIdx, fallbackForduloNum) {
+  const trimmed = String(roundName || "").trim();
+  const numMatch = trimmed.match(/\d+/);
+  const num = numMatch ? Number(numMatch[0]) : (Number(fallbackForduloNum) || null);
+  if (/rájátszás|alsóház|felsőház/i.test(trimmed)) {
+    return num ? `R${num}` : "R";
+  }
+  if (num && num >= 1 && num <= 20) return `${num}.`;
+  return `${Math.max(1, fallbackIdx)}.`;
+}
+
+async function getJson(url) {
+  if (!url) return null;
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyFixerOverridesToMatches(rawMatches) {
+  const edits = st.fixerEdits || {};
+  return rawMatches.map(m => {
+    const rName = m.forduloNev || "";
+    const hCs = m.hazai_csapat || "";
+    const vCs = m.vendeg_csapat || "";
+    const nextMeccsek = Array.isArray(m.meccsek) ? m.meccsek.map(g => {
+      const key = `${rName}|${hCs}|${vCs}|${g.hazai}|${g.vendeg}`;
+      const ov = edits[key];
+      if (!ov) return g;
+      return {
+        ...g,
+        eredmeny: ov.result !== undefined ? ov.result : g.eredmeny,
+        h_atlag: ov.hAvg !== undefined ? (Number(String(ov.hAvg).replace(",", ".")) || 0) : g.h_atlag,
+        v_atlag: ov.vAvg !== undefined ? (Number(String(ov.vAvg).replace(",", ".")) || 0) : g.v_atlag
+      };
+    }) : [];
+    return { ...m, meccsek: nextMeccsek };
+  });
+}
+
+function recomputeAllFromRaw(baseRawMatches, playerMetaMap, resolver, teamRosterMap) {
+  const rawMatches = applyFixerOverridesToMatches(baseRawMatches);
+
+  rawMatches.sort((a, b) =>
+    (getRoundSortKey(a.forduloNev, a.fordulo) - getRoundSortKey(b.forduloNev, b.fordulo)) ||
+    String(a.datum || "").localeCompare(String(b.datum || ""))
+  );
+
+  const currentRanking = computeIndividualRanking(rawMatches, playerMetaMap, resolver);
+  const lastRoundName = rawMatches.length ? rawMatches[rawMatches.length - 1].forduloNev : null;
+  const prevMatches = lastRoundName ? rawMatches.filter(x => x.forduloNev !== lastRoundName) : [];
+  const prevRanking = computeIndividualRanking(prevMatches, playerMetaMap, resolver);
+
+  const prevPosMap = new Map();
+  prevRanking.forEach((item, idx) => prevPosMap.set(item.name.toLowerCase(), idx + 1));
+
+  const players = currentRanking.map((p, idx) => {
+    const currPos = idx + 1;
+    const prevPos = prevPosMap.get(p.name.toLowerCase());
+    const trend = prevPos ? (prevPos - currPos) : 0;
+    return { ...p, rank: currPos, trend };
+  });
+
+  const rankHistory = computeRankHistory(rawMatches, playerMetaMap, resolver);
+  const teamStandings = buildTeamStandingsData(rawMatches, teamRosterMap);
+  const recordsBundle = computeRecordsBundle(rawMatches, resolver);
+
+  let bestMatchAvg = null;
+  for (const m of rawMatches) {
+    const hTeam = normTeam(m.hazai_csapat);
+    const vTeam = normTeam(m.vendeg_csapat);
+    for (const g of (m.meccsek || [])) {
+      if (!g || isPairName(g.hazai) || isPairName(g.vendeg)) continue;
+      const hn = resolver(g.hazai, hTeam);
+      const vn = resolver(g.vendeg, vTeam);
+      const ha = Number(g.h_atlag || 0);
+      const va = Number(g.v_atlag || 0);
+      if (ha > 0 && (!bestMatchAvg || ha > bestMatchAvg.val)) bestMatchAvg = { who: hn, sub: hTeam, val: ha };
+      if (va > 0 && (!bestMatchAvg || va > bestMatchAvg.val)) bestMatchAvg = { who: vn, sub: vTeam, val: va };
+    }
+  }
+
+  return { players, rankHistory, teamStandings, recordsBundle, rawMatches, bestMatchAvg };
+}
+
+function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
+  const pMap = new Map();
+  const avgCntMap = new Map();
+
+  const ensureP = (raw, teamHint) => {
+    const official = resolver(raw, teamHint);
+    if (!official || isPairName(official)) return null;
+    const key = official.toLowerCase();
+    if (!pMap.has(key)) {
+      const meta = playerMetaMap.get(key);
+      pMap.set(key, {
+        name: official,
+        team: normTeam(meta?.team || teamHint),
+        sex: meta?.sex || "Férfi",
+        legW: 0,
+        legL: 0,
+        wins: 0,
+        matchesPlayed: 0,
+        avgSum: 0,
+        maxMatchAvg: 0,
+        d140: 0,
+        d170: 0,
+        co70: 0,
+        do100: 0,
+        currStreak: 0,
+        maxStreak: 0,
+        clean20Wins: 0,
+        historyMatches: []
+      });
+    }
+    const p = pMap.get(key);
+    if (!p.team && teamHint) p.team = normTeam(teamHint);
+    return p;
+  };
+
+  for (const m of rawMatches) {
+    if (!m || typeof m !== "object") continue;
+    const hTeam = normTeam(m.hazai_csapat);
+    const vTeam = normTeam(m.vendeg_csapat);
+    const roundShort = extractRoundLabel(m.forduloNev, 0, m.fordulo);
+
+    if (Array.isArray(m.meccsek)) {
+      for (const g of m.meccsek) {
+        if (!g) continue;
+        if (isPairName(g.hazai) || isPairName(g.vendeg)) continue;
+
+        const hp = ensureP(g.hazai, hTeam);
+        const vp = ensureP(g.vendeg, vTeam);
+        const lr = parsePair(g.eredmeny);
+        const ha = Number(g.h_atlag || 0);
+        const va = Number(g.v_atlag || 0);
+
+        if (hp && lr) {
+          hp.legW += lr.a;
+          hp.legL += lr.b;
+          hp.matchesPlayed += 1;
+          if (ha > hp.maxMatchAvg) hp.maxMatchAvg = ha;
+          if (lr.a > lr.b) {
+            hp.wins += 1;
+            hp.currStreak += 1;
+            if (hp.currStreak > hp.maxStreak) hp.maxStreak = hp.currStreak;
+            if (lr.a === 2 && lr.b === 0) hp.clean20Wins += 1;
+            if (vp) vp.currStreak = 0;
+          } else if (lr.b > lr.a) {
+            hp.currStreak = 0;
+          }
+          if (ha > 0) {
+            hp.avgSum += ha;
+            avgCntMap.set(hp.name.toLowerCase(), (avgCntMap.get(hp.name.toLowerCase()) || 0) + 1);
+          }
+          hp.historyMatches.push({
+            round: m.forduloNev || roundShort,
+            oppTeam: vTeam,
+            opp: vp ? vp.name : normName(g.vendeg),
+            res: `${lr.a}:${lr.b}`,
+            avg: ha,
+            win: lr.a > lr.b
+          });
+        }
+
+        if (vp && lr) {
+          vp.legW += lr.b;
+          vp.legL += lr.a;
+          vp.matchesPlayed += 1;
+          if (va > vp.maxMatchAvg) vp.maxMatchAvg = va;
+          if (lr.b > lr.a) {
+            vp.wins += 1;
+            vp.currStreak += 1;
+            if (vp.currStreak > vp.maxStreak) vp.maxStreak = vp.currStreak;
+            if (lr.b === 2 && lr.a === 0) vp.clean20Wins += 1;
+            if (hp) hp.currStreak = 0;
+          } else if (lr.a > lr.b) {
+            vp.currStreak = 0;
+          }
+          if (va > 0) {
+            vp.avgSum += va;
+            avgCntMap.set(vp.name.toLowerCase(), (avgCntMap.get(vp.name.toLowerCase()) || 0) + 1);
+          }
+          vp.historyMatches.push({
+            round: m.forduloNev || roundShort,
+            oppTeam: hTeam,
+            opp: hp ? hp.name : normName(g.hazai),
+            res: `${lr.b}:${lr.a}`,
+            avg: va,
+            win: lr.b > lr.a
+          });
+        }
+      }
+    }
+
+    if (Array.isArray(m.statisztikak)) {
+      for (const s of m.statisztikak) {
+        if (isPairName(s.nev)) continue;
+        const official = resolver(s.nev, s.csapat);
+        const p = pMap.get(official.toLowerCase());
+        if (!p) continue;
+        p.d140 += Number(s.d_140 || 0);
+        p.d170 += Number(s.d_170 || 0);
+        p.co70 += Number(s.co_70 || 0);
+        p.do100 += Number(s.do_100 || 0);
+      }
+    }
+  }
+
+  return Array.from(pMap.values())
+    .map(p => {
+      const cnt = avgCntMap.get(p.name.toLowerCase()) || 0;
+      const avg = cnt > 0 ? p.avgSum / cnt : 0;
+      const extraPts = (p.d170 * 2) + (p.do100 * 2) + (p.d140 * 1) + (p.co70 * 1);
+      const pts = p.wins + extraPts;
+      const diff = p.legW - p.legL;
+      const weightedWinPct = ((p.wins + 2.0) / (p.matchesPlayed + 4.0)) * 100.0;
+      return {
+        ...p,
+        avg,
+        extraPts,
+        pts,
+        diff,
+        weightedWinPct,
+        historyMatches: [...p.historyMatches].reverse()
+      };
+    })
+    .filter(p => p.matchesPlayed > 0)
+    .sort((a, b) =>
+      (b.pts - a.pts) ||
+      (b.diff - a.diff) ||
+      (b.avg - a.avg) ||
+      a.name.localeCompare(b.name, "hu")
+    );
+}
+
+function computeRankHistory(rawMatches, playerMetaMap, resolver) {
+  const validRounds = rawMatches.filter(m =>
+    Array.isArray(m.meccsek) && m.meccsek.some(g => g && g.eredmeny && g.eredmeny !== "0:0" && g.eredmeny.includes(":"))
+  );
+
+  const groups = new Map();
+  for (const m of validRounds) {
+    const rName = normName(m.forduloNev || "Forduló");
+    if (!groups.has(rName)) groups.set(rName, []);
+    groups.get(rName).push(m);
+  }
+
+  const sortedRoundNames = Array.from(groups.keys()).sort((a, b) => getRoundSortKey(a) - getRoundSortKey(b));
+  const historyMap = { Férfi: new Map(), Női: new Map(), Összes: new Map() };
+  const cumulativeMatches = [];
+  let baseFallback = 0;
+
+  for (const rName of sortedRoundNames) {
+    const roundItems = groups.get(rName);
+    if (!/rájátszás|alsóház|felsőház/i.test(rName)) baseFallback += 1;
+    const label = extractRoundLabel(rName, baseFallback, roundItems[0]?.fordulo);
+
+    const activePlayers = new Set();
+    const activeTeams = new Set();
+
+    for (const m of roundItems) {
+      cumulativeMatches.push(m);
+      const ht = normTeam(m.hazai_csapat);
+      const vt = normTeam(m.vendeg_csapat);
+      if (ht) activeTeams.add(ht);
+      if (vt) activeTeams.add(vt);
+
+      if (Array.isArray(m.meccsek)) {
+        for (const g of m.meccsek) {
+          if (!g) continue;
+          if (isPairName(g.hazai) || isPairName(g.vendeg)) continue;
+          const hn = resolver(g.hazai, ht);
+          const vn = resolver(g.vendeg, vt);
+          if (hn) activePlayers.add(hn.toLowerCase());
+          if (vn) activePlayers.add(vn.toLowerCase());
+        }
+      }
+    }
+
+    const ranking = computeIndividualRanking(cumulativeMatches, playerMetaMap, resolver);
+    const lists = {
+      Férfi: ranking.filter(p => p.sex === "Férfi"),
+      Női: ranking.filter(p => p.sex === "Női"),
+      Összes: ranking
+    };
+
+    for (const cat of ["Férfi", "Női", "Összes"]) {
+      lists[cat].forEach((p, idx) => {
+        const key = p.name.toLowerCase();
+        const teamPlayed = !p.team || activeTeams.has(p.team);
+        const missed = !activePlayers.has(key) || !teamPlayed;
+        if (!historyMap[cat].has(key)) historyMap[cat].set(key, []);
+        historyMap[cat].get(key).push({ label, rank: idx + 1, missed });
+      });
+    }
+  }
+
+  return historyMap;
+}
+
+function computeRecordsBundle(rawMatches, resolver) {
+  const sortedMatches = [...rawMatches].sort((a, b) =>
+    (getRoundSortKey(a.forduloNev, a.fordulo) - getRoundSortKey(b.forduloNev, b.fordulo)) ||
+    String(a.datum || "").localeCompare(String(b.datum || ""))
+  );
+
+  const playerCtx = new Map();
+  const playerMaxAvgCtx = new Map();
+  const teamExtraCtx = new Map();
+  const teamMaxAvgCtx = new Map();
+
+  const addPlayerCtx = (pName, typeKey, roundName, oppTeam, count) => {
+    if (!pName || isPairName(pName) || count <= 0) return;
+    const pk = pName.toLowerCase();
+    if (!playerCtx.has(pk)) playerCtx.set(pk, new Map());
+    const tMap = playerCtx.get(pk);
+    if (!tMap.has(typeKey)) tMap.set(typeKey, []);
+    tMap.get(typeKey).push({ roundName, oppTeam, count });
+  };
+
+  const addTeamExtraCtx = (teamName, typeKey, roundName, oppTeam, pName, count) => {
+    if (!teamName || count <= 0) return;
+    const tk = teamName.toUpperCase();
+    if (!teamExtraCtx.has(tk)) teamExtraCtx.set(tk, new Map());
+    const tMap = teamExtraCtx.get(tk);
+    if (!tMap.has(typeKey)) tMap.set(typeKey, new Map());
+    const mMap = tMap.get(typeKey);
+    const mKey = `${roundName}__${oppTeam}`;
+    if (!mMap.has(mKey)) {
+      mMap.set(mKey, { roundName, oppTeam, count: 0, breakdown: new Map() });
+    }
+    const entry = mMap.get(mKey);
+    entry.count += count;
+    if (pName) {
+      entry.breakdown.set(pName, (entry.breakdown.get(pName) || 0) + count);
+    }
+  };
+
+  for (const m of sortedMatches) {
+    const hTeam = normTeam(m.hazai_csapat);
+    const vTeam = normTeam(m.vendeg_csapat);
+    const roundName = m.forduloNev || "Forduló";
+    const rows = Array.isArray(m.meccsek) ? m.meccsek : [];
+    const extras = Array.isArray(m.statisztikak) ? m.statisztikak : [];
+
+    const hAvgs = [];
+    const vAvgs = [];
+
+    for (const g of rows) {
+      if (!g) continue;
+      const isHP = isPairName(g.hazai);
+      const isVP = isPairName(g.vendeg);
+      if (isHP || isVP) continue;
+
+      const hn = resolver(g.hazai, hTeam);
+      const vn = resolver(g.vendeg, vTeam);
+      const ha = Number(g.h_atlag || 0);
+      const va = Number(g.v_atlag || 0);
+
+      if (ha > 0) {
+        hAvgs.push(ha);
+        if (hn) {
+          const prev = playerMaxAvgCtx.get(hn.toLowerCase());
+          if (!prev || ha > prev.avg) {
+            playerMaxAvgCtx.set(hn.toLowerCase(), { roundName, oppTeam: vTeam, avg: ha });
+          }
+        }
+      }
+      if (va > 0) {
+        vAvgs.push(va);
+        if (vn) {
+          const prev = playerMaxAvgCtx.get(vn.toLowerCase());
+          if (!prev || va > prev.avg) {
+            playerMaxAvgCtx.set(vn.toLowerCase(), { roundName, oppTeam: hTeam, avg: va });
+          }
+        }
+      }
+    }
+
+    if (hAvgs.length && hTeam) {
+      const avgH = hAvgs.reduce((a, b) => a + b, 0) / hAvgs.length;
+      const prev = teamMaxAvgCtx.get(hTeam);
+      if (!prev || avgH > prev.avg) teamMaxAvgCtx.set(hTeam, { roundName, oppTeam: vTeam, avg: avgH });
+    }
+    if (vAvgs.length && vTeam) {
+      const avgV = vAvgs.reduce((a, b) => a + b, 0) / vAvgs.length;
+      const prev = teamMaxAvgCtx.get(vTeam);
+      if (!prev || avgV > prev.avg) teamMaxAvgCtx.set(vTeam, { roundName, oppTeam: hTeam, avg: avgV });
+    }
+
+    for (const s of extras) {
+      const pName = resolver(s.nev, s.csapat);
+      if (!pName) continue;
+      const matchRow = rows.find(g => {
+        const hn = resolver(g.hazai, hTeam);
+        const vn = resolver(g.vendeg, vTeam);
+        return hn === pName || vn === pName;
+      });
+      const isHome = matchRow ? resolver(matchRow.hazai, hTeam) === pName : normTeam(s.csapat) === hTeam;
+      const ownTeam = isHome ? hTeam : vTeam;
+      const oppTeam = isHome ? vTeam : hTeam;
+
+      const d170 = Number(s.d_170 || 0);
+      const d140 = Number(s.d_140 || 0);
+      const do100 = Number(s.do_100 || 0);
+      const co70 = Number(s.co_70 || 0);
+      const sumExtra = (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1);
+
+      if (!isPairName(pName)) {
+        addPlayerCtx(pName, "Összes extra pont", roundName, oppTeam, sumExtra);
+        addPlayerCtx(pName, "Legtöbb 170+", roundName, oppTeam, d170);
+        addPlayerCtx(pName, "Legtöbb 140+", roundName, oppTeam, d140);
+        addPlayerCtx(pName, "Legtöbb DO 100+", roundName, oppTeam, do100);
+        addPlayerCtx(pName, "Legtöbb DO 70+", roundName, oppTeam, co70);
+      }
+
+      addTeamExtraCtx(ownTeam, "Összes extra pont", roundName, oppTeam, pName, sumExtra);
+      addTeamExtraCtx(ownTeam, "Legtöbb 170+", roundName, oppTeam, pName, d170);
+      addTeamExtraCtx(ownTeam, "Legtöbb 140+", roundName, oppTeam, pName, d140);
+      addTeamExtraCtx(ownTeam, "Legtöbb DO 100+", roundName, oppTeam, pName, do100);
+      addTeamExtraCtx(ownTeam, "Legtöbb DO 70+", roundName, oppTeam, pName, co70);
+    }
+  }
+
+  function computePairs(list) {
+    const map = new Map();
+    for (const m of list) {
+      const hTeam = normTeam(m.hazai_csapat);
+      const vTeam = normTeam(m.vendeg_csapat);
+      for (const g of (m.meccsek || [])) {
+        const lr = parsePair(g?.eredmeny);
+        if (!lr) continue;
+        if (isPairName(g.hazai)) {
+          const pname = cleanPairName(resolver(g.hazai, hTeam));
+          const key = `${pname}__${hTeam}`;
+          if (!map.has(key)) map.set(key, { pairName: pname, team: hTeam, wins: 0, played: 0, lw: 0, ll: 0 });
+          const cur = map.get(key);
+          cur.played += 1;
+          cur.lw += lr.a;
+          cur.ll += lr.b;
+          if (lr.a > lr.b) cur.wins += 1;
+        }
+        if (isPairName(g.vendeg)) {
+          const pname = cleanPairName(resolver(g.vendeg, vTeam));
+          const key = `${pname}__${vTeam}`;
+          if (!map.has(key)) map.set(key, { pairName: pname, team: vTeam, wins: 0, played: 0, lw: 0, ll: 0 });
+          const cur = map.get(key);
+          cur.played += 1;
+          cur.lw += lr.b;
+          cur.ll += lr.a;
+          if (lr.b > lr.a) cur.wins += 1;
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      (b.wins - a.wins) || ((b.lw - b.ll) - (a.lw - a.ll)) || (a.played - b.played)
+    );
+  }
+
+  const currPairs = computePairs(sortedMatches);
+  const lastDate = sortedMatches.length ? (sortedMatches[sortedMatches.length - 1].datum || "") : "";
+  const prevPairs = lastDate ? computePairs(sortedMatches.filter(x => (x.datum || "") !== lastDate)) : [];
+  const prevPairRank = new Map();
+  prevPairs.forEach((p, i) => prevPairRank.set(`${p.pairName}__${p.team}`, i + 1));
+  const pairs = currPairs.map((p, i) => {
+    const prev = prevPairRank.get(`${p.pairName}__${p.team}`);
+    return { ...p, trend: prev ? (prev - (i + 1)) : 0 };
+  });
+
+  function computeTeamExtras(list) {
+    const map = new Map();
+    for (const m of list) {
+      const hTeam = normTeam(m.hazai_csapat);
+      const vTeam = normTeam(m.vendeg_csapat);
+      const rows = Array.isArray(m.meccsek) ? m.meccsek : [];
+      const hAvgs = rows.filter(g => g && !isPairName(g.hazai) && !isPairName(g.vendeg) && Number(g.h_atlag || 0) > 0).map(g => Number(g.h_atlag));
+      const vAvgs = rows.filter(g => g && !isPairName(g.hazai) && !isPairName(g.vendeg) && Number(g.v_atlag || 0) > 0).map(g => Number(g.v_atlag));
+
+      const ensure = t => {
+        if (!t) return null;
+        if (!map.has(t)) map.set(t, { team: t, d170: 0, d140: 0, do100: 0, co70: 0, extraPts: 0, maxAvg: 0, avgSum: 0, avgCnt: 0, trend: 0 });
+        return map.get(t);
+      };
+
+      const ht = ensure(hTeam);
+      const vt = ensure(vTeam);
+      if (ht && hAvgs.length) {
+        const a = hAvgs.reduce((x, y) => x + y, 0) / hAvgs.length;
+        if (a > ht.maxAvg) ht.maxAvg = a;
+        ht.avgSum += hAvgs.reduce((x, y) => x + y, 0);
+        ht.avgCnt += hAvgs.length;
+      }
+      if (vt && vAvgs.length) {
+        const a = vAvgs.reduce((x, y) => x + y, 0) / vAvgs.length;
+        if (a > vt.maxAvg) vt.maxAvg = a;
+        vt.avgSum += vAvgs.reduce((x, y) => x + y, 0);
+        vt.avgCnt += vAvgs.length;
+      }
+
+      for (const s of (m.statisztikak || [])) {
+        const pName = resolver(s.nev, s.csapat);
+        const matchRow = rows.find(g => resolver(g.hazai, hTeam) === pName || resolver(g.vendeg, vTeam) === pName);
+        const isHome = matchRow ? resolver(matchRow.hazai, hTeam) === pName : normTeam(s.csapat) === hTeam;
+        const tObj = ensure(isHome ? hTeam : vTeam);
+        if (!tObj) continue;
+        const d170 = Number(s.d_170 || 0);
+        const d140 = Number(s.d_140 || 0);
+        const do100 = Number(s.do_100 || 0);
+        const co70 = Number(s.co_70 || 0);
+        tObj.d170 += d170;
+        tObj.d140 += d140;
+        tObj.do100 += do100;
+        tObj.co70 += co70;
+        tObj.extraPts += (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1);
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  const currTeamExt = computeTeamExtras(sortedMatches);
+  const prevTeamExt = lastDate ? computeTeamExtras(sortedMatches.filter(x => (x.datum || "") !== lastDate)) : [];
+  const prevTeamRank = new Map();
+  prevTeamExt.forEach((t, i) => prevTeamRank.set(t.team, i + 1));
+  const teamExtras = currTeamExt.map((t, i) => {
+    const prev = prevTeamRank.get(t.team);
+    return { ...t, trend: prev ? (prev - (i + 1)) : 0 };
+  });
+
+  return {
+    playerCtx,
+    playerMaxAvgCtx,
+    teamExtraCtx,
+    teamMaxAvgCtx,
+    pairs,
+    teamExtras
+  };
+}
+
+function computeRawTeamTable(matchesList, teamRosterMap) {
+  const tMap = new Map();
+  const ensureT = raw => {
+    const clean = normTeam(raw);
+    if (!clean) return null;
+    const k = clean.toLowerCase();
+    if (!tMap.has(k)) {
+      tMap.set(k, {
+        team: clean,
+        m: 0, gy: 0, d: 0, v: 0, sw: 0, sl: 0, lw: 0, ll: 0, pts: 0, trend: 0,
+        matchesPlayedList: [],
+        players: Array.from(teamRosterMap.get(k) || []).sort((a, b) => a.localeCompare(b, "hu"))
+      });
+    }
+    return tMap.get(k);
+  };
+
+  for (const [k, members] of teamRosterMap.entries()) {
+    if (!tMap.has(k)) {
+      tMap.set(k, {
+        team: k.toUpperCase(),
+        m: 0, gy: 0, d: 0, v: 0, sw: 0, sl: 0, lw: 0, ll: 0, pts: 0, trend: 0,
+        matchesPlayedList: [],
+        players: Array.from(members).sort((a, b) => a.localeCompare(b, "hu"))
+      });
+    }
+  }
+
+  for (const m of matchesList) {
+    const hTeam = normTeam(m.hazai_csapat);
+    const vTeam = normTeam(m.vendeg_csapat);
+    const res = parsePair(m.papir_vegeredmeny);
+    if (!hTeam || !vTeam || !res) continue;
+
+    const ht = ensureT(hTeam);
+    const vt = ensureT(vTeam);
+    if (!ht || !vt) continue;
+
+    let hLegs = 0;
+    let vLegs = 0;
+    if (Array.isArray(m.meccsek)) {
+      for (const g of m.meccsek) {
+        const lr = parsePair(g?.eredmeny);
+        if (lr) {
+          hLegs += lr.a;
+          vLegs += lr.b;
+        }
+      }
+    }
+
+    ht.m += 1; vt.m += 1;
+    ht.sw += res.a; ht.sl += res.b;
+    vt.sw += res.b; vt.sl += res.a;
+    ht.lw += hLegs; ht.ll += vLegs;
+    vt.lw += vLegs; vt.ll += hLegs;
+
+    if (res.a > res.b) { ht.gy += 1; ht.pts += 2; vt.v += 1; }
+    else if (res.b > res.a) { vt.gy += 1; vt.pts += 2; ht.v += 1; }
+    else { ht.d += 1; vt.d += 1; ht.pts += 1; vt.pts += 1; }
+
+    ht.matchesPlayedList.push({ opp: vt.team, score: `${res.a} : ${res.b}`, date: m.datum || "" });
+    vt.matchesPlayedList.push({ opp: ht.team, score: `${res.b} : ${res.a}`, date: m.datum || "" });
+  }
+
+  return Array.from(tMap.values()).sort((a, b) =>
+    (b.pts - a.pts) ||
+    ((b.sw - b.sl) - (a.sw - a.sl)) ||
+    ((b.lw - b.ll) - (a.lw - a.ll)) ||
+    (b.sw - a.sw) ||
+    (b.lw - a.lw) ||
+    a.team.localeCompare(b.team, "hu")
+  );
+}
+
+function attachTrend(currentList, prevList) {
+  const prevIndexMap = new Map();
+  prevList.forEach((item, idx) => prevIndexMap.set(item.team.toLowerCase(), idx + 1));
+  return currentList.map((item, idx) => {
+    const currPos = idx + 1;
+    const prevPos = prevIndexMap.get(item.team.toLowerCase());
+    return { ...item, trend: prevPos ? (prevPos - currPos) : 0 };
+  });
+}
+
+function buildTeamStandingsData(rawMatches, teamRosterMap) {
+  const isPlayoffMatch = m => {
+    const t = String(m.tipus || "").toLowerCase();
+    const n = String(m.forduloNev || "").toLowerCase();
+    return t.includes("rajatszas") || n.includes("rájátszás") || n.includes("alsóház") || n.includes("felsőház");
+  };
+
+  const baseMatches = rawMatches.filter(m => !isPlayoffMatch(m)).sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || "")));
+  const playoffMatches = st.playoffCleared ? [] : rawMatches.filter(m => isPlayoffMatch(m)).sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || "")));
+
+  const currBase = computeRawTeamTable(baseMatches, teamRosterMap);
+  const lastBaseDate = baseMatches.length ? (baseMatches[baseMatches.length - 1].datum || "") : "";
+  const prevBase = lastBaseDate ? computeRawTeamTable(baseMatches.filter(x => (x.datum || "") !== lastBaseDate), teamRosterMap) : [];
+  const baseWithTrend = attachTrend(currBase, prevBase);
+
+  const hasPlayoff = !st.playoffCleared && playoffMatches.some(m => parsePair(m.papir_vegeredmeny) !== null);
+  if (!hasPlayoff) {
+    return { hasPlayoff: false, baseRows: baseWithTrend, playoffUpper: [], playoffLower: [], relegatedTeam: "" };
+  }
+
+  const upperSet = new Set();
+  const lowerSet = new Set();
+  for (const m of playoffMatches) {
+    const t = String(m.tipus || "").toLowerCase();
+    const n = String(m.forduloNev || "").toLowerCase();
+    const ht = normTeam(m.hazai_csapat);
+    const vt = normTeam(m.vendeg_csapat);
+    if (t.includes("felso") || n.includes("felsőház")) {
+      if (ht) upperSet.add(ht);
+      if (vt) upperSet.add(vt);
+    } else if (t.includes("also") || n.includes("alsóház")) {
+      if (ht) lowerSet.add(ht);
+      if (vt) lowerSet.add(vt);
+    }
+  }
+
+  const totalCount = currBase.length;
+  const relegatedCount = st.leagueRelegated > 0 && totalCount > st.leagueRelegated ? st.leagueRelegated : 0;
+  const relegatedTeam = relegatedCount > 0 ? currBase.slice(-relegatedCount).map(x => x.team).join(", ") : "";
+  const activeCount = Math.max(0, totalCount - relegatedCount);
+  const upperCount = Math.floor(activeCount / 2) + (activeCount % 2);
+
+  if (upperSet.size === 0 && lowerSet.size === 0) {
+    currBase.slice(0, upperCount).forEach(x => upperSet.add(x.team));
+    currBase.slice(upperCount, activeCount).forEach(x => lowerSet.add(x.team));
+  }
+
+  const baseRankMap = new Map();
+  currBase.forEach((x, idx) => baseRankMap.set(x.team.toLowerCase(), idx + 1));
+
+  function buildBranch(filterSet, listToUse) {
+    const pTable = computeRawTeamTable(listToUse, teamRosterMap);
+    const pMap = new Map();
+    pTable.forEach(x => pMap.set(x.team.toLowerCase(), x));
+
+    const members = currBase.filter(x => filterSet.has(x.team));
+    return members.map(bItem => {
+      const pItem = pMap.get(bItem.team.toLowerCase());
+      const allMatches = [...bItem.matchesPlayedList, ...(pItem ? pItem.matchesPlayedList : [])];
+      return {
+        team: bItem.team,
+        m: bItem.m + (pItem ? pItem.m : 0),
+        gy: bItem.gy + (pItem ? pItem.gy : 0),
+        d: bItem.d + (pItem ? pItem.d : 0),
+        v: bItem.v + (pItem ? pItem.v : 0),
+        sw: bItem.sw + (pItem ? pItem.sw : 0),
+        sl: bItem.sl + (pItem ? pItem.sl : 0),
+        lw: bItem.lw + (pItem ? pItem.lw : 0),
+        ll: bItem.ll + (pItem ? pItem.ll : 0),
+        pts: bItem.pts + (pItem ? pItem.pts : 0),
+        matchesPlayedList: allMatches,
+        players: bItem.players
+      };
+    }).sort((a, b) =>
+      (b.pts - a.pts) ||
+      ((b.sw - b.sl) - (a.sw - a.sl)) ||
+      ((b.lw - b.ll) - (a.lw - a.ll)) ||
+      ((baseRankMap.get(a.team.toLowerCase()) || 999) - (baseRankMap.get(b.team.toLowerCase()) || 999))
+    );
+  }
+
+  const currUpper = buildBranch(upperSet, playoffMatches);
+  const currLower = buildBranch(lowerSet, playoffMatches);
+  const lastPDate = playoffMatches.length ? (playoffMatches[playoffMatches.length - 1].datum || "") : "";
+  const prevPlayoff = lastPDate ? playoffMatches.filter(x => (x.datum || "") !== lastPDate) : [];
+  const prevUpper = buildBranch(upperSet, prevPlayoff);
+  const prevLower = buildBranch(lowerSet, prevPlayoff);
+
+  return {
+    hasPlayoff: true,
+    baseRows: baseWithTrend,
+    playoffUpper: attachTrend(currUpper, prevUpper),
+    playoffLower: attachTrend(currLower, prevLower),
+    relegatedTeam
+  };
+}
+
+let cachedContext = { baseRawMatches: [], playerMetaMap: new Map(), resolver: n => n, teamRosterMap: new Map() };
+
+async function loadSeason(season) {
+  const base = `${REPO_BASE}/${season}`;
+  const config = await getJson(`${REPO_BASE}/pdl_config.json`);
+  let masterUrl = `${base}/mesterlista.json`;
+  if (config && Array.isArray(config.szezonok)) {
+    const sObj = config.szezonok.find(x => String(x.ev) === String(season));
+    if (sObj && sObj.adat_url) masterUrl = resolveUrl(sObj.adat_url, base);
+  }
+
+  const mester = await getJson(masterUrl);
+  const jatekosLink = Array.isArray(mester) ? mester.find(x => x.tipus === "jatekosok")?.url : null;
+  const bankokLink = Array.isArray(mester) ? mester.find(x => x.tipus === "bankok")?.url : null;
+
+  const [playersJson, banksJson] = await Promise.all([
+    getJson(resolveUrl(jatekosLink || `${base}/jatekosok.json`, base)),
+    getJson(resolveUrl(bankokLink || `${base}/bankok.json`, base))
+  ]);
+
+  const aliasMap = new Map();
+  const playerMetaMap = new Map();
+  const bankAliasMap = new Map();
+  const teamRosterMap = new Map();
+
+  const addRosterMember = (teamRaw, playerName) => {
+    const tNorm = normTeam(teamRaw);
+    const mapped = bankAliasMap.get(tNorm.toLowerCase()) || tNorm;
+    if (!mapped || !playerName || isPairName(playerName)) return;
+    const k = mapped.toLowerCase();
+    if (!teamRosterMap.has(k)) teamRosterMap.set(k, new Set());
+    teamRosterMap.get(k).add(playerName);
+  };
+
+  if (Array.isArray(banksJson)) {
+    for (const b of banksJson) {
+      const officialTeam = normTeam(b.teljes_nev || b.bece_nev || b.id);
+      if (!officialTeam) continue;
+      if (!teamRosterMap.has(officialTeam.toLowerCase())) teamRosterMap.set(officialTeam.toLowerCase(), new Set());
+      if (b.bece_nev) bankAliasMap.set(String(b.bece_nev).trim().toLowerCase(), officialTeam);
+      if (b.teljes_nev) bankAliasMap.set(String(b.teljes_nev).trim().toLowerCase(), officialTeam);
+      if (b.id) bankAliasMap.set(String(b.id).trim().toLowerCase(), officialTeam);
+    }
+  }
+
+  if (Array.isArray(playersJson)) {
+    for (const row of playersJson) {
+      const official = normName(row.nev);
+      if (!official) continue;
+      const team = normTeam(row.csapat);
+      const sex = row.nem || "Férfi";
+      playerMetaMap.set(official.toLowerCase(), { name: official, team, sex });
+      aliasMap.set(official.toLowerCase(), official);
+      if (row.becenev) aliasMap.set(String(row.becenev).trim().toLowerCase(), official);
+      const parts = official.split(" ");
+      if (parts.length > 1) aliasMap.set(parts[parts.length - 1].toLowerCase(), official);
+      addRosterMember(team, official);
+    }
+  }
+
+  const resolvePlayer = (rawName, teamHint) => {
+    const clean = normName(rawName);
+    if (!clean) return "";
+    if (isPairName(clean)) {
+      return clean.split(/[-–—/]/).map(x => resolvePlayer(x.trim(), teamHint)).join(" - ");
+    }
+    const low = clean.toLowerCase();
+    const mappedTeam = teamHint ? (bankAliasMap.get(normTeam(teamHint).toLowerCase()) || normTeam(teamHint)) : "";
+    if (mappedTeam && Array.isArray(playersJson)) {
+      const teamMatch = playersJson.find(p =>
+        normTeam(p.csapat) === mappedTeam &&
+        (normName(p.nev).toLowerCase() === low || normName(p.becenev).toLowerCase() === low || normName(p.nev).toLowerCase().endsWith(low))
+      );
+      if (teamMatch) return normName(teamMatch.nev);
+    }
+    return aliasMap.get(low) || clean;
+  };
+
+  const nonMatchTypes = new Set(["naptar", "jatekosok", "bankok"]);
+  const fileEntries = [];
+  const seenUrls = new Set();
+
+  if (Array.isArray(mester)) {
+    for (const item of mester) {
+      if (item && item.url && !nonMatchTypes.has(String(item.tipus || "").toLowerCase())) {
+        const fullUrl = resolveUrl(item.url, base);
+        if (!seenUrls.has(fullUrl)) {
+          seenUrls.add(fullUrl);
+          const roundName = normName(item.nev || fullUrl.split("/").pop().replace(".json", ""))
+            .replace(/Fordulo/g, "Forduló");
+          fileEntries.push({ url: fullUrl, roundName, forduloNum: item.fordulo || 0, tipus: item.tipus || "" });
+        }
+      }
+    }
+  }
+
+  for (let i = 1; i <= 13; i++) {
+    const u = `${base}/fordulo${String(i).padStart(2, "0")}.json`;
+    if (!seenUrls.has(u)) {
+      seenUrls.add(u);
+      fileEntries.push({ url: u, roundName: `${i}. Forduló`, forduloNum: i, tipus: "alapszakasz" });
+    }
+  }
+
+  const loaded = (await Promise.all(fileEntries.map(async entry => {
+    const j = await getJson(entry.url);
+    if (!Array.isArray(j)) return null;
+    return j.map(m => ({
+      ...m,
+      tipus: m.tipus || entry.tipus || "",
+      fordulo: m.fordulo || entry.forduloNum || 0,
+      forduloNev: m.forduloNev || entry.roundName
+    }));
+  }))).filter(Boolean);
+
+  const baseRawMatches = [];
+  for (const arr of loaded) {
+    for (const m of arr) {
+      if (!m || typeof m !== "object") continue;
+      baseRawMatches.push(m);
+      const hTeam = bankAliasMap.get(normTeam(m.hazai_csapat).toLowerCase()) || normTeam(m.hazai_csapat);
+      const vTeam = bankAliasMap.get(normTeam(m.vendeg_csapat).toLowerCase()) || normTeam(m.vendeg_csapat);
+      if (Array.isArray(m.meccsek)) {
+        for (const g of m.meccsek) {
+          if (!g) continue;
+          if (!isPairName(g.hazai)) addRosterMember(hTeam, resolvePlayer(g.hazai, hTeam));
+          if (!isPairName(g.vendeg)) addRosterMember(vTeam, resolvePlayer(g.vendeg, vTeam));
+        }
+      }
+    }
+  }
+
+  cachedContext = { baseRawMatches, playerMetaMap, resolver: resolvePlayer, teamRosterMap };
+  return recomputeAllFromRaw(baseRawMatches, playerMetaMap, resolvePlayer, teamRosterMap);
+}
+
+function recomputeAndRenderAll() {
+  if (!cachedContext.baseRawMatches.length) return;
+  st.data = recomputeAllFromRaw(
+    cachedContext.baseRawMatches,
+    cachedContext.playerMetaMap,
+    cachedContext.resolver,
+    cachedContext.teamRosterMap
+  );
+  fillTeams(st.data.players);
+  fillRecordSelectors(st.data.players);
+  renderHome();
+  renderRanglista();
+  renderCsapat();
+  renderMatchesAndSchedule();
+  renderRekord();
+  renderVs();
+  renderFixer();
+}
