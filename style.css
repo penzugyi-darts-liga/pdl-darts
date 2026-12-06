@@ -46,7 +46,7 @@ body {
   z-index: 30;
   background: var(--bg);
   border-bottom: 1px solid var(--menu-border);
-  padding: 8px 10px;
+  padding: 6px 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
@@ -55,7 +55,7 @@ body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   position: relative;
 }
 
@@ -79,7 +79,7 @@ body {
   align-items: center;
   gap: 7px;
   font-weight: 900;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   color: var(--text);
   white-space: nowrap;
 }
@@ -105,9 +105,9 @@ body {
 }
 
 .gear-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   border: 1.5px solid var(--menu-border);
   background: var(--surface-elevated);
   color: var(--accent);
@@ -120,18 +120,18 @@ body {
 }
 
 .gear-btn svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
   fill: currentColor;
 }
 
 .gear-dropdown {
   display: none;
   position: absolute;
-  top: 42px;
+  top: 40px;
   right: 0;
   width: 248px;
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - 16px);
   background: var(--menu-bg);
   color: var(--text);
   border: 2px solid var(--menu-border);
@@ -187,23 +187,23 @@ body {
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 5px;
+  gap: 3px;
   width: 100%;
 }
 
 .menu-tile {
   background: var(--surface-elevated);
-  border-radius: 9px;
-  padding: 6px 2px 6px;
-  min-height: 66px;
+  border-radius: 7px;
+  padding: 4px 1px 4px;
+  min-height: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   cursor: pointer;
   border: 1.5px solid var(--tile-border, rgba(33, 150, 243, 0.35));
-  box-shadow: 2px 2px 6px rgba(163, 177, 198, 0.4), -2px -2px 6px rgba(255, 255, 255, 0.85);
+  box-shadow: 1px 2px 4px rgba(163, 177, 198, 0.35), -1px -2px 4px rgba(255, 255, 255, 0.85);
   transition: transform 0.1s ease, box-shadow 0.1s ease;
   min-width: 0;
 }
@@ -218,9 +218,9 @@ body {
 }
 
 .menu-icon-box {
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   background: var(--tile-icon-bg, rgba(33, 150, 243, 0.14));
   border: 1.5px solid var(--tile-border, rgba(33, 150, 243, 0.45));
   display: flex;
@@ -231,15 +231,15 @@ body {
 }
 
 .menu-icon-box svg {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   fill: currentColor;
   display: block;
 }
 
 .menu-tile-label {
   font-weight: 800;
-  font-size: 0.54rem;
+  font-size: 0.48rem;
   line-height: 1.05;
   color: var(--text);
   text-align: center;
@@ -285,7 +285,7 @@ body {
 .wrap {
   max-width: 980px;
   margin: 0 auto;
-  padding: 14px 10px 44px;
+  padding: 12px 8px 44px;
 }
 
 .view-panel {
@@ -400,14 +400,14 @@ body {
 
 .my-stat-card {
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 10px 10px;
   background: var(--surface-elevated);
   border: 1.5px solid var(--menu-border);
   box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.08);
   display: grid;
-  grid-template-columns: 78px minmax(0, 1fr) auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   cursor: pointer;
 }
 
@@ -416,13 +416,13 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 .my-ring-box {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -431,15 +431,15 @@ body {
 .my-ring-val {
   position: relative;
   font-weight: 900;
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .my-ring-lbl {
-  font-size: 0.58rem;
+  font-size: 0.54rem;
   font-weight: 800;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   color: var(--muted);
   text-transform: uppercase;
   text-align: center;
@@ -451,51 +451,52 @@ body {
 
 .my-stat-title {
   font-weight: 900;
-  font-size: 1.02rem;
+  font-size: 0.96rem;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .my-form-badges {
   display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  gap: 3px;
 }
 
 .my-form-badge {
-  min-width: 24px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: 5px;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 3px;
+  border-radius: 4px;
   color: #fff;
-  font-size: 0.68rem;
+  font-size: 0.6rem;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .my-rank-side {
   text-align: center;
-  min-width: 44px;
+  min-width: 38px;
 }
 
 .my-rank-num {
   font-weight: 900;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   font-variant-numeric: tabular-nums;
 }
 
 .my-rank-lbl {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 700;
   color: var(--muted);
   margin-top: 1px;
