@@ -180,6 +180,10 @@ body {
   fill: #d32f2f;
 }
 
+.gear-item.hidden-item {
+  display: none;
+}
+
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
