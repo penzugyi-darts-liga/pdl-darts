@@ -35,18 +35,31 @@ function syncResetPlayoffMenuItem() {
   resetBtn.classList.toggle("hidden-item", Boolean(st.playoffCleared));
 }
 
+function hasPlayoffRoundsInMatches() {
+  const d = st.data;
+  if (!d || !Array.isArray(d.rawMatches)) return false;
+  return d.rawMatches.some(m =>
+    /rájátszás|alsóház|felsőház|rajatszas|alsohaz|felsohaz/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`)
+  );
+}
+
 function isRegularSeasonFinished() {
   const d = st.data;
   if (!d || !d.teamStandings) return false;
-  if (d.teamStandings.hasPlayoff) return false;
 
   const baseRows = d.teamStandings.baseRows || [];
   if (!baseRows.length) return false;
 
+  if (st.playoffCleared) return true;
+
+  if (hasPlayoffRoundsInMatches() && !d.teamStandings.hasPlayoff) {
+    return true;
+  }
+
   const targetRounds = parseNonNegInt(st.leagueRounds);
   if (targetRounds > 0) {
     const maxPlayed = Math.max(0, ...baseRows.map(t => Number(t.m || 0)));
-    return maxPlayed >= targetRounds;
+    return maxPlayed >= targetRounds && !d.teamStandings.hasPlayoff;
   }
 
   const baseRoundNames = new Set(
@@ -55,7 +68,7 @@ function isRegularSeasonFinished() {
       .map(m => normName(m.forduloNev || ""))
       .filter(Boolean)
   );
-  return baseRoundNames.size >= 13;
+  return baseRoundNames.size >= 13 && !d.teamStandings.hasPlayoff;
 }
 
 function triggerStartPlayoff() {
