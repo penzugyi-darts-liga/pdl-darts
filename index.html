@@ -128,6 +128,64 @@
       gap: 18px;
     }
 
+    /* IKONOS 2x3 MENŰ RÁCS */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .menu-tile {
+      background: #f8f9fb;
+      border-radius: 12px;
+      padding: 16px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      border: 2px solid var(--tile-border, rgba(33, 150, 243, 0.35));
+      box-shadow: 4px 4px 10px rgba(163, 177, 198, 0.45), -4px -4px 10px rgba(255, 255, 255, 0.8);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .menu-tile:active {
+      transform: scale(0.98);
+    }
+
+    .menu-icon-box {
+      width: 58px;
+      height: 58px;
+      border-radius: 10px;
+      background: var(--tile-icon-bg, rgba(33, 150, 243, 0.14));
+      border: 1.5px solid var(--tile-border, rgba(33, 150, 243, 0.45));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--tile-color, #1976d2);
+    }
+
+    .menu-icon-box svg {
+      width: 30px;
+      height: 30px;
+      fill: currentColor;
+    }
+
+    .menu-tile-label {
+      font-weight: 900;
+      font-size: 0.92rem;
+      color: #262b33;
+      text-align: center;
+    }
+
+    .tile-cal { --tile-color: #1976d2; --tile-border: rgba(25, 118, 210, 0.45); --tile-icon-bg: rgba(25, 118, 210, 0.14); }
+    .tile-matches { --tile-color: #2e7d32; --tile-border: rgba(46, 125, 50, 0.45); --tile-icon-bg: rgba(46, 125, 50, 0.14); }
+    .tile-rank { --tile-color: #7b1fa2; --tile-border: rgba(123, 31, 162, 0.45); --tile-icon-bg: rgba(123, 31, 162, 0.14); }
+    .tile-table { --tile-color: #ef6c00; --tile-border: rgba(239, 108, 0, 0.45); --tile-icon-bg: rgba(239, 108, 0, 0.14); }
+    .tile-rec { --tile-color: #c62828; --tile-border: rgba(198, 40, 40, 0.45); --tile-icon-bg: rgba(198, 40, 40, 0.14); }
+    .tile-vs { --tile-color: #00897b; --tile-border: rgba(0, 137, 123, 0.45); --tile-icon-bg: rgba(0, 137, 123, 0.14); }
+
     .section {
       border-radius: 14px;
       padding: 12px 10px;
@@ -734,7 +792,7 @@
       margin-top: 2px;
     }
 
-    /* REKORDOK (ANDROID STÍLUS) */
+    /* REKORDOK */
     .rec-badge {
       padding: 4px 8px;
       border-radius: 6px;
@@ -794,16 +852,132 @@
       text-align: center;
     }
 
+    /* VS ELEMZÉS */
+    .vs-pickers {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .vs-label {
+      font-weight: 900;
+      font-size: 0.82rem;
+      color: #5c4b3b;
+      text-align: center;
+    }
+
+    .vs-summary-card {
+      border-radius: 10px;
+      padding: 12px 10px;
+      margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      gap: 8px;
+      align-items: center;
+      text-align: center;
+    }
+
+    .vs-divider {
+      height: 76px;
+      background: rgba(107, 118, 136, 0.35);
+    }
+
+    .vs-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(92, 75, 59, 0.14);
+      font-size: 0.68rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .vs-avg-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #5c4b3b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vs-form-row {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 6px;
+    }
+
+    .form-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fd-gy { background: #4caf50; }
+    .fd-v { background: #ef5350; }
+    .fd-d { background: #9e9e9e; }
+
+    .vs-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .vs-col-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vs-p-card {
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .vs-p-head {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(163, 177, 198, 0.35);
+    }
+
+    .vs-p-rank {
+      font-size: 0.66rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(92, 75, 59, 0.14);
+      color: #5c4b3b;
+    }
+
+    .vs-p-name {
+      font-size: 0.74rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vs-p-mini {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
     .muted {
       color: var(--muted);
       font-size: 0.8rem;
-    }
-
-    .debug-bar {
-      margin-top: 8px;
-      font-size: 0.66rem;
-      color: var(--muted);
-      word-break: break-word;
     }
 
     @media (min-width: 720px) {
@@ -815,6 +989,11 @@
 
       .nav-row {
         display: flex;
+      }
+
+      .menu-grid {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
       }
 
       .section {
@@ -853,6 +1032,50 @@
   </header>
 
   <main class="wrap">
+    <section class="menu-grid" aria-label="Gyorsmenü">
+      <div class="menu-tile tile-cal" data-go="sec-csapat" data-cview-target="matches">
+        <div class="menu-icon-box">
+          <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+        </div>
+        <div class="menu-tile-label">Fordulók</div>
+      </div>
+
+      <div class="menu-tile tile-matches" data-go="sec-csapat" data-cview-target="matches">
+        <div class="menu-icon-box">
+          <svg viewBox="0 0 24 24"><path d="M4 6h2v2H4V6zm4 0h12v2H8V6zm-4 5h2v2H4v-2zm4 0h12v2H8v-2zm-4 5h2v2H4v-2zm4 0h12v2H8v-2z"/></svg>
+        </div>
+        <div class="menu-tile-label">Mérkőzések</div>
+      </div>
+
+      <div class="menu-tile tile-rank" data-go="sec-ranglista">
+        <div class="menu-icon-box">
+          <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.42 0-8 2.01-8 4.5V21h16v-2.5c0-2.49-3.58-4.5-8-4.5z"/></svg>
+        </div>
+        <div class="menu-tile-label">Ranglista</div>
+      </div>
+
+      <div class="menu-tile tile-table" data-go="sec-csapat" data-cview-target="standings">
+        <div class="menu-icon-box">
+          <svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-3.33 0-6 1.67-6 3.75V19h12v-2.25C14 14.67 11.33 13 8 13zm8 0c-.82 0-1.6.13-2.32.37 1.43.82 2.32 1.97 2.32 3.38V19h6v-2.25c0-2.08-2.67-3.75-6-3.75z"/></svg>
+        </div>
+        <div class="menu-tile-label">Tabella</div>
+      </div>
+
+      <div class="menu-tile tile-rec" data-go="sec-rekord">
+        <div class="menu-icon-box">
+          <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a5 5 0 0 0 4 4.9A5.002 5.002 0 0 0 11 16v3H7v2h10v-2h-4v-3a5.002 5.002 0 0 0 4-4.1A5 5 0 0 0 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.82A3.001 3.001 0 0 1 5 8zm14 0a3.001 3.001 0 0 1-2 2.82V7h2v1z"/></svg>
+        </div>
+        <div class="menu-tile-label">Rekordok</div>
+      </div>
+
+      <div class="menu-tile tile-vs" data-go="sec-vs">
+        <div class="menu-icon-box">
+          <svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+        </div>
+        <div class="menu-tile-label">VS Elemzés</div>
+      </div>
+    </section>
+
     <section id="sec-ranglista" class="section neu-card">
       <div class="sec-head">
         <h2>Egyéni Ranglista</h2>
@@ -875,7 +1098,6 @@
       </div>
 
       <div id="ranglista-out" class="muted">Betöltés...</div>
-      <div id="debug-info" class="debug-bar"></div>
     </section>
 
     <section id="sec-csapat" class="section neu-card">
@@ -916,6 +1138,18 @@
 
       <div id="rekord-out" class="muted">Betöltés...</div>
     </section>
+
+    <section id="sec-vs" class="section neu-card">
+      <div class="sec-head">
+        <h2>Összecsapás Elemzése</h2>
+      </div>
+      <div class="vs-pickers">
+        <select id="vs-home-select"><option value="">Hazai Csapat</option></select>
+        <div class="vs-label">VS</div>
+        <select id="vs-away-select"><option value="">Vendég Csapat</option></select>
+      </div>
+      <div id="vs-out" class="muted">Válassz két csapatot az összehasonlításhoz.</div>
+    </section>
   </main>
 
   <script>
@@ -954,12 +1188,15 @@
       team: "",
       teamDetailed: false,
       showBaseArchive: false,
+      showMatchListInTeam: false,
       expandedTeam: null,
       recTab: "individual",
       recType: IND_RECORD_TYPES[0],
       recPlayerQuery: "",
       recSelectedPlayer: "",
       expandedRecordKey: null,
+      vsHome: "",
+      vsAway: "",
       data: null
     };
 
@@ -1777,23 +2014,9 @@
         }
       }
 
-      let okFiles = 0;
-      let f13Status = "nincs a listában";
-      const f13Entry = fileEntries.find(e => e.url.includes("fordulo13") || e.roundName.includes("13."));
-      if (f13Entry) f13Status = `URL: ${f13Entry.url.split("/").pop()}`;
-
       const loaded = (await Promise.all(fileEntries.map(async entry => {
         const j = await getJson(entry.url);
-        if (!Array.isArray(j)) {
-          if (entry.url.includes("fordulo13") || entry.roundName.includes("13.")) {
-            f13Status = `hiba/nem tömb (${entry.url.split("/").pop()})`;
-          }
-          return null;
-        }
-        okFiles += 1;
-        if (entry.url.includes("fordulo13") || entry.roundName.includes("13.")) {
-          f13Status = `OK (${j.length} meccs)`;
-        }
+        if (!Array.isArray(j)) return null;
         return j.map(m => ({
           ...m,
           tipus: m.tipus || entry.tipus || "",
@@ -1859,9 +2082,7 @@
       const teamStandings = buildTeamStandingsData(rawMatches, teamRosterMap);
       const recordsBundle = computeRecordsBundle(rawMatches, resolvePlayer);
 
-      const debugText = `Fájlok: ${okFiles}/${fileEntries.length} | 13. ford.: ${f13Status} | Utolsó ford.: ${lastRoundName || "-"}`;
-
-      return { players, rankHistory, teamStandings, recordsBundle, bestMatchAvg, debugText };
+      return { players, rankHistory, teamStandings, recordsBundle, rawMatches, bestMatchAvg };
     }
 
     const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
@@ -1953,6 +2174,18 @@
       sel.innerHTML = `<option value="">Minden csapat</option>` + list.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
       sel.value = list.includes(prev) ? prev : "";
       st.team = sel.value;
+
+      const allTeams = Array.from(new Set([
+        ...(st.data?.teamStandings?.baseRows || []).map(x => x.team),
+        ...list
+      ])).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu"));
+
+      const hSel = document.getElementById("vs-home-select");
+      const aSel = document.getElementById("vs-away-select");
+      if (hSel && aSel) {
+        hSel.innerHTML = `<option value="">Hazai Csapat</option>` + allTeams.map(t => `<option value="${esc(t)}" ${t === st.vsHome ? "selected" : ""}>${esc(t)}</option>`).join("");
+        aSel.innerHTML = `<option value="">Vendég Csapat</option>` + allTeams.map(t => `<option value="${esc(t)}" ${t === st.vsAway ? "selected" : ""}>${esc(t)}</option>`).join("");
+      }
     }
 
     function fillRecordSelectors(players) {
@@ -1977,15 +2210,11 @@
 
     function renderRanglista() {
       const out = document.getElementById("ranglista-out");
-      const dbg = document.getElementById("debug-info");
       const d = st.data;
       if (!d) {
         out.textContent = "Nem sikerült betölteni.";
-        if (dbg) dbg.textContent = "";
         return;
       }
-
-      if (dbg) dbg.textContent = d.debugText || "";
 
       const q = st.q.trim().toLowerCase();
       let rows = d.players.filter(p => {
@@ -2184,6 +2413,15 @@
       if (!d || !d.teamStandings) {
         out.textContent = "Nem sikerült betölteni.";
         if (playoffRow) playoffRow.style.display = "none";
+        return;
+      }
+
+      if (st.showMatchListInTeam) {
+        if (playoffRow) playoffRow.style.display = "none";
+        const matches = [...(d.rawMatches || [])].reverse();
+        out.innerHTML = `<div class="table-box neu-inset"><table><thead><tr><th>Dátum</th><th>Hazai</th><th>Vendég</th><th class="num">Eredmény</th></tr></thead><tbody>` +
+          matches.map(m => `<tr><td>${esc(m.datum || "")}</td><td>${esc(normTeam(m.hazai_csapat))}</td><td>${esc(normTeam(m.vendeg_csapat))}</td><td class="num"><strong>${esc(m.papir_vegeredmeny || "-")}</strong></td></tr>`).join("") +
+          `</tbody></table></div>`;
         return;
       }
 
@@ -2439,7 +2677,6 @@
         return;
       }
 
-      // CSAPAT REKORDOK
       const type = st.recType;
       if (type === "Legjobb párosok") {
         const pairs = rb?.pairs || [];
@@ -2557,6 +2794,84 @@
       });
     }
 
+    function renderVs() {
+      const out = document.getElementById("vs-out");
+      const d = st.data;
+      if (!out || !d) return;
+      if (!st.vsHome || !st.vsAway) {
+        out.innerHTML = `<div class="muted">Válassz hazai és vendég csapatot az összehasonlításhoz.</div>`;
+        return;
+      }
+
+      const tableRows = d.teamStandings?.baseRows || [];
+      const hStat = tableRows.find(x => x.team === st.vsHome);
+      const aStat = tableRows.find(x => x.team === st.vsAway);
+      const hRank = hStat ? (tableRows.indexOf(hStat) + 1) : 0;
+      const aRank = aStat ? (tableRows.indexOf(aStat) + 1) : 0;
+
+      const calcTeamAvg = tName => {
+        const list = d.players.filter(p => p.team === tName && p.avg > 0);
+        if (!list.length) return 0;
+        return list.reduce((acc, p) => acc + p.avg, 0) / list.length;
+      };
+
+      const calcForm = tName => {
+        const resList = [];
+        for (const m of (d.rawMatches || [])) {
+          const ht = normTeam(m.hazai_csapat);
+          const vt = normTeam(m.vendeg_csapat);
+          const pr = parsePair(m.papir_vegeredmeny);
+          if (!pr) continue;
+          if (ht === tName) resList.push(pr.a > pr.b ? "GY" : (pr.a < pr.b ? "V" : "D"));
+          else if (vt === tName) resList.push(pr.b > pr.a ? "GY" : (pr.b < pr.a ? "V" : "D"));
+        }
+        return resList.slice(-5).map(code => {
+          const cls = code === "GY" ? "fd-gy" : (code === "V" ? "fd-v" : "fd-d");
+          return `<span class="form-dot ${cls}">${code}</span>`;
+        }).join("") || `<span class="muted">-</span>`;
+      };
+
+      const renderRosterCol = tName => {
+        const roster = d.players.filter(p => p.team === tName);
+        if (!roster.length) return `<div class="muted">Nincs játékosadat.</div>`;
+        return roster.map(p => `
+          <div class="vs-p-card neu-inset">
+            <div class="vs-p-head">
+              <span class="vs-p-rank">#${p.rank}</span>
+              <span class="vs-p-name">${esc(p.name)}</span>
+            </div>
+            <div class="vs-p-mini">
+              <div><div class="tds-lbl">PONT</div><div class="tds-val">${p.pts}</div></div>
+              <div><div class="tds-lbl">EXTRA</div><div class="tds-val">${p.extraPts}</div></div>
+              <div><div class="tds-lbl">ÁTLAG</div><div class="tds-val" style="color:var(--accent);">${fmtAvg(p.avg)}</div></div>
+            </div>
+          </div>
+        `).join("");
+      };
+
+      out.innerHTML = `
+        <div class="vs-summary-card neu-inset">
+          <div>
+            <div class="vs-pill">${hRank || "-"}. hely • ${hStat ? hStat.pts : 0} pont</div>
+            <div class="vs-avg-val">${fmtAvg(calcTeamAvg(st.vsHome))}</div>
+            <div class="tds-lbl">ÁTLAG</div>
+            <div class="vs-form-row">${calcForm(st.vsHome)}</div>
+          </div>
+          <div class="vs-divider"></div>
+          <div>
+            <div class="vs-pill">${aRank || "-"}. hely • ${aStat ? aStat.pts : 0} pont</div>
+            <div class="vs-avg-val">${fmtAvg(calcTeamAvg(st.vsAway))}</div>
+            <div class="tds-lbl">ÁTLAG</div>
+            <div class="vs-form-row">${calcForm(st.vsAway)}</div>
+          </div>
+        </div>
+        <div class="vs-cols">
+          <div class="vs-col-list">${renderRosterCol(st.vsHome)}</div>
+          <div class="vs-col-list">${renderRosterCol(st.vsAway)}</div>
+        </div>
+      `;
+    }
+
     async function refresh() {
       st.expandedName = null;
       st.expandedTeam = null;
@@ -2567,6 +2882,7 @@
       renderRanglista();
       renderCsapat();
       renderRekord();
+      renderVs();
     }
 
     document.querySelectorAll(".s-btn").forEach(b => b.addEventListener("click", () => {
@@ -2580,6 +2896,16 @@
       document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
       document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: "smooth" });
+    }));
+
+    document.querySelectorAll(".menu-tile").forEach(tile => tile.addEventListener("click", () => {
+      const targetId = tile.dataset.go;
+      const cviewTarget = tile.dataset.cviewTarget;
+      if (cviewTarget) {
+        st.showMatchListInTeam = cviewTarget === "matches";
+        renderCsapat();
+      }
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
     }));
 
     document.querySelectorAll(".tab-btn[data-tab]").forEach(b => b.addEventListener("click", () => {
@@ -2617,6 +2943,16 @@
       renderRekord();
     });
 
+    document.getElementById("vs-home-select").addEventListener("change", e => {
+      st.vsHome = e.target.value;
+      renderVs();
+    });
+
+    document.getElementById("vs-away-select").addEventListener("change", e => {
+      st.vsAway = e.target.value;
+      renderVs();
+    });
+
     const extBtn = document.getElementById("ext-btn");
     const extLbl = document.getElementById("ext-label");
     extBtn.addEventListener("click", () => {
@@ -2631,6 +2967,7 @@
     const teamViewLbl = document.getElementById("team-view-label");
     teamViewBtn.addEventListener("click", () => {
       st.teamDetailed = !st.teamDetailed;
+      st.showMatchListInTeam = false;
       teamViewBtn.classList.toggle("on", st.teamDetailed);
       teamViewBtn.setAttribute("aria-pressed", String(st.teamDetailed));
       teamViewLbl.textContent = st.teamDetailed ? "Részletes" : "Alap";
