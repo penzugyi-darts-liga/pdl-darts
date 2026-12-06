@@ -582,6 +582,17 @@ function renderFixer() {
   });
 }
 
+function findHighlightedPlayer() {
+  const fav = String(st.favoriteName || "").trim().toLowerCase();
+  const players = st.data?.players || [];
+  if (!fav || !players.length) return null;
+
+  const exact = players.find(p => String(p.name || "").trim().toLowerCase() === fav);
+  if (exact) return exact;
+
+  return players.find(p => String(p.name || "").toLowerCase().includes(fav)) || null;
+}
+
 function renderHome() {
   const out = document.getElementById("home-out");
   const d = st.data;
@@ -615,6 +626,14 @@ function renderHome() {
   const top3 = d.players.slice(0, 3);
   const medals = ["🥇", "🥈", "🥉"];
   const showPlayoffBanner = isRegularSeasonFinished();
+  const favPlayer = findHighlightedPlayer();
+  const favInTop3 = favPlayer ? top3.some(p => p.name.toLowerCase() === favPlayer.name.toLowerCase()) : false;
+
+  const teammates = favPlayer && favPlayer.team
+    ? d.players
+        .filter(p => normTeam(p.team) === normTeam(favPlayer.team))
+        .sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.avg - a.avg) || a.name.localeCompare(b.name, "hu"))
+    : [];
 
   out.innerHTML = `
     ${showPlayoffBanner ? `
@@ -668,6 +687,10 @@ function renderHome() {
 
     <div class="dash-sec-title">LIGA LEGJOBBJAI (TOP 3)</div>
     <div class="top3-card grad-purple" data-jump="ranking">
+      <div class="top3-header-row">
+        <div class="top3-header-icon">⚑</div>
+        <span>Egyéni Ranglista</span>
+      </div>
       ${top3.map((p, i) => `
         <div class="top3-row">
           <div class="top3-left">
@@ -677,7 +700,39 @@ function renderHome() {
           <div class="hero-val">${p.pts} pont</div>
         </div>
       `).join("")}
+      ${favPlayer && !favInTop3 ? `
+        <div class="top3-fav-divider"></div>
+        <div class="top3-row" style="padding-bottom:0;">
+          <div class="top3-left">
+            <span class="top3-fav-rank">${favPlayer.rank}.</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.name)}</span>
+          </div>
+          <div class="top3-fav-pill">${favPlayer.pts} pont</div>
+        </div>
+      ` : ""}
     </div>
+
+    ${favPlayer && teammates.length ? `
+      <div class="dash-sec-title">CSAPATTÁRSAK RANGSORA</div>
+      <div class="top3-card grad-slate" data-jump="ranking">
+        <div class="top3-header-row">
+          <div class="top3-header-icon">👥</div>
+          <span>${esc(favPlayer.team)}</span>
+        </div>
+        ${teammates.map(tm => `
+          <div class="mate-row">
+            <div class="mate-left">
+              <span class="mate-rank">${tm.rank}.</span>
+              <span class="mate-name">${esc(tm.name)}</span>
+            </div>
+            <div class="mate-right">
+              <div class="mate-pts">${tm.pts} pont</div>
+              <div class="mate-legs">${tm.legW}:${tm.legL} (${fmtDiff(tm.diff)})</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    ` : ""}
   `;
 
   document.getElementById("home-start-playoff-btn")?.addEventListener("click", triggerStartPlayoff);
