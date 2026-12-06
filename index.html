@@ -949,16 +949,28 @@
         return aliasMap.get(low) || clean;
       };
 
-      const validTypes = new Set(["fordulo", "alapszakasz", "rajatszas_also", "rajatszas_felso"]);
+      const nonMatchTypes = new Set(["naptar", "jatekosok", "bankok"]);
       const fileEntries = [];
+      const seenUrls = new Set();
 
       if (Array.isArray(mester)) {
         for (const item of mester) {
-          if (item && validTypes.has(item.tipus) && item.url) {
+          if (item && item.url && !nonMatchTypes.has(String(item.tipus || "").toLowerCase())) {
             const fullUrl = resolveUrl(item.url, base);
-            const roundName = normName(item.nev || fullUrl.split("/").pop().replace(".json", "")).replace("Fordulo", "Forduló");
-            fileEntries.push({ url: fullUrl, roundName });
+            if (!seenUrls.has(fullUrl)) {
+              seenUrls.add(fullUrl);
+              const roundName = normName(item.nev || fullUrl.split("/").pop().replace(".json", "")).replace("Fordulo", "Forduló");
+              fileEntries.push({ url: fullUrl, roundName });
+            }
           }
+        }
+      }
+
+      for (let i = 1; i <= 13; i++) {
+        const u = `${base}/fordulo${String(i).padStart(2, "0")}.json`;
+        if (!seenUrls.has(u)) {
+          seenUrls.add(u);
+          fileEntries.push({ url: u, roundName: `${i}. Forduló` });
         }
       }
 
