@@ -173,7 +173,11 @@
         </div>
 
         <div class="filters">
-          <select id="matches-round-select" class="full-select"><option value="">Összes forduló</option></select>
+          <button type="button" id="matches-round-btn" class="round-picker-btn">
+            <span id="matches-round-label">Összes forduló</span>
+            <span>▾</span>
+          </button>
+          <select id="matches-round-select" style="display:none;"><option value="">Összes forduló</option></select>
         </div>
 
         <div id="matches-out" class="muted">Betöltés...</div>
