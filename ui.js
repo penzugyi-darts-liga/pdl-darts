@@ -565,7 +565,7 @@ if (action === "refresh") {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 09 </div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 10 </div>
         </div>
       `
     );
@@ -1094,8 +1094,14 @@ function renderFixer() {
     inp.addEventListener("change", e => {
       const ekey = e.target.dataset.ekey;
       const efield = e.target.dataset.efield;
-      const baseRow = st.fixerEdits[ekey] || {};
-      st.fixerEdits[ekey] = { ...baseRow, [efield]: e.target.value };
+      const groupInputs = out.querySelectorAll(`.fixer-inputs input[data-ekey="${CSS.escape(ekey)}"]`);
+      const nextRow = { ...(st.fixerEdits[ekey] || {}) };
+      groupInputs.forEach(item => {
+        const f = item.dataset.efield;
+        if (f) nextRow[f] = item.value;
+      });
+      if (efield) nextRow[efield] = e.target.value;
+      st.fixerEdits[ekey] = nextRow;
       recomputeAndRenderAll();
     });
   });
