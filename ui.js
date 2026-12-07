@@ -374,15 +374,10 @@ function openWelcomeSetupModal() {
 function handleGearAction(action) {
   document.getElementById("gear-dropdown")?.classList.remove("open");
 
-if (action === "refresh") {
+  if (action === "refresh") {
     const baseUrl = "https://penzugyi-darts-liga.github.io/pdl-darts/";
     const sep = baseUrl.includes("?") ? "&" : "?";
     window.location.href = `${baseUrl}${sep}r=${Date.now()}`;
-    return;
-  }
-  
-  if (action === "refresh") {
-    refresh();
     return;
   }
 
@@ -565,7 +560,7 @@ if (action === "refresh") {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 10 </div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -1254,7 +1249,7 @@ function renderHome() {
   const favTeamAvg = favTeamName ? calcRealTeamAvg(favTeamName, d.rawMatches) : 0;
   const favTeamForm = favTeamName ? getTeamRecentForm(favTeamName, d.rawMatches) : [];
 
-  const teammates = favPlayer && favTeamName
+  const teammates = favTeamName
     ? d.players
         .filter(p => normTeam(p.team).toLowerCase() === favTeamName.toLowerCase())
         .sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.avg - a.avg) || a.name.localeCompare(b.name, "hu"))
@@ -1397,12 +1392,12 @@ function renderHome() {
       ` : ""}
     </div>
 
-    ${favPlayer && teammates.length ? `
+    ${favTeamName && teammates.length ? `
       <div class="dash-sec-title">CSAPATTÁRSAK RANGSORA</div>
       <div class="top3-card grad-slate" data-jump="ranking">
         <div class="top3-header-row">
           <div class="top3-header-icon">👥</div>
-          <span>${esc(favPlayer.team)}</span>
+          <span>${esc(favTeamRow.team || favTeamName)}</span>
         </div>
         ${teammates.map(tm => `
           <div class="mate-row">
