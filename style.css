@@ -192,6 +192,39 @@ body {
   width: 100%;
 }
 
+body.scorer-active .menu-grid {
+  display: none;
+}
+
+.scorer-head-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 6px;
+}
+
+.scorer-head-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.scorer-exit-btn {
+  margin-left: auto;
+  margin-right: 42px;
+  border: 1.5px solid var(--menu-border);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 .menu-tile {
   background: var(--surface-elevated);
   border-radius: 7px;
@@ -442,7 +475,8 @@ body {
   font-weight: 900;
 }
 
-.sc-name-btn {
+.sc-name-btn,
+.sc-name-btn.sub {
   border: none;
   background: transparent;
   color: var(--text);
@@ -455,10 +489,6 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.sc-name-btn.sub {
-  font-size: 0.92rem;
 }
 
 .sc-setup-pills {
