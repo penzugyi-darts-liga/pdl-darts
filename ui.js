@@ -374,6 +374,13 @@ function openWelcomeSetupModal() {
 function handleGearAction(action) {
   document.getElementById("gear-dropdown")?.classList.remove("open");
 
+if (action === "refresh") {
+    const baseUrl = "https://penzugyi-darts-liga.github.io/pdl-darts/";
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    window.location.href = `${baseUrl}${sep}r=${Date.now()}`;
+    return;
+  }
+  
   if (action === "refresh") {
     refresh();
     return;
