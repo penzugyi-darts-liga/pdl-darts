@@ -757,8 +757,8 @@ function openScorerSettingsModal() {
   });
   document.getElementById("sc-cfg-save")?.addEventListener("click", () => {
     sc.setsToWin = Math.max(1, parseNonNegInt(document.getElementById("sc-cfg-sets")?.value || 1));
-    sc.legsToWin = Math.max(1, parseNonNegInt(document.getElementById("sc-cfg-legs")?.value || 3));
-    sc.maxDartsLimit = parseNonNegInt(document.getElementById("sc-cfg-max")?.value || 60);
+    sc.legsToWin = Math.max(1, parseNonNegInt(document.getElementById("sc-cfg-legs")?.value || 2));
+    sc.maxDartsLimit = parseNonNegInt(document.getElementById("sc-cfg-max")?.value || 45);
     sc.isDoubleIn = tDIn;
     sc.isDoubleOut = tDOut;
     if (sc.isDoubles !== tDoubles) {
