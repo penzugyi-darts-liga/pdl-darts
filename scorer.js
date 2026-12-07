@@ -627,16 +627,6 @@ function getScorerPlayersForTeam(teamName) {
     }
   }
 
-  for (const m of (st.data?.rawMatches || [])) {
-    const isH = normTeam(m.hazai_csapat) === target;
-    const isV = normTeam(m.vendeg_csapat) === target;
-    if (!isH && !isV) continue;
-    for (const g of (m.meccsek || [])) {
-      const rawSide = isH ? g.hazai : g.vendeg;
-      String(rawSide || "").split("-").map(x => normName(x)).filter(x => x && x !== "0").forEach(n => names.add(n));
-    }
-  }
-
   return Array.from(names).sort((a, b) => a.localeCompare(b, "hu"));
 }
 
@@ -816,6 +806,7 @@ function openScorerManualEditModal() {
 function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBoundaries, setBoundaries, zoom) {
   const maxRounds = Math.max(p1Throws.length, p2Throws.length);
   if (!maxRounds) return "";
+
   const vals = [...p1Throws, ...p2Throws].filter(v => Number.isFinite(v) && v >= 0);
   const rawMin = vals.length ? Math.min(...vals) : 0;
   const rawMax = vals.length ? Math.max(...vals) : 100;
@@ -824,18 +815,38 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
   const maxY = Math.max(minY + step * 2, Math.ceil(rawMax / step) * step);
   const yRange = Math.max(1, maxY - minY);
 
-  const w = 320 * Math.max(1, Math.min(4, zoom || 1));
-  const h = 140;
-  const padL = 26;
-  const padR = 10;
+  const yLabels = [];
+  for (let v = maxY; v >= minY; v -= step) {
+    yLabels.push(v);
+  }
+  if (!yLabels.length) yLabels.push(100, 50, 0);
+
+  const z = Math.max(1, Math.min(6, Number(zoom || 1)));
+  const h = 165;
   const padT = 10;
-  const padB = 22;
-  const uw = Math.max(1, w - padL - padR);
+  const padB = 18;
   const uh = Math.max(1, h - padT - padB);
   const steps = Math.max(1, maxRounds - 1);
+  const spacingPx = 28 * z;
+  const plotW = Math.max(220, steps * spacingPx + 24);
 
-  const getX = i => maxRounds === 1 ? padL + uw / 2 : padL + (uw / steps) * i;
+  const getX = i => maxRounds === 1 ? plotW / 2 : 12 + ((plotW - 24) / steps) * i;
   const getY = v => padT + uh - (((Math.max(minY, Math.min(maxY, v)) - minY) / yRange) * uh);
+
+  const hLines = yLabels.map(lbl => {
+    const y = getY(lbl).toFixed(1);
+    return `<line x1="12" y1="${y}" x2="${(plotW - 12).toFixed(1)}" y2="${y}" stroke="rgba(128,128,128,0.18)" stroke-width="1" />`;
+  }).join("");
+
+  const vLines = Array.from({ length: maxRounds }, (_, i) => {
+    const x = getX(i).toFixed(1);
+    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${(h - padB).toFixed(1)}" stroke="rgba(128,128,128,0.15)" stroke-width="1" />`;
+  }).join("");
+
+  const xLabels = Array.from({ length: maxRounds }, (_, i) => {
+    const x = getX(i).toFixed(1);
+    return `<text x="${x}" y="${h - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#6b7688">${i + 1}</text>`;
+  }).join("");
 
   const buildCurve = arr => {
     if (!arr.length) return "";
@@ -848,45 +859,59 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
     return d;
   };
 
-  const buildDots = (arr, col) => arr.map((v, i) =>
-    `<circle cx="${getX(i).toFixed(1)}" cy="${getY(v).toFixed(1)}" r="3.2" fill="${col}" />`
-  ).join("");
+  const buildDots = (arr, col) => arr.map((v, i) => {
+    const cx = getX(i).toFixed(1);
+    const cy = getY(v).toFixed(1);
+    return `
+      <circle cx="${cx}" cy="${cy}" r="3.8" fill="${col}" />
+      <circle cx="${cx}" cy="${cy}" r="1.5" fill="#ffffff" />
+    `;
+  }).join("");
 
   const legLines = (legBoundaries || []).map(b => {
     if (b <= 0 || b >= maxRounds) return "";
     const x = ((getX(b - 1) + getX(b)) / 2).toFixed(1);
-    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${h - padB}" stroke="#ffb74d" stroke-width="1.2" stroke-dasharray="4,3" />`;
+    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${(h - padB).toFixed(1)}" stroke="#ffb74d" stroke-width="1.5" stroke-dasharray="5,4" />`;
   }).join("");
 
   const setLines = (setBoundaries || []).map(b => {
     if (b <= 0 || b >= maxRounds) return "";
     const x = ((getX(b - 1) + getX(b)) / 2).toFixed(1);
-    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${h - padB}" stroke="#ff7043" stroke-width="2" />`;
+    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${(h - padB).toFixed(1)}" stroke="#ff7043" stroke-width="2.4" />`;
   }).join("");
 
+  const hasLeg = (legBoundaries || []).length > 0;
+  const hasSet = (setBoundaries || []).length > 0;
+
   return `
-    <div style="margin-top:10px;padding:8px;border-radius:8px;background:rgba(128,128,128,0.08);">
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;font-weight:800;color:var(--accent);margin-bottom:4px;">
+    <div style="margin-top:12px;padding:10px;border-radius:8px;background:rgba(128,128,128,0.1);">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;font-weight:900;color:var(--accent);margin-bottom:8px;">
         <span>Körönkénti dobott pontok</span>
-        <span style="opacity:0.75;">${Number(zoom || 1).toFixed(1)}x</span>
+        <span style="color:var(--muted);font-size:0.66rem;font-weight:700;">${z.toFixed(1).replace(".", ",")}x (2 ujj: nagyítás)</span>
       </div>
-      <div style="overflow-x:auto;">
-        <svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="display:block;max-width:none;">
-          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="rgba(128,128,128,0.35)" stroke-width="1" />
-          <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="rgba(128,128,128,0.35)" stroke-width="1" />
-          <text x="${padL - 4}" y="${padT + 6}" text-anchor="end" font-size="8" fill="#6b7688">${maxY}</text>
-          <text x="${padL - 4}" y="${h - padB}" text-anchor="end" font-size="8" fill="#6b7688">${minY}</text>
-          ${legLines}
-          ${setLines}
-          <path d="${buildCurve(p1Throws)}" fill="none" stroke="#2979ff" stroke-width="2" />
-          <path d="${buildCurve(p2Throws)}" fill="none" stroke="#e91e63" stroke-width="2" />
-          ${buildDots(p1Throws, "#2979ff")}
-          ${buildDots(p2Throws, "#e91e63")}
-        </svg>
+      <div style="display:flex;align-items:stretch;">
+        <div style="width:28px;display:flex;flex-direction:column;justify-content:space-between;padding-top:6px;padding-bottom:16px;font-size:0.65rem;font-weight:700;color:var(--muted);text-align:right;padding-right:5px;flex-shrink:0;">
+          ${yLabels.map(l => `<span>${l}</span>`).join("")}
+        </div>
+        <div style="flex:1;overflow-x:auto;min-width:0;">
+          <svg viewBox="0 0 ${plotW} ${h}" width="${plotW}" height="${h}" style="display:block;max-width:none;">
+            ${hLines}
+            ${vLines}
+            ${legLines}
+            ${setLines}
+            <path d="${buildCurve(p1Throws)}" fill="none" stroke="#2979ff" stroke-width="2.4" stroke-linecap="round" />
+            <path d="${buildCurve(p2Throws)}" fill="none" stroke="#e91e63" stroke-width="2.4" stroke-linecap="round" />
+            ${buildDots(p1Throws, "#2979ff")}
+            ${buildDots(p2Throws, "#e91e63")}
+            ${xLabels}
+          </svg>
+        </div>
       </div>
-      <div style="display:flex;gap:12px;font-size:0.68rem;font-weight:700;margin-top:4px;">
-        <span style="color:#2979ff;">■ ${esc(p1Name)}</span>
-        <span style="color:#e91e63;">■ ${esc(p2Name)}</span>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:0.72rem;font-weight:800;margin-top:8px;align-items:center;">
+        <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#2979ff;display:inline-block;"></span><span>${esc(p1Name)}</span></span>
+        <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#e91e63;display:inline-block;"></span><span>${esc(p2Name)}</span></span>
+        ${hasLeg ? `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:0.68rem;"><span style="width:12px;border-top:2px dashed #ffb74d;display:inline-block;"></span><span>Leg</span></span>` : ""}
+        ${hasSet ? `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:0.68rem;"><span style="width:12px;height:2.5px;background:#ff7043;display:inline-block;"></span><span>Szett</span></span>` : ""}
       </div>
     </div>
   `;
@@ -896,7 +921,6 @@ function renderScorerPlayerColumn(idx, p, started) {
   const isActive = sc.activePlayer === idx;
   const alpha = (isActive || !started) ? 1 : 0.65;
   const bufText = isActive ? (sc.inputBuffer || " ") : " ";
-  const dispName = getPlayerDisplayName(p, sc.isDoubles, started);
   const hints = (sc.isDoubleOut && isActive && p.currentScore <= 170) ? getCheckoutHints(p.currentScore) : [];
   const isMatchStarter = started && sc.matchStarter === idx;
   const isStarterPicked = !started && sc.starterSelected && sc.matchStarter === idx;
