@@ -1,0 +1,1370 @@
+const SCORER_CHECKOUTS = {
+  170: ["T20-T20-BULL"], 167: ["T20-T19-BULL"], 164: ["T20-T18-BULL", "T19-T19-BULL"],
+  161: ["T20-T17-BULL"], 160: ["T20-T20-D20"], 158: ["T20-T20-D19"],
+  157: ["T20-T19-D20"], 156: ["T20-T20-D18"], 155: ["T20-T19-D19"],
+  154: ["T20-T18-D20", "T19-T19-D20"], 153: ["T20-T19-D18"], 152: ["T20-T20-D16"],
+  151: ["T20-T17-D20"], 150: ["T20-T18-D18", "T19-T19-D18"], 149: ["T20-T19-D16"],
+  148: ["T20-T16-D20"], 147: ["T20-T17-D18"], 146: ["T20-T18-D16"],
+  145: ["T20-T15-D20"], 144: ["T20-T20-D12"], 143: ["T20-T17-D16"],
+  142: ["T20-T14-D20"], 141: ["T20-T19-D12"], 140: ["T20-T20-D10"],
+  139: ["T20-T13-D20"], 138: ["T20-T18-D12"], 137: ["T17-T18-D16"],
+  136: ["T20-T20-D8"], 135: ["T20-T17-D12"], 134: ["T20-T14-D16"],
+  133: ["T20-T19-D8"], 132: ["T20-T16-D12", "BULL-BULL-D16"], 131: ["T20-T13-D16"],
+  130: ["T20-20-BULL", "T20-T18-D8"], 129: ["T19-T16-D12"], 128: ["T18-T14-D16"],
+  127: ["T20-T17-D8"], 126: ["T19-19-BULL"], 125: ["BULL-25-BULL", "T18-T13-D16"],
+  124: ["T20-T16-D8", "T20-T14-D11", "T20-T12-D14"], 123: ["T19-16-BULL"], 122: ["T18-18-BULL"],
+  121: ["T20-11-BULL", "T17-T10-D20"], 120: ["T20-20-D20"], 119: ["T19-T10-D16"],
+  118: ["T20-18-D20"], 117: ["T20-17-D20"], 116: ["T20-16-D20", "T19-19-D20"],
+  115: ["T20-15-D20"], 114: ["T20-14-D20"], 113: ["T20-13-D20"],
+  112: ["T20-12-D20"], 111: ["T20-11-D20"], 110: ["T20-10-D20"],
+  109: ["T20-9-D20"], 108: ["T20-16-D16", "T19-19-D16"], 107: ["T19-10-D20"],
+  106: ["T20-10-D18"], 105: ["T19-16-D16"], 104: ["T18-10-D20", "T19-15-D16"],
+  103: ["T19-10-D18"], 102: ["T20-10-D16"], 101: ["T17-10-D20"],
+  100: ["T20-D20"], 99: ["T19-10-D16"], 98: ["T20-D19"],
+  97: ["T19-D20"], 96: ["T20-D18"], 95: ["T19-D19"],
+  94: ["T18-D20"], 93: ["T19-D18"], 92: ["T20-D16"],
+  91: ["T17-D20"], 90: ["T18-D18"], 89: ["T19-D16"],
+  88: ["T16-D20"], 87: ["T17-D18"], 86: ["T18-D16"],
+  85: ["T15-D20"], 84: ["T20-D12"], 83: ["T17-D16"],
+  82: ["BULL-D16", "T14-D20"], 81: ["T19-D12"], 80: ["T20-D10", "T16-D16"],
+  79: ["T13-D20"], 78: ["T18-D12"], 77: ["T19-D10"],
+  76: ["T20-D8"], 75: ["T17-D12"], 74: ["T14-D16"],
+  73: ["T19-D8"], 72: ["T16-D12"], 71: ["T13-D16"],
+  70: ["T18-D8"], 69: ["T15-D12"], 68: ["T20-D4"],
+  67: ["T17-D8"], 66: ["T10-D18"], 65: ["T19-D4"],
+  64: ["T16-D8", "14-BULL"], 63: ["T13-D12"], 62: ["T10-D16"],
+  61: ["T15-D8", "25-D18"], 60: ["20-D20"], 59: ["19-D20"],
+  58: ["18-D20"], 57: ["17-D20"], 56: ["16-D20"],
+  55: ["15-D20"], 54: ["14-D20"], 53: ["13-D20"],
+  52: ["12-D20"], 51: ["11-D20"], 50: ["10-D20"],
+  40: ["D20"], 38: ["D19"], 36: ["D18"], 34: ["D17"], 32: ["D16"]
+};
+
+const SCORER_SHORTCUTS = {
+  "1": 26,
+  "2": 41,
+  "3": 45,
+  "4": 60,
+  "5": 85,
+  "6": 100,
+  "8": 140
+};
+
+const INVALID_3D_SCORES = new Set([159, 163, 166, 169, 172, 173, 175, 176, 178, 179]);
+const INVALID_DOUBLE_IN_SCORES = new Set([1, 162, 163, 165, 166, 168, 169, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180]);
+const BOGEY_CHECKOUT_SCORES = new Set([169, 168, 166, 165, 163, 162, 159]);
+
+function getCheckoutHints(score) {
+  if (!Number.isFinite(score) || score <= 1 || score > 170) return [];
+  if (score <= 40 && score % 2 === 0) return [`D${score / 2}`];
+  return SCORER_CHECKOUTS[score] || [];
+}
+
+function makeEmptyPlayer(teamName = "", baseScore = 501) {
+  return {
+    teamName,
+    fullName: "",
+    fullName2: "",
+    baseScore,
+    currentScore: baseScore,
+    legsWon: 0,
+    setsWon: 0,
+    legDartsThrown: 0,
+    totalDartsThrown: 0,
+    totalPointsScored: 0,
+    currentLegThrows: [],
+    matchRoundThrows: [],
+    legBoundaryRounds: [],
+    setBoundaryRounds: [],
+    count170Plus: 0,
+    count140Plus: 0,
+    countDO100Plus: 0,
+    countDO70Plus: 0,
+    highestCheckout: 0
+  };
+}
+
+function clonePlayer(p) {
+  return {
+    ...p,
+    currentLegThrows: [...(p.currentLegThrows || [])],
+    matchRoundThrows: [...(p.matchRoundThrows || [])],
+    legBoundaryRounds: [...(p.legBoundaryRounds || [])],
+    setBoundaryRounds: [...(p.setBoundaryRounds || [])]
+  };
+}
+
+function calcPlayerAvg(p) {
+  if (!p || !p.totalDartsThrown) return 0;
+  return (p.totalPointsScored / p.totalDartsThrown) * 3;
+}
+
+function extractShortPlayerPart(name) {
+  const s = String(name || "").trim();
+  if (!s) return "";
+  const m = s.match(/\((.*?)\)/);
+  if (m && m[1]) return normName(m[1]);
+  const parts = s.split(" ").filter(Boolean);
+  return normName(parts.length > 1 ? parts[parts.length - 1] : s);
+}
+
+function getPlayerDisplayName(p, isDoubles, started) {
+  const n1 = extractShortPlayerPart(p.fullName);
+  const n2 = extractShortPlayerPart(p.fullName2);
+  if (!started) {
+    if (isDoubles) {
+      if (!n1 && !n2) return "1. & 2. Játékos";
+      if (!n1) return `1. Játékos & ${n2}`;
+      if (!n2) return `${n1} & 2. Játékos`;
+      return `${n1} & ${n2}`;
+    }
+    return n1 || "Válassz Játékost";
+  }
+  if (!n1 && !n2) return "Válassz Játékost";
+  if (!n2) return n1;
+  if (!n1) return n2;
+  return `${n1} & ${n2}`;
+}
+
+const sc = {
+  p1: makeEmptyPlayer("", 501),
+  p2: makeEmptyPlayer("", 501),
+  activePlayer: 1,
+  inputBuffer: "",
+  legWinner: null,
+  setWinner: null,
+  matchWinner: null,
+  showSuddenDeath: false,
+  suddenDeathP1: "",
+  suddenDeathP2: "",
+  sdActiveField: 1,
+  showCheckoutModal: false,
+  celebrationScore: null,
+  celebrationTimer: null,
+  shortcutTimer: null,
+  history: [],
+  setsToWin: 1,
+  legsToWin: 3,
+  maxDartsLimit: 60,
+  isDoubleIn: false,
+  isDoubleOut: true,
+  matchStarter: 1,
+  legStarter: 1,
+  isStarterLocked: false,
+  starterSelected: false,
+  isDoubles: false,
+  chartZoom: 1,
+  lastCompletedMatchJson: null
+};
+
+function scorerIsStarted() {
+  return (sc.p1.totalDartsThrown > 0 || sc.p2.totalDartsThrown > 0);
+}
+
+function scorerSaveSnapshot() {
+  sc.history.push({
+    p1: clonePlayer(sc.p1),
+    p2: clonePlayer(sc.p2),
+    activePlayer: sc.activePlayer,
+    matchStarter: sc.matchStarter,
+    legStarter: sc.legStarter
+  });
+}
+
+function scorerUndo() {
+  if (!sc.history.length) return;
+  const last = sc.history.pop();
+  sc.p1 = clonePlayer(last.p1);
+  sc.p2 = clonePlayer(last.p2);
+  sc.activePlayer = last.activePlayer;
+  sc.matchStarter = last.matchStarter;
+  sc.legStarter = last.legStarter;
+  sc.inputBuffer = "";
+  sc.celebrationScore = null;
+  sc.showCheckoutModal = false;
+  if (sc.shortcutTimer) {
+    clearTimeout(sc.shortcutTimer);
+    sc.shortcutTimer = null;
+  }
+  if (sc.p1.totalDartsThrown === 0 && sc.p2.totalDartsThrown === 0) {
+    sc.isStarterLocked = false;
+  }
+  renderScorer();
+}
+
+function scorerSwapPlayers() {
+  const tmp = clonePlayer(sc.p1);
+  sc.p1 = clonePlayer(sc.p2);
+  sc.p2 = tmp;
+  sc.matchStarter = sc.matchStarter === 1 ? 2 : 1;
+  sc.legStarter = sc.legStarter === 1 ? 2 : 1;
+  sc.activePlayer = sc.activePlayer === 1 ? 2 : 1;
+  renderScorer();
+}
+
+function scorerTriggerCelebration(val) {
+  sc.celebrationScore = val;
+  if (sc.celebrationTimer) clearTimeout(sc.celebrationTimer);
+  sc.celebrationTimer = setTimeout(() => {
+    sc.celebrationScore = null;
+    renderScorer();
+  }, 900);
+}
+
+function buildScorerMatchPayload() {
+  const started = scorerIsStarted();
+  const p1Name = getPlayerDisplayName(sc.p1, sc.isDoubles, true);
+  const p2Name = getPlayerDisplayName(sc.p2, sc.isDoubles, true);
+  const p1Avg = Number(calcPlayerAvg(sc.p1).toFixed(2));
+  const p2Avg = Number(calcPlayerAvg(sc.p2).toFixed(2));
+
+  const extraStats = [];
+  const p1Ex = (sc.p1.count170Plus * 2) + (sc.p1.countDO100Plus * 2) + (sc.p1.count140Plus * 1) + (sc.p1.countDO70Plus * 1);
+  if (sc.p1.count170Plus > 0 || sc.p1.count140Plus > 0 || sc.p1.countDO100Plus > 0 || sc.p1.countDO70Plus > 0) {
+    extraStats.push({
+      nev: normName(sc.p1.fullName || p1Name),
+      csapat: normTeam(sc.p1.teamName),
+      d_170: sc.p1.count170Plus,
+      d_140: sc.p1.count140Plus,
+      do_100: sc.p1.countDO100Plus,
+      co_70: sc.p1.countDO70Plus,
+      extra_pont: p1Ex
+    });
+  }
+  const p2Ex = (sc.p2.count170Plus * 2) + (sc.p2.countDO100Plus * 2) + (sc.p2.count140Plus * 1) + (sc.p2.countDO70Plus * 1);
+  if (sc.p2.count170Plus > 0 || sc.p2.count140Plus > 0 || sc.p2.countDO100Plus > 0 || sc.p2.countDO70Plus > 0) {
+    extraStats.push({
+      nev: normName(sc.p2.fullName || p2Name),
+      csapat: normTeam(sc.p2.teamName),
+      d_170: sc.p2.count170Plus,
+      d_140: sc.p2.count140Plus,
+      do_100: sc.p2.countDO100Plus,
+      co_70: sc.p2.countDO70Plus,
+      extra_pont: p2Ex
+    });
+  }
+
+  return {
+    forras: "web_scorer_501",
+    datum: new Date().toISOString().slice(0, 10),
+    hazai_csapat: normTeam(sc.p1.teamName),
+    vendeg_csapat: normTeam(sc.p2.teamName),
+    meccs: {
+      hazai: p1Name,
+      vendeg: p2Name,
+      eredmeny: `${sc.p1.legsWon}:${sc.p2.legsWon}`,
+      h_atlag: p1Avg,
+      v_atlag: p2Avg,
+      h_max_kiszallo: sc.p1.highestCheckout,
+      v_max_kiszallo: sc.p2.highestCheckout,
+      h_korok: [...sc.p1.matchRoundThrows],
+      v_korok: [...sc.p2.matchRoundThrows]
+    },
+    statisztikak: extraStats,
+    started
+  };
+}
+
+function scorerProcessCheckout(dartsUsed) {
+  const score = Number(sc.inputBuffer) || 0;
+  const cur = clonePlayer(sc.activePlayer === 1 ? sc.p1 : sc.p2);
+
+  let extra170 = 0;
+  let extra140 = 0;
+  let extraDO100 = 0;
+  let extraDO70 = 0;
+
+  if (score >= 170) extra170 = 1;
+  else if (score >= 140) extra140 = 1;
+
+  if (cur.currentScore >= 100) {
+    extraDO100 = 1;
+    scorerTriggerCelebration(cur.currentScore);
+  } else if (cur.currentScore >= 70) {
+    extraDO70 = 1;
+    scorerTriggerCelebration(cur.currentScore);
+  }
+
+  const updatedLegs = cur.legsWon + 1;
+  let updatedSets = cur.setsWon;
+  let isSetWon = false;
+  let isMatchWon = false;
+
+  if (updatedLegs >= sc.legsToWin) {
+    updatedSets += 1;
+    isSetWon = true;
+    if (updatedSets >= sc.setsToWin) {
+      isMatchWon = true;
+    }
+  }
+
+  const updatedThrows = [...cur.matchRoundThrows, score];
+  const boundaryRound = updatedThrows.length;
+  const updatedLegBoundaries = (!isSetWon && !isMatchWon)
+    ? [...cur.legBoundaryRounds, boundaryRound]
+    : [...cur.legBoundaryRounds];
+  const updatedSetBoundaries = (isSetWon && !isMatchWon)
+    ? [...cur.setBoundaryRounds, boundaryRound]
+    : [...cur.setBoundaryRounds];
+
+  const finalPlayer = {
+    ...cur,
+    currentScore: 0,
+    legsWon: updatedLegs,
+    setsWon: updatedSets,
+    legDartsThrown: cur.legDartsThrown + dartsUsed,
+    totalDartsThrown: cur.totalDartsThrown + dartsUsed,
+    totalPointsScored: cur.totalPointsScored + score,
+    currentLegThrows: [...cur.currentLegThrows, score],
+    matchRoundThrows: updatedThrows,
+    legBoundaryRounds: updatedLegBoundaries,
+    setBoundaryRounds: updatedSetBoundaries,
+    count170Plus: cur.count170Plus + extra170,
+    count140Plus: cur.count140Plus + extra140,
+    countDO100Plus: cur.countDO100Plus + extraDO100,
+    countDO70Plus: cur.countDO70Plus + extraDO70,
+    highestCheckout: Math.max(cur.highestCheckout, cur.currentScore)
+  };
+
+  if (sc.activePlayer === 1) sc.p1 = finalPlayer;
+  else sc.p2 = finalPlayer;
+
+  sc.inputBuffer = "";
+  sc.showCheckoutModal = false;
+
+  if (isMatchWon || (sc.legsToWin === 1 && sc.setsToWin === 1)) {
+    sc.matchWinner = clonePlayer(finalPlayer);
+    sc.lastCompletedMatchJson = JSON.stringify(buildScorerMatchPayload(), null, 2);
+  } else if (isSetWon) {
+    sc.setWinner = clonePlayer(finalPlayer);
+  } else {
+    sc.legWinner = clonePlayer(finalPlayer);
+  }
+
+  renderScorer();
+}
+
+function scorerHandleInput(score) {
+  const cur = clonePlayer(sc.activePlayer === 1 ? sc.p1 : sc.p2);
+
+  if (sc.isDoubleIn && cur.currentScore === cur.baseScore) {
+    if (INVALID_DOUBLE_IN_SCORES.has(score)) {
+      openModal("Érvénytelen dobás", `<div style="font-size:0.84rem;">Érvénytelen dupla beszálló pontszám!</div>`);
+      sc.inputBuffer = "";
+      renderScorer();
+      return;
+    }
+  }
+
+  scorerSaveSnapshot();
+  sc.isStarterLocked = true;
+
+  const newScore = cur.currentScore - score;
+  let isBust = false;
+  let isWin = false;
+
+  if (newScore < 0) {
+    isBust = true;
+  } else if (newScore === 1 && sc.isDoubleOut) {
+    isBust = true;
+  } else if (newScore === 0) {
+    if (sc.isDoubleOut) {
+      if (cur.currentScore > 170 || BOGEY_CHECKOUT_SCORES.has(cur.currentScore)) {
+        isBust = true;
+        openModal("Érvénytelen kiszálló", `<div style="font-size:0.84rem;">Érvénytelen dupla kiszálló!</div>`);
+      } else {
+        isWin = true;
+      }
+    } else {
+      isWin = true;
+    }
+  }
+
+  let extra170 = 0;
+  let extra140 = 0;
+
+  if (!isBust) {
+    if (score >= 170) extra170 = 1;
+    else if (score >= 140) extra140 = 1;
+
+    if (isWin) {
+      sc.showCheckoutModal = true;
+      renderScorer();
+      return;
+    }
+
+    if ([180, 174, 171, 170].includes(score)) {
+      scorerTriggerCelebration(score);
+    }
+  }
+
+  if (isBust) {
+    const bustPlayer = {
+      ...cur,
+      legDartsThrown: cur.legDartsThrown + 3,
+      totalDartsThrown: cur.totalDartsThrown + 3,
+      currentLegThrows: [...cur.currentLegThrows, 0],
+      matchRoundThrows: [...cur.matchRoundThrows, 0]
+    };
+    if (sc.activePlayer === 1) sc.p1 = bustPlayer;
+    else sc.p2 = bustPlayer;
+  } else {
+    const hitPlayer = {
+      ...cur,
+      currentScore: newScore,
+      legDartsThrown: cur.legDartsThrown + 3,
+      totalDartsThrown: cur.totalDartsThrown + 3,
+      totalPointsScored: cur.totalPointsScored + score,
+      currentLegThrows: [...cur.currentLegThrows, score],
+      matchRoundThrows: [...cur.matchRoundThrows, score],
+      count170Plus: cur.count170Plus + extra170,
+      count140Plus: cur.count140Plus + extra140
+    };
+    if (sc.activePlayer === 1) sc.p1 = hitPlayer;
+    else sc.p2 = hitPlayer;
+  }
+
+  sc.activePlayer = sc.activePlayer === 1 ? 2 : 1;
+  sc.inputBuffer = "";
+
+  if (
+    sc.maxDartsLimit > 0 &&
+    sc.activePlayer === sc.legStarter &&
+    sc.p1.legDartsThrown >= sc.maxDartsLimit &&
+    sc.p2.legDartsThrown >= sc.maxDartsLimit
+  ) {
+    sc.sdActiveField = 1;
+    sc.showSuddenDeath = true;
+  }
+
+  renderScorer();
+}
+
+function scorerResolveSuddenDeath() {
+  const p1S = Number(sc.suddenDeathP1);
+  const p2S = Number(sc.suddenDeathP2);
+
+  if (!Number.isFinite(p1S) || !Number.isFinite(p2S) || p1S > 180 || p2S > 180 || INVALID_3D_SCORES.has(p1S) || INVALID_3D_SCORES.has(p2S)) {
+    openModal("Érvénytelen pontszám", `<div style="font-size:0.84rem;">Lehetetlen pontszám 3 nyíllal!</div>`);
+    return;
+  }
+
+  if (p1S === p2S) {
+    openModal("Döntetlen", `<div style="font-size:0.84rem;">Döntetlen! Újra 3 nyíl!</div>`);
+    sc.suddenDeathP1 = "";
+    sc.suddenDeathP2 = "";
+    sc.sdActiveField = 1;
+    renderScorer();
+    return;
+  }
+
+  const winnerIsP1 = p1S > p2S;
+  const winState = clonePlayer(winnerIsP1 ? sc.p1 : sc.p2);
+  const updatedLegs = winState.legsWon + 1;
+  let updatedSets = winState.setsWon;
+  let isSetWon = false;
+  let isMatchWon = false;
+
+  if (updatedLegs >= sc.legsToWin) {
+    updatedSets += 1;
+    isSetWon = true;
+    if (updatedSets >= sc.setsToWin) {
+      isMatchWon = true;
+    }
+  }
+
+  const finalState = { ...winState, legsWon: updatedLegs, setsWon: updatedSets };
+  if (winnerIsP1) sc.p1 = finalState;
+  else sc.p2 = finalState;
+
+  sc.showSuddenDeath = false;
+  sc.suddenDeathP1 = "";
+  sc.suddenDeathP2 = "";
+
+  if (isMatchWon || (sc.legsToWin === 1 && sc.setsToWin === 1)) {
+    sc.matchWinner = clonePlayer(finalState);
+    sc.lastCompletedMatchJson = JSON.stringify(buildScorerMatchPayload(), null, 2);
+  } else if (isSetWon) {
+    sc.setWinner = clonePlayer(finalState);
+  } else {
+    sc.legWinner = clonePlayer(finalState);
+  }
+
+  renderScorer();
+}
+
+function scorerOnKeyPress(key) {
+  if (sc.legWinner || sc.setWinner || sc.matchWinner || sc.showCheckoutModal) return;
+
+  if (sc.showSuddenDeath) {
+    if (String(key).startsWith("SHORTCUT_")) {
+      const sStr = String(key).replace("SHORTCUT_", "");
+      if (sc.sdActiveField === 1) sc.suddenDeathP1 = sStr;
+      else sc.suddenDeathP2 = sStr;
+      renderScorer();
+      return;
+    }
+    if (key === "UNDO") {
+      if (sc.sdActiveField === 1 && sc.suddenDeathP1.length) sc.suddenDeathP1 = sc.suddenDeathP1.slice(0, -1);
+      else if (sc.sdActiveField === 2 && sc.suddenDeathP2.length) sc.suddenDeathP2 = sc.suddenDeathP2.slice(0, -1);
+      renderScorer();
+      return;
+    }
+    if (key === "ENTER") {
+      if (sc.sdActiveField === 1) {
+        sc.sdActiveField = 2;
+        renderScorer();
+      } else {
+        scorerResolveSuddenDeath();
+      }
+      return;
+    }
+    if (/^\d$/.test(key)) {
+      if (sc.sdActiveField === 1 && sc.suddenDeathP1.length < 3) {
+        const nextV = sc.suddenDeathP1 + key;
+        if (Number(nextV) <= 180) sc.suddenDeathP1 = nextV;
+      } else if (sc.sdActiveField === 2 && sc.suddenDeathP2.length < 3) {
+        const nextV = sc.suddenDeathP2 + key;
+        if (Number(nextV) <= 180) sc.suddenDeathP2 = nextV;
+      }
+      renderScorer();
+    }
+    return;
+  }
+
+  if (sc.isDoubles) {
+    if (!sc.p1.teamName || !sc.p2.teamName || !sc.p1.fullName || !sc.p2.fullName || !sc.p1.fullName2 || !sc.p2.fullName2) {
+      openModal("Hiányzó adatok", `<div style="font-size:0.84rem;">Válassz csapatot és minden játékost!</div>`);
+      return;
+    }
+  } else {
+    if (!sc.p1.fullName || !sc.p2.fullName || !sc.p1.teamName || !sc.p2.teamName) {
+      openModal("Hiányzó adatok", `<div style="font-size:0.84rem;">Válassz csapatot és játékost!</div>`);
+      return;
+    }
+  }
+
+  if (!sc.starterSelected) {
+    openModal("Kezdő játékos", `<div style="font-size:0.84rem;">Kérlek, válassz kezdő játékost!</div>`);
+    return;
+  }
+
+  if (sc.shortcutTimer) {
+    if (key === "UNDO") {
+      clearTimeout(sc.shortcutTimer);
+      sc.shortcutTimer = null;
+      sc.inputBuffer = "";
+      renderScorer();
+    }
+    return;
+  }
+
+  if (String(key).startsWith("SHORTCUT_")) {
+    const scoreStr = String(key).replace("SHORTCUT_", "");
+    const score = Number(scoreStr);
+    if (!Number.isFinite(score) || score > 180 || INVALID_3D_SCORES.has(score)) {
+      openModal("Érvénytelen dobás", `<div style="font-size:0.84rem;">Lehetetlen pontszám 3 nyíllal!</div>`);
+      return;
+    }
+    sc.inputBuffer = scoreStr;
+    renderScorer();
+    sc.shortcutTimer = setTimeout(() => {
+      sc.shortcutTimer = null;
+      scorerHandleInput(score);
+    }, 1200);
+    return;
+  }
+
+  if (key === "UNDO") {
+    if (sc.inputBuffer.length) {
+      sc.inputBuffer = sc.inputBuffer.slice(0, -1);
+      renderScorer();
+    } else {
+      scorerUndo();
+    }
+    return;
+  }
+
+  if (key === "ENTER") {
+    if (sc.inputBuffer.length) {
+      const score = Number(sc.inputBuffer);
+      if (!Number.isFinite(score) || score > 180 || INVALID_3D_SCORES.has(score)) {
+        openModal("Érvénytelen dobás", `<div style="font-size:0.84rem;">Lehetetlen pontszám 3 nyíllal!</div>`);
+        sc.inputBuffer = "";
+        renderScorer();
+        return;
+      }
+      scorerHandleInput(score);
+    }
+    return;
+  }
+
+  if (/^\d$/.test(key) && sc.inputBuffer.length < 3) {
+    const nextBuf = sc.inputBuffer + key;
+    if (Number(nextBuf) <= 180) {
+      sc.inputBuffer = nextBuf;
+      renderScorer();
+    }
+  }
+}
+
+function getScorerTeams() {
+  const teams = new Set([
+    ...(st.data?.teamStandings?.baseRows || []).map(x => normTeam(x.team)),
+    ...(st.data?.players || []).map(x => normTeam(x.team))
+  ]);
+  return Array.from(teams).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu"));
+}
+
+function getScorerPlayersForTeam(teamName) {
+  const target = normTeam(teamName);
+  if (!target) return [];
+  const names = new Set();
+
+  for (const p of (st.data?.players || [])) {
+    if (normTeam(p.team) === target && p.name && !isPairName(p.name)) {
+      names.add(normName(p.name));
+    }
+  }
+
+  for (const m of (st.data?.rawMatches || [])) {
+    const isH = normTeam(m.hazai_csapat) === target;
+    const isV = normTeam(m.vendeg_csapat) === target;
+    if (!isH && !isV) continue;
+    for (const g of (m.meccsek || [])) {
+      const rawSide = isH ? g.hazai : g.vendeg;
+      String(rawSide || "").split("-").map(x => normName(x)).filter(x => x && x !== "0").forEach(n => names.add(n));
+    }
+  }
+
+  return Array.from(names).sort((a, b) => a.localeCompare(b, "hu"));
+}
+
+function openScorerCompactPicker(title, items, currentValue, onSelect) {
+  const optionsHtml = items.map(it => {
+    const val = typeof it === "string" ? it : it.value;
+    const lbl = typeof it === "string" ? it : it.label;
+    const isSel = String(val) === String(currentValue);
+    return `
+      <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-sc-pick="${esc(val)}">
+        <span>${esc(lbl)}</span>
+        <span>${isSel ? "✓" : ""}</span>
+      </button>
+    `;
+  }).join("");
+
+  openModal(
+    esc(title),
+    `<div class="compact-round-scroll">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
+    `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`
+  );
+
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.querySelectorAll("[data-sc-pick]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const picked = btn.dataset.scPick || "";
+      closeModal();
+      onSelect(picked);
+    });
+  });
+}
+
+function openScorerSettingsModal() {
+  const started = scorerIsStarted();
+  let tSets = String(sc.setsToWin);
+  let tLegs = String(sc.legsToWin);
+  let tMax = String(sc.maxDartsLimit);
+  let tDIn = sc.isDoubleIn;
+  let tDOut = sc.isDoubleOut;
+  let tDoubles = sc.isDoubles;
+
+  openModal(
+    `<span>⚙️</span><span>Számláló Beállítások</span>`,
+    `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;opacity:${started ? "0.5" : "1"};">
+        <span style="font-size:0.82rem;font-weight:800;">Páros mérkőzés</span>
+        <button type="button" class="switch ${tDoubles ? "on" : ""}" id="sc-cfg-doubles" ${started ? "disabled" : ""}></button>
+      </div>
+      <div class="form-grid-3">
+        <div class="form-field">
+          <label>Nyert szettek</label>
+          <input type="number" id="sc-cfg-sets" value="${esc(tSets)}" min="1" max="15" ${started ? "disabled" : ""} />
+        </div>
+        <div class="form-field">
+          <label>Nyert legek</label>
+          <input type="number" id="sc-cfg-legs" value="${esc(tLegs)}" min="1" max="25" ${started ? "disabled" : ""} />
+        </div>
+        <div class="form-field">
+          <label>Nyíl korlát</label>
+          <input type="number" id="sc-cfg-max" value="${esc(tMax)}" min="0" max="300" ${started ? "disabled" : ""} />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;opacity:${started ? "0.5" : "1"};">
+        <span style="font-size:0.82rem;font-weight:700;">Dupla beszálló</span>
+        <button type="button" class="switch ${tDIn ? "on" : ""}" id="sc-cfg-din" ${started ? "disabled" : ""}></button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;opacity:${started ? "0.5" : "1"};">
+        <span style="font-size:0.82rem;font-weight:700;">Dupla kiszálló</span>
+        <button type="button" class="switch ${tDOut ? "on" : ""}" id="sc-cfg-dout" ${started ? "disabled" : ""}></button>
+      </div>
+      <button type="button" class="btn-secondary" id="sc-cfg-reset" style="width:100%;background:#c62828;color:#fff;border:none;font-weight:800;">Mérkőzés Törlése</button>
+    `,
+    `
+      <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+      <button type="button" class="btn-primary" id="sc-cfg-save">Mentés</button>
+    `
+  );
+
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.getElementById("sc-cfg-doubles")?.addEventListener("click", e => {
+    if (started) return;
+    tDoubles = !tDoubles;
+    e.currentTarget.classList.toggle("on", tDoubles);
+  });
+  document.getElementById("sc-cfg-din")?.addEventListener("click", e => {
+    if (started) return;
+    tDIn = !tDIn;
+    e.currentTarget.classList.toggle("on", tDIn);
+  });
+  document.getElementById("sc-cfg-dout")?.addEventListener("click", e => {
+    if (started) return;
+    tDOut = !tDOut;
+    e.currentTarget.classList.toggle("on", tDOut);
+  });
+  document.getElementById("sc-cfg-reset")?.addEventListener("click", () => {
+    sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
+    sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
+    sc.activePlayer = 1;
+    sc.matchStarter = 1;
+    sc.legStarter = 1;
+    sc.isStarterLocked = false;
+    sc.starterSelected = false;
+    sc.inputBuffer = "";
+    sc.history = [];
+    sc.matchWinner = null;
+    sc.legWinner = null;
+    sc.setWinner = null;
+    closeModal();
+    renderScorer();
+  });
+  document.getElementById("sc-cfg-save")?.addEventListener("click", () => {
+    sc.setsToWin = Math.max(1, parseNonNegInt(document.getElementById("sc-cfg-sets")?.value || 1));
+    sc.legsToWin = Math.max(1, parseNonNegInt(document.getElementById("sc-cfg-legs")?.value || 3));
+    sc.maxDartsLimit = parseNonNegInt(document.getElementById("sc-cfg-max")?.value || 60);
+    sc.isDoubleIn = tDIn;
+    sc.isDoubleOut = tDOut;
+    if (sc.isDoubles !== tDoubles) {
+      sc.p1.fullName = "";
+      sc.p1.fullName2 = "";
+      sc.p2.fullName = "";
+      sc.p2.fullName2 = "";
+    }
+    sc.isDoubles = tDoubles;
+    closeModal();
+    renderScorer();
+  });
+}
+
+function openScorerManualEditModal() {
+  openModal(
+    "Eredmény Módosítása",
+    `
+      <div style="margin-bottom:12px;">
+        <div style="font-weight:800;color:var(--accent);margin-bottom:4px;">${esc(getPlayerDisplayName(sc.p1, sc.isDoubles, true))}</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:0.82rem;font-weight:700;">Legek:</span>
+          <button type="button" class="btn-secondary" id="sc-m-p1-minus">−</button>
+          <strong id="sc-m-p1-val">${sc.p1.legsWon}</strong>
+          <button type="button" class="btn-secondary" id="sc-m-p1-plus">+</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-weight:800;color:var(--accent);margin-bottom:4px;">${esc(getPlayerDisplayName(sc.p2, sc.isDoubles, true))}</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:0.82rem;font-weight:700;">Legek:</span>
+          <button type="button" class="btn-secondary" id="sc-m-p2-minus">−</button>
+          <strong id="sc-m-p2-val">${sc.p2.legsWon}</strong>
+          <button type="button" class="btn-secondary" id="sc-m-p2-plus">+</button>
+        </div>
+      </div>
+    `,
+    `<button type="button" class="btn-primary" id="modal-ok-btn">Kész</button>`
+  );
+
+  document.getElementById("sc-m-p1-minus")?.addEventListener("click", () => {
+    sc.p1.legsWon = Math.max(0, sc.p1.legsWon - 1);
+    document.getElementById("sc-m-p1-val").textContent = String(sc.p1.legsWon);
+    renderScorer();
+  });
+  document.getElementById("sc-m-p1-plus")?.addEventListener("click", () => {
+    sc.p1.legsWon += 1;
+    document.getElementById("sc-m-p1-val").textContent = String(sc.p1.legsWon);
+    renderScorer();
+  });
+  document.getElementById("sc-m-p2-minus")?.addEventListener("click", () => {
+    sc.p2.legsWon = Math.max(0, sc.p2.legsWon - 1);
+    document.getElementById("sc-m-p2-val").textContent = String(sc.p2.legsWon);
+    renderScorer();
+  });
+  document.getElementById("sc-m-p2-plus")?.addEventListener("click", () => {
+    sc.p2.legsWon += 1;
+    document.getElementById("sc-m-p2-val").textContent = String(sc.p2.legsWon);
+    renderScorer();
+  });
+}
+
+function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBoundaries, setBoundaries, zoom) {
+  const maxRounds = Math.max(p1Throws.length, p2Throws.length);
+  if (!maxRounds) return "";
+  const vals = [...p1Throws, ...p2Throws].filter(v => Number.isFinite(v) && v >= 0);
+  const rawMin = vals.length ? Math.min(...vals) : 0;
+  const rawMax = vals.length ? Math.max(...vals) : 100;
+  const step = (rawMax - rawMin) <= 40 ? 10 : ((rawMax - rawMin) <= 100 ? 20 : 30);
+  const minY = Math.max(0, Math.floor(rawMin / step) * step);
+  const maxY = Math.max(minY + step * 2, Math.ceil(rawMax / step) * step);
+  const yRange = Math.max(1, maxY - minY);
+
+  const w = 320 * Math.max(1, Math.min(4, zoom || 1));
+  const h = 140;
+  const padL = 26;
+  const padR = 10;
+  const padT = 10;
+  const padB = 22;
+  const uw = Math.max(1, w - padL - padR);
+  const uh = Math.max(1, h - padT - padB);
+  const steps = Math.max(1, maxRounds - 1);
+
+  const getX = i => maxRounds === 1 ? padL + uw / 2 : padL + (uw / steps) * i;
+  const getY = v => padT + uh - (((Math.max(minY, Math.min(maxY, v)) - minY) / yRange) * uh);
+
+  const buildCurve = arr => {
+    if (!arr.length) return "";
+    const pts = arr.map((v, i) => ({ x: getX(i), y: getY(v) }));
+    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = ((pts[i].x + pts[i + 1].x) / 2).toFixed(1);
+      d += ` C ${mx} ${pts[i].y.toFixed(1)}, ${mx} ${pts[i + 1].y.toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
+    }
+    return d;
+  };
+
+  const buildDots = (arr, col) => arr.map((v, i) =>
+    `<circle cx="${getX(i).toFixed(1)}" cy="${getY(v).toFixed(1)}" r="3.2" fill="${col}" />`
+  ).join("");
+
+  const legLines = (legBoundaries || []).map(b => {
+    if (b <= 0 || b >= maxRounds) return "";
+    const x = ((getX(b - 1) + getX(b)) / 2).toFixed(1);
+    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${h - padB}" stroke="#ffb74d" stroke-width="1.2" stroke-dasharray="4,3" />`;
+  }).join("");
+
+  const setLines = (setBoundaries || []).map(b => {
+    if (b <= 0 || b >= maxRounds) return "";
+    const x = ((getX(b - 1) + getX(b)) / 2).toFixed(1);
+    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${h - padB}" stroke="#ff7043" stroke-width="2" />`;
+  }).join("");
+
+  return `
+    <div style="margin-top:10px;padding:8px;border-radius:8px;background:rgba(128,128,128,0.08);">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;font-weight:800;color:var(--accent);margin-bottom:4px;">
+        <span>Körönkénti dobott pontok</span>
+        <span style="opacity:0.75;">${Number(zoom || 1).toFixed(1)}x</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="display:block;max-width:none;">
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="rgba(128,128,128,0.35)" stroke-width="1" />
+          <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="rgba(128,128,128,0.35)" stroke-width="1" />
+          <text x="${padL - 4}" y="${padT + 6}" text-anchor="end" font-size="8" fill="#6b7688">${maxY}</text>
+          <text x="${padL - 4}" y="${h - padB}" text-anchor="end" font-size="8" fill="#6b7688">${minY}</text>
+          ${legLines}
+          ${setLines}
+          <path d="${buildCurve(p1Throws)}" fill="none" stroke="#2979ff" stroke-width="2" />
+          <path d="${buildCurve(p2Throws)}" fill="none" stroke="#e91e63" stroke-width="2" />
+          ${buildDots(p1Throws, "#2979ff")}
+          ${buildDots(p2Throws, "#e91e63")}
+        </svg>
+      </div>
+      <div style="display:flex;gap:12px;font-size:0.68rem;font-weight:700;margin-top:4px;">
+        <span style="color:#2979ff;">■ ${esc(p1Name)}</span>
+        <span style="color:#e91e63;">■ ${esc(p2Name)}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderScorerPlayerColumn(idx, p, started) {
+  const isActive = sc.activePlayer === idx;
+  const alpha = (isActive || !started) ? 1 : 0.65;
+  const bufText = isActive ? (sc.inputBuffer || " ") : " ";
+  const dispName = getPlayerDisplayName(p, sc.isDoubles, started);
+  const hints = (sc.isDoubleOut && isActive && p.currentScore <= 170) ? getCheckoutHints(p.currentScore) : [];
+  const isMatchStarter = started && sc.matchStarter === idx;
+  const isStarterPicked = !started && sc.starterSelected && sc.matchStarter === idx;
+
+  const middleListHtml = hints.length
+    ? hints.slice(0, 3).map(h => `<div class="sc-hint-item">${esc(h)}</div>`).join("")
+    : (p.currentLegThrows || []).map(v => `<div class="sc-throw-item">${v}</div>`).join("");
+
+  return `
+    <div class="sc-col" style="opacity:${alpha};background:${isActive ? "rgba(33,150,243,0.05)" : "transparent"};">
+      <button type="button" class="sc-team-btn" data-sc-team="${idx}" ${started ? "disabled" : ""}>
+        ${esc(p.teamName || "Válassz csapatot")}
+      </button>
+
+      <div class="sc-name-row">
+        ${isMatchStarter ? `<span class="sc-flag">🏁</span>` : ""}
+        <button type="button" class="sc-name-btn" data-sc-p1="${idx}" ${started ? "disabled" : ""}>
+          ${esc(extractShortPlayerPart(p.fullName) || (sc.isDoubles ? "1. Játékos" : "Válassz Játékost"))}
+        </button>
+        ${isActive && started ? `<span class="sc-turn-arrow">▸</span>` : ""}
+      </div>
+
+      ${(!started && sc.isDoubles) || (started && sc.isDoubles && p.fullName2) ? `
+        <button type="button" class="sc-name-btn sub" data-sc-p2="${idx}" ${started ? "disabled" : ""}>
+          ${esc(extractShortPlayerPart(p.fullName2) || "2. Játékos")}
+        </button>
+      ` : ""}
+
+      ${!started ? `
+        <div class="sc-setup-pills">
+          <button type="button" class="sc-mini-pill" data-sc-base="${idx}">Pont: ${p.baseScore}</button>
+          <button type="button" class="sc-mini-pill ${isStarterPicked ? "active" : ""}" data-sc-starter="${idx}">Kezdő</button>
+        </div>
+      ` : ""}
+
+      <div class="sc-leg-badges" data-sc-edit-legs="1">
+        ${sc.setsToWin > 1 ? `<span class="sc-badge-set">SZETT ${p.setsWon}</span>` : ""}
+        <span class="sc-badge-leg">LEG ${p.legsWon}</span>
+      </div>
+
+      <div class="sc-score-box ${isActive ? "active" : ""}">
+        ${p.currentScore}
+      </div>
+
+      <div class="sc-middle-feed">
+        <div class="sc-feed-list">${middleListHtml}</div>
+        <div class="sc-buf-display">${esc(bufText)}</div>
+      </div>
+
+      <div class="sc-footer-bar">
+        <span>Nyíl: <strong>${p.legDartsThrown}</strong></span>
+        <span>Átlag: <strong style="color:var(--accent);">${fmtAvg(calcPlayerAvg(p))}</strong></span>
+      </div>
+    </div>
+  `;
+}
+
+function renderScorerOverlays() {
+  const host = document.getElementById("scorer-overlays");
+  if (!host) return;
+
+  if (sc.celebrationScore !== null) {
+    host.innerHTML = `
+      <div class="sc-overlay-backdrop" onclick="sc.celebrationScore=null;renderScorer();">
+        <div class="sc-celeb-num">${sc.celebrationScore}</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (sc.showCheckoutModal) {
+    const cur = sc.activePlayer === 1 ? sc.p1 : sc.p2;
+    const validDoubles = new Set([...Array.from({ length: 20 }, (_, i) => (i + 1) * 2), 50]);
+    const impossibleTwo = new Set([99, 102, 103, 105, 106, 108, 109]);
+    const minDarts = sc.isDoubleOut
+      ? (validDoubles.has(cur.currentScore) ? 1 : ((cur.currentScore > 110 || impossibleTwo.has(cur.currentScore)) ? 3 : 2))
+      : (cur.currentScore <= 60 ? 1 : (cur.currentScore <= 120 ? 2 : 3));
+
+    const buttons = [];
+    for (let d = minDarts; d <= 3; d++) {
+      buttons.push(`<button type="button" class="btn-primary" data-sc-darts="${d}">${d}</button>`);
+    }
+
+    host.innerHTML = `
+      <div class="sc-overlay-backdrop">
+        <div class="modal-box">
+          <div class="modal-title">Kiszálló!</div>
+          <div class="muted" style="margin-bottom:12px;">Hány nyílból szálltál ki az utolsó körben?</div>
+          <div style="display:flex;justify-content:space-evenly;gap:8px;">${buttons.join("")}</div>
+        </div>
+      </div>
+    `;
+    host.querySelectorAll("[data-sc-darts]").forEach(b => {
+      b.addEventListener("click", () => scorerProcessCheckout(Number(b.dataset.scDarts)));
+    });
+    return;
+  }
+
+  if (sc.showSuddenDeath) {
+    host.innerHTML = `
+      <div class="sc-overlay-backdrop">
+        <div class="modal-box">
+          <div class="modal-title">⚡ Max Nyíl Elérve!</div>
+          <div class="muted" style="margin-bottom:10px;text-align:center;">
+            Mindketten elértétek a limitet (${sc.maxDartsLimit} nyíl). Dobjatok 3-3 nyilat!
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;margin-bottom:10px;">
+            <div>
+              <div style="font-weight:800;font-size:0.82rem;">${esc(getPlayerDisplayName(sc.p1, sc.isDoubles, true))}</div>
+              <div class="sc-sd-box ${sc.sdActiveField === 1 ? "active" : ""}" id="sc-sd-f1">${esc(sc.suddenDeathP1 || " ")}</div>
+            </div>
+            <div>
+              <div style="font-weight:800;font-size:0.82rem;">${esc(getPlayerDisplayName(sc.p2, sc.isDoubles, true))}</div>
+              <div class="sc-sd-box ${sc.sdActiveField === 2 ? "active" : ""}" id="sc-sd-f2">${esc(sc.suddenDeathP2 || " ")}</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <button type="button" class="btn-secondary" id="sc-sd-undo">Visszavonás</button>
+            <button type="button" class="btn-primary" id="sc-sd-ok">Eredmény</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("sc-sd-f1")?.addEventListener("click", () => { sc.sdActiveField = 1; renderScorer(); });
+    document.getElementById("sc-sd-f2")?.addEventListener("click", () => { sc.sdActiveField = 2; renderScorer(); });
+    document.getElementById("sc-sd-undo")?.addEventListener("click", () => { scorerUndo(); sc.showSuddenDeath = false; renderScorer(); });
+    document.getElementById("sc-sd-ok")?.addEventListener("click", scorerResolveSuddenDeath);
+    return;
+  }
+
+  if (sc.matchWinner) {
+    const p1N = getPlayerDisplayName(sc.p1, sc.isDoubles, true);
+    const p2N = getPlayerDisplayName(sc.p2, sc.isDoubles, true);
+    const legBounds = Array.from(new Set([...(sc.p1.legBoundaryRounds || []), ...(sc.p2.legBoundaryRounds || [])])).sort((a, b) => a - b);
+    const setBounds = Array.from(new Set([...(sc.p1.setBoundaryRounds || []), ...(sc.p2.setBoundaryRounds || [])])).sort((a, b) => a - b);
+
+    host.innerHTML = `
+      <div class="sc-overlay-backdrop">
+        <div class="modal-box" style="max-width:440px;">
+          <div class="modal-title" style="justify-content:center;color:var(--accent);">🏆 Mérkőzés vége!</div>
+          <div style="text-align:center;margin-bottom:10px;">
+            <div class="muted">A mérkőzést nyerte:</div>
+            <div style="font-size:0.78rem;font-weight:800;margin-top:2px;">${esc(sc.matchWinner.teamName || "")}</div>
+            <div style="font-size:1.35rem;font-weight:900;">${esc(getPlayerDisplayName(sc.matchWinner, sc.isDoubles, true))}</div>
+          </div>
+          <div class="sc-summary-box">
+            <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.8rem;padding-bottom:6px;border-bottom:1px solid var(--menu-border);">
+              <span>${esc(p1N)}</span>
+              <span style="color:var(--accent);">VS</span>
+              <span>${esc(p2N)}</span>
+            </div>
+            ${sc.setsToWin > 1 ? `<div class="sc-stat-line"><strong>${sc.p1.setsWon}</strong><span>Szettek</span><strong>${sc.p2.setsWon}</strong></div>` : ""}
+            <div class="sc-stat-line"><strong>${sc.p1.legsWon}</strong><span>Legek</span><strong>${sc.p2.legsWon}</strong></div>
+            <div class="sc-stat-line"><strong>${fmtAvg(calcPlayerAvg(sc.p1))}</strong><span>Átlag</span><strong>${fmtAvg(calcPlayerAvg(sc.p2))}</strong></div>
+            <div class="sc-stat-line"><strong>${sc.p1.highestCheckout}</strong><span>Legnagyobb kiszálló</span><strong>${sc.p2.highestCheckout}</strong></div>
+            <div class="sc-stat-line"><strong>${sc.p1.count170Plus}</strong><span>170+</span><strong>${sc.p2.count170Plus}</strong></div>
+            <div class="sc-stat-line"><strong>${sc.p1.count140Plus}</strong><span>140+</span><strong>${sc.p2.count140Plus}</strong></div>
+            <div class="sc-stat-line"><strong>${sc.p1.countDO100Plus}</strong><span>DO 100+</span><strong>${sc.p2.countDO100Plus}</strong></div>
+            <div class="sc-stat-line"><strong>${sc.p1.countDO70Plus}</strong><span>DO 70+</span><strong>${sc.p2.countDO70Plus}</strong></div>
+          </div>
+          ${renderScorerThrowsChartSvg(p1N, p2N, sc.p1.matchRoundThrows, sc.p2.matchRoundThrows, legBounds, setBounds, sc.chartZoom)}
+          <div style="display:flex;justify-content:center;gap:6px;margin-top:8px;">
+            <button type="button" class="btn-secondary" id="sc-zoom-out">−</button>
+            <button type="button" class="btn-secondary" id="sc-zoom-in">+</button>
+            <button type="button" class="btn-secondary" id="sc-copy-json">JSON másolás</button>
+          </div>
+          <div style="text-align:center;margin-top:8px;">
+            <button type="button" class="btn-secondary" id="sc-undo-win">Elrontottam (Vissza)</button>
+          </div>
+          <div style="display:flex;justify-content:space-evenly;gap:8px;margin-top:8px;">
+            <button type="button" class="btn-secondary" id="sc-finish-btn">Vége</button>
+            <button type="button" class="btn-primary" id="sc-rematch-btn">Visszavágó</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("sc-zoom-out")?.addEventListener("click", () => {
+      sc.chartZoom = Math.max(1, (sc.chartZoom || 1) - 0.5);
+      renderScorer();
+    });
+    document.getElementById("sc-zoom-in")?.addEventListener("click", () => {
+      sc.chartZoom = Math.min(4, (sc.chartZoom || 1) + 0.5);
+      renderScorer();
+    });
+    document.getElementById("sc-copy-json")?.addEventListener("click", () => {
+      const payload = sc.lastCompletedMatchJson || JSON.stringify(buildScorerMatchPayload(), null, 2);
+      navigator.clipboard?.writeText(payload).catch(() => {});
+      openModal("Statisztika JSON", `<pre style="font-size:0.72rem;white-space:pre-wrap;margin:0;">${esc(payload)}</pre>`);
+    });
+    document.getElementById("sc-undo-win")?.addEventListener("click", () => {
+      scorerUndo();
+      sc.matchWinner = null;
+      renderScorer();
+    });
+    document.getElementById("sc-finish-btn")?.addEventListener("click", () => {
+      sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
+      sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
+      sc.activePlayer = 1;
+      sc.matchStarter = 1;
+      sc.legStarter = 1;
+      sc.history = [];
+      sc.matchWinner = null;
+      sc.isStarterLocked = false;
+      sc.starterSelected = false;
+      renderScorer();
+    });
+    document.getElementById("sc-rematch-btn")?.addEventListener("click", () => {
+      sc.p1 = { ...sc.p1, currentScore: sc.p1.baseScore, legsWon: 0, setsWon: 0, legDartsThrown: 0, totalDartsThrown: 0, totalPointsScored: 0, currentLegThrows: [], matchRoundThrows: [], legBoundaryRounds: [], setBoundaryRounds: [], count170Plus: 0, count140Plus: 0, countDO100Plus: 0, countDO70Plus: 0, highestCheckout: 0 };
+      sc.p2 = { ...sc.p2, currentScore: sc.p2.baseScore, legsWon: 0, setsWon: 0, legDartsThrown: 0, totalDartsThrown: 0, totalPointsScored: 0, currentLegThrows: [], matchRoundThrows: [], legBoundaryRounds: [], setBoundaryRounds: [], count170Plus: 0, count140Plus: 0, countDO100Plus: 0, countDO70Plus: 0, highestCheckout: 0 };
+      sc.legStarter = sc.matchStarter;
+      sc.activePlayer = sc.matchStarter;
+      sc.history = [];
+      sc.matchWinner = null;
+      sc.isStarterLocked = false;
+      sc.starterSelected = false;
+      renderScorer();
+    });
+    return;
+  }
+
+  if (sc.legWinner || sc.setWinner) {
+    const isSet = Boolean(sc.setWinner);
+    const winP = sc.setWinner || sc.legWinner;
+    host.innerHTML = `
+      <div class="sc-overlay-backdrop">
+        <div class="modal-box" style="text-align:center;">
+          <div class="modal-title" style="justify-content:center;color:var(--accent);">${isSet ? "🔥 Szett vége!" : "🎯 Leg vége!"}</div>
+          <div class="muted">${isSet ? "A szettet nyerte:" : "A leget nyerte:"}</div>
+          <div style="font-size:1.45rem;font-weight:900;margin:8px 0 12px;">${esc(getPlayerDisplayName(winP, sc.isDoubles, true))}</div>
+          <div style="margin-bottom:12px;">
+            <button type="button" class="btn-secondary" id="sc-leg-undo">Elrontottam (Vissza)</button>
+          </div>
+          <button type="button" class="btn-primary" id="sc-next-leg-btn" style="width:100%;padding:11px;">${isSet ? "Következő Szett" : "Következő Leg"}</button>
+        </div>
+      </div>
+    `;
+    document.getElementById("sc-leg-undo")?.addEventListener("click", () => {
+      scorerUndo();
+      sc.legWinner = null;
+      sc.setWinner = null;
+      renderScorer();
+    });
+    document.getElementById("sc-next-leg-btn")?.addEventListener("click", () => {
+      if (sc.setWinner) {
+        sc.p1 = { ...sc.p1, currentScore: sc.p1.baseScore, legDartsThrown: 0, currentLegThrows: [], legsWon: 0 };
+        sc.p2 = { ...sc.p2, currentScore: sc.p2.baseScore, legDartsThrown: 0, currentLegThrows: [], legsWon: 0 };
+      } else {
+        sc.p1 = { ...sc.p1, currentScore: sc.p1.baseScore, legDartsThrown: 0, currentLegThrows: [] };
+        sc.p2 = { ...sc.p2, currentScore: sc.p2.baseScore, legDartsThrown: 0, currentLegThrows: [] };
+      }
+      sc.legStarter = sc.legStarter === 1 ? 2 : 1;
+      sc.activePlayer = sc.legStarter;
+      sc.legWinner = null;
+      sc.setWinner = null;
+      renderScorer();
+    });
+    return;
+  }
+
+  host.innerHTML = "";
+}
+
+function renderScorerKeypadHtml() {
+  const rows = [
+    ["1", "2", "3"],
+    ["4", "5", "6"],
+    ["7", "8", "9"],
+    ["UNDO", "0", "ENTER"]
+  ];
+  const canUndo = sc.history.length > 0;
+
+  return `<div class="sc-keypad">` + rows.map(r => `
+    <div class="sc-key-row">
+      ${r.map(k => {
+        const isEnter = k === "ENTER";
+        const scVal = SCORER_SHORTCUTS[k];
+        let inner = esc(k);
+        if (k === "UNDO") inner = sc.inputBuffer.length ? "✕" : "↺";
+        else if (k === "ENTER") inner = "✓";
+
+        return `
+          <button type="button" class="sc-key-btn ${isEnter ? "enter" : ""}" data-sckey="${esc(k)}" ${scVal ? `data-scshort="${scVal}"` : ""}>
+            ${scVal ? `<span class="sc-key-sub">${scVal}</span>` : ""}
+            <span style="opacity:${k === "UNDO" && !canUndo && !sc.inputBuffer.length ? "0.35" : "1"};">${inner}</span>
+          </button>
+        `;
+      }).join("")}
+    </div>
+  `).join("") + `</div>`;
+}
+
+function bindScorerEvents(container) {
+  const started = scorerIsStarted();
+  const teams = getScorerTeams();
+
+  container.querySelectorAll("[data-sc-team]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (started) return;
+      const pIdx = Number(btn.dataset.scTeam);
+      const curTeam = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
+      openScorerCompactPicker("Csapat választása", teams, curTeam, picked => {
+        if (pIdx === 1) sc.p1 = { ...sc.p1, teamName: picked, fullName: "", fullName2: "" };
+        else sc.p2 = { ...sc.p2, teamName: picked, fullName: "", fullName2: "" };
+        renderScorer();
+      });
+    });
+  });
+
+  container.querySelectorAll("[data-sc-p1]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (started) return;
+      const pIdx = Number(btn.dataset.scP1);
+      const tName = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
+      const list = getScorerPlayersForTeam(tName).map(n => ({ value: n, label: n }));
+      list.unshift({ value: "__CUSTOM__", label: "➕ Új játékos megadása..." });
+      const curVal = pIdx === 1 ? sc.p1.fullName : sc.p2.fullName;
+
+      openScorerCompactPicker("Játékos választása", list, curVal, picked => {
+        if (picked === "__CUSTOM__") {
+          openModal("Új játékos neve", `<div class="form-field"><input type="text" id="sc-custom-p-inp" placeholder="Pl.: Kiss Péter" /></div>`, `
+            <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+            <button type="button" class="btn-primary" id="sc-custom-p-save">Mentés</button>
+          `);
+          document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+          document.getElementById("sc-custom-p-save")?.addEventListener("click", () => {
+            const val = normName(document.getElementById("sc-custom-p-inp")?.value || "");
+            if (val) {
+              if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: val };
+              else sc.p2 = { ...sc.p2, fullName: val };
+            }
+            closeModal();
+            renderScorer();
+          });
+        } else {
+          if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: picked };
+          else sc.p2 = { ...sc.p2, fullName: picked };
+          renderScorer();
+        }
+      });
+    });
+  });
+
+  container.querySelectorAll("[data-sc-p2]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (started) return;
+      const pIdx = Number(btn.dataset.scP2);
+      const tName = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
+      const list = getScorerPlayersForTeam(tName).map(n => ({ value: n, label: n }));
+      list.unshift({ value: "__CUSTOM__", label: "➕ Új játékos megadása..." });
+      const curVal = pIdx === 1 ? sc.p1.fullName2 : sc.p2.fullName2;
+
+      openScorerCompactPicker("2. játékos választása", list, curVal, picked => {
+        if (picked === "__CUSTOM__") {
+          openModal("Új játékos neve", `<div class="form-field"><input type="text" id="sc-custom-p2-inp" placeholder="Pl.: Kiss Péter" /></div>`, `
+            <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+            <button type="button" class="btn-primary" id="sc-custom-p2-save">Mentés</button>
+          `);
+          document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+          document.getElementById("sc-custom-p2-save")?.addEventListener("click", () => {
+            const val = normName(document.getElementById("sc-custom-p2-inp")?.value || "");
+            if (val) {
+              if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: val };
+              else sc.p2 = { ...sc.p2, fullName2: val };
+            }
+            closeModal();
+            renderScorer();
+          });
+        } else {
+          if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: picked };
+          else sc.p2 = { ...sc.p2, fullName2: picked };
+          renderScorer();
+        }
+      });
+    });
+  });
+
+  container.querySelectorAll("[data-sc-base]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pIdx = Number(btn.dataset.scBase);
+      const curP = pIdx === 1 ? sc.p1 : sc.p2;
+      if (curP.legDartsThrown > 0) return;
+      const nextB = curP.baseScore === 501 ? 401 : 501;
+      if (pIdx === 1) sc.p1 = { ...sc.p1, baseScore: nextB, currentScore: nextB };
+      else sc.p2 = { ...sc.p2, baseScore: nextB, currentScore: nextB };
+      renderScorer();
+    });
+  });
+
+  container.querySelectorAll("[data-sc-starter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (started) return;
+      const pIdx = Number(btn.dataset.scStarter);
+      if (pIdx === 2) {
+        scorerSwapPlayers();
+      }
+      sc.matchStarter = 1;
+      sc.legStarter = 1;
+      sc.activePlayer = 1;
+      sc.starterSelected = true;
+      renderScorer();
+    });
+  });
+
+  container.querySelectorAll("[data-sc-edit-legs]").forEach(el => {
+    el.addEventListener("click", openScorerManualEditModal);
+  });
+
+  container.querySelector("#sc-open-settings")?.addEventListener("click", openScorerSettingsModal);
+
+  container.querySelectorAll("[data-sckey]").forEach(btn => {
+    const key = btn.dataset.sckey;
+    const shortVal = btn.dataset.scshort;
+    let longPressTimer = null;
+    let longPressTriggered = false;
+
+    const startLong = () => {
+      if (!shortVal) return;
+      longPressTriggered = false;
+      longPressTimer = setTimeout(() => {
+        longPressTriggered = true;
+        scorerOnKeyPress(`SHORTCUT_${shortVal}`);
+      }, 450);
+    };
+
+    const cancelLong = () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    };
+
+    btn.addEventListener("pointerdown", startLong);
+    btn.addEventListener("pointerup", cancelLong);
+    btn.addEventListener("pointerleave", cancelLong);
+    btn.addEventListener("click", () => {
+      if (longPressTriggered) {
+        longPressTriggered = false;
+        return;
+      }
+      scorerOnKeyPress(key);
+    });
+  });
+}
+
+function renderScorer() {
+  const out = document.getElementById("scorer-out");
+  if (!out) return;
+
+  const started = scorerIsStarted();
+
+  out.innerHTML = `
+    <div class="sc-shell neu-card">
+      <div class="sc-board-wrap">
+        <div class="sc-cols">
+          ${renderScorerPlayerColumn(1, sc.p1, started)}
+          <div class="sc-center-divider"></div>
+          ${renderScorerPlayerColumn(2, sc.p2, started)}
+        </div>
+        ${!sc.showSuddenDeath ? `
+          <button type="button" class="sc-center-gear" id="sc-open-settings" aria-label="Számláló beállítások">⚙</button>
+        ` : ""}
+        <div id="scorer-overlays"></div>
+      </div>
+      ${renderScorerKeypadHtml()}
+    </div>
+  `;
+
+  bindScorerEvents(out);
+  renderScorerOverlays();
+}
