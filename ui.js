@@ -560,7 +560,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 12</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -720,7 +720,8 @@ function formatXlsxTimestamp() {
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
-const blob = new Blob([outBuf], { type: mimeType });
+function triggerBlobDownload(outBuf, fileName, mimeType) {
+  const blob = new Blob([outBuf], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -752,31 +753,6 @@ async function deliverXlsxWorkbook(wb, fileName) {
   } catch (err) {
     if (err && err.name === "AbortError") {
       return;
-    }
-  }
-
-  triggerBlobDownload(outBuf, fileName, mimeType);
-}
-
-async function deliverXlsxWorkbook(wb, fileName) {
-  const outBuf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-  const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  const file = new File([outBuf], fileName, { type: mimeType });
-
-  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-    try {
-      const canShareFiles = typeof navigator.canShare === "function" ? navigator.canShare({ files: [file] }) : true;
-      if (canShareFiles) {
-        await navigator.share({
-          files: [file],
-          title: fileName
-        });
-        return;
-      }
-    } catch (err) {
-      if (err && err.name === "AbortError") {
-        return;
-      }
     }
   }
 
