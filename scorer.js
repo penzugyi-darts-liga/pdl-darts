@@ -905,7 +905,7 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
     <div style="margin-top:12px;padding:10px;border-radius:8px;background:rgba(128,128,128,0.1);">
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;font-weight:900;color:var(--accent);margin-bottom:8px;">
         <span>Körönkénti dobott pontok</span>
-        <span style="color:var(--muted);font-size:0.66rem;font-weight:700;">${z.toFixed(1).replace(".", ",")}x (2 ujj: nagyítás)</span>
+        <span style="color:var(--muted);font-size:0.66rem;font-weight:700;">${z.toFixed(1).replace(".", ",")}x nagyítás</span>
       </div>
       <div style="display:flex;align-items:stretch;">
         <div style="width:28px;display:flex;flex-direction:column;justify-content:space-between;padding-top:6px;padding-bottom:16px;font-size:0.65rem;font-weight:700;color:var(--muted);text-align:right;padding-right:5px;flex-shrink:0;">
