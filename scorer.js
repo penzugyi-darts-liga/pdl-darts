@@ -924,10 +924,11 @@ function renderScorerPlayerColumn(idx, p, started) {
   const hints = (sc.isDoubleOut && isActive && p.currentScore <= 170) ? getCheckoutHints(p.currentScore) : [];
   const isMatchStarter = started && sc.matchStarter === idx;
   const isStarterPicked = !started && sc.starterSelected && sc.matchStarter === idx;
+  const lastFiveThrows = (p.currentLegThrows || []).slice(-5);
 
   const middleListHtml = hints.length
     ? hints.slice(0, 3).map(h => `<div class="sc-hint-item">${esc(h)}</div>`).join("")
-    : (p.currentLegThrows || []).map(v => `<div class="sc-throw-item">${v}</div>`).join("");
+    : lastFiveThrows.map(v => `<div class="sc-throw-item">${v}</div>`).join("");
 
   return `
     <div class="sc-col" style="opacity:${alpha};background:${isActive ? "rgba(33,150,243,0.05)" : "transparent"};">
