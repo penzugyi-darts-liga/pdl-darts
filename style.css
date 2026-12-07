@@ -404,7 +404,7 @@ body.scorer-active #view-scorer .section {
 .sc-shell {
   border-radius: 12px;
   overflow: hidden;
-  background: var(--surface-elevated);
+  background: var(--bg);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -429,21 +429,21 @@ body.scorer-active #view-scorer .section {
 
 .sc-center-divider {
   background: var(--menu-border);
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 .sc-center-gear {
   position: absolute;
-  top: 4px;
+  top: 6px;
   left: 50%;
   transform: translateX(-50%);
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 1px solid var(--menu-border);
-  background: var(--surface-elevated);
+  border: none;
+  background: transparent;
   color: var(--accent);
-  font-size: 0.95rem;
+  font-size: 1.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -452,19 +452,25 @@ body.scorer-active #view-scorer .section {
 }
 
 .sc-col {
-  padding: 6px 5px;
+  padding: 8px 6px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: 0;
   height: 100%;
+  background: transparent;
+}
+
+.sc-col.is-active {
+  background: rgba(121, 85, 72, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .sc-team-btn {
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: clamp(0.64rem, 2.5vw, 0.78rem);
+  font-size: clamp(0.68rem, 2.7vw, 0.82rem);
   font-weight: 800;
   padding: 1px 5px;
   border-radius: 6px;
@@ -479,18 +485,18 @@ body.scorer-active #view-scorer .section {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  margin-top: 1px;
+  gap: 4px;
+  margin-top: 2px;
   max-width: 100%;
 }
 
 .sc-flag {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
 }
 
 .sc-turn-arrow {
   color: var(--accent);
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 900;
 }
 
@@ -499,7 +505,7 @@ body.scorer-active #view-scorer .section {
   border: none;
   background: transparent;
   color: var(--text);
-  font-size: clamp(0.92rem, 4.2vw, 1.35rem);
+  font-size: clamp(1.25rem, 5.8vw, 1.65rem);
   font-weight: 900;
   padding: 1px 4px;
   border-radius: 6px;
@@ -520,11 +526,11 @@ body.scorer-active #view-scorer .section {
 
 .sc-mini-pill {
   border: 1px solid var(--menu-border);
-  background: rgba(128, 128, 128, 0.12);
+  background: var(--menu-bg);
   color: var(--text);
   border-radius: 6px;
-  padding: 2px 6px;
-  font-size: clamp(0.62rem, 2.5vw, 0.76rem);
+  padding: 2px 7px;
+  font-size: clamp(0.64rem, 2.5vw, 0.78rem);
   font-weight: 800;
   cursor: pointer;
 }
@@ -538,39 +544,40 @@ body.scorer-active #view-scorer .section {
 .sc-leg-badges {
   display: flex;
   gap: 4px;
-  margin: 2px 0 5px;
+  margin: 4px 0 8px;
   cursor: pointer;
 }
 
 .sc-badge-set {
-  background: rgba(33, 150, 243, 0.16);
+  background: rgba(121, 85, 72, 0.14);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
-  font-size: 0.64rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  padding: 2px 6px;
-  border-radius: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
 }
 
 .sc-badge-leg {
-  background: var(--bg);
+  background: var(--menu-bg);
   border: 1px solid var(--menu-border);
   color: var(--text);
-  font-size: 0.64rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 6px;
+  padding: 3px 9px;
+  border-radius: 8px;
 }
 
 .sc-score-box {
   width: 100%;
-  min-height: clamp(50px, 8.5dvh, 92px);
-  border-radius: 8px;
-  background: var(--bg);
-  border: 2px solid var(--menu-border);
+  min-height: clamp(72px, 11dvh, 108px);
+  border-radius: 9px;
+  background: var(--menu-bg);
+  border: 2px solid transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(2rem, 9.5vw, 3.8rem);
+  font-size: clamp(2.8rem, 13vw, 4.2rem);
   font-weight: 900;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -604,7 +611,7 @@ body.scorer-active #view-scorer .section {
 }
 
 .sc-throw-item {
-  font-size: clamp(0.95rem, 4.1vw, 1.35rem);
+  font-size: clamp(1.15rem, 4.8vw, 1.5rem);
   font-weight: 800;
   color: var(--muted);
   line-height: 1.2;
@@ -612,15 +619,15 @@ body.scorer-active #view-scorer .section {
 }
 
 .sc-hint-item {
-  font-size: clamp(0.86rem, 3.6vw, 1.18rem);
+  font-size: clamp(0.95rem, 4vw, 1.25rem);
   font-weight: 900;
   color: var(--accent);
   line-height: 1.25;
 }
 
 .sc-buf-display {
-  height: clamp(28px, 4.8dvh, 46px);
-  font-size: clamp(1.35rem, 6.5vw, 2.4rem);
+  height: clamp(42px, 6.5dvh, 64px);
+  font-size: clamp(2.4rem, 11vw, 3.4rem);
   font-weight: 900;
   color: var(--accent);
   display: flex;
@@ -628,6 +635,7 @@ body.scorer-active #view-scorer .section {
   justify-content: center;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
+  line-height: 1;
 }
 
 .sc-footer-bar {
@@ -635,10 +643,11 @@ body.scorer-active #view-scorer .section {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: clamp(0.66rem, 2.6vw, 0.82rem);
-  padding: 5px 7px;
-  border-radius: 7px;
-  background: rgba(128, 128, 128, 0.08);
+  font-size: clamp(0.72rem, 2.8vw, 0.88rem);
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--menu-bg);
+  background: color-mix(in srgb, var(--menu-bg) 75%, transparent);
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -647,27 +656,27 @@ body.scorer-active #view-scorer .section {
 .sc-keypad {
   background: var(--menu-bg);
   border-top: 1px solid var(--menu-border);
-  padding: 5px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .sc-key-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
+  gap: 6px;
 }
 
 .sc-key-btn {
   position: relative;
-  height: clamp(36px, 5.4dvh, 54px);
+  height: clamp(38px, 5.5dvh, 54px);
   border-radius: 8px;
   border: 1px solid var(--menu-border);
   background: transparent;
   color: var(--text);
-  font-size: clamp(1rem, 4.4vw, 1.4rem);
+  font-size: clamp(1.05rem, 4.5vw, 1.4rem);
   font-weight: 900;
   cursor: pointer;
   display: flex;
@@ -685,7 +694,7 @@ body.scorer-active #view-scorer .section {
   position: absolute;
   top: 2px;
   right: 5px;
-  font-size: clamp(0.56rem, 2.2vw, 0.72rem);
+  font-size: clamp(0.58rem, 2.2vw, 0.72rem);
   font-weight: 800;
   color: var(--accent);
 }
@@ -2310,12 +2319,12 @@ select.full-select {
   }
 
   .sc-team-btn {
-    font-size: 0.9rem;
+    font-size: 0.95rem;
   }
 
   .sc-name-btn,
   .sc-name-btn.sub {
-    font-size: 1.55rem;
+    font-size: 1.85rem;
   }
 
   .sc-mini-pill {
@@ -2325,30 +2334,30 @@ select.full-select {
 
   .sc-badge-leg,
   .sc-badge-set {
-    font-size: 0.82rem;
-    padding: 4px 10px;
+    font-size: 0.86rem;
+    padding: 4px 11px;
   }
 
   .sc-score-box {
-    min-height: 102px;
-    font-size: 3.8rem;
+    min-height: 112px;
+    font-size: 4.4rem;
   }
 
   .sc-throw-item {
-    font-size: 1.5rem;
+    font-size: 1.65rem;
   }
 
   .sc-hint-item {
-    font-size: 1.35rem;
+    font-size: 1.45rem;
   }
 
   .sc-buf-display {
-    height: 52px;
-    font-size: 2.5rem;
+    height: 66px;
+    font-size: 3.4rem;
   }
 
   .sc-footer-bar {
-    font-size: 0.95rem;
+    font-size: 0.98rem;
     padding: 8px 12px;
   }
 
