@@ -182,8 +182,9 @@ function getKnownNameSuggestions() {
 
   if (d?.players) {
     for (const p of d.players) {
-      if (p.name && !seenPlayers.has(p.name.toLowerCase())) {
-        seenPlayers.add(p.name.toLowerCase());
+      const pk = makePlayerKey(p.name, p.team);
+      if (p.name && !seenPlayers.has(pk)) {
+        seenPlayers.add(pk);
         playerItems.push({ value: p.name, sub: p.team || "Játékos", isTeam: false });
       }
     }
@@ -560,7 +561,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 13</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -831,7 +832,7 @@ async function exportExcelData() {
   const rowsAlpha = [headerRow2];
   const nevsorJatekosok = [...jatekosok].sort((a, b) => a.name.localeCompare(b.name, "hu"));
   nevsorJatekosok.forEach((stat, idx) => {
-    const origRank = jatekosok.findIndex(x => x.name === stat.name) + 1;
+    const origRank = jatekosok.findIndex(x => makePlayerKey(x.name, x.team) === makePlayerKey(stat.name, stat.team)) + 1;
     rowsAlpha.push(buildPlayerExcelRow(origRank, stat, idx % 2 === 1, styles));
   });
   XLSX.utils.book_append_sheet(wb, makeSheetFromStyledRows(rowsAlpha, [12, 24, 18, 13, 11, 13, 14, 15, 12, 10, 10, 11, 11]), "Névsor");
@@ -891,7 +892,10 @@ async function exportExcelData() {
         const hivatalos = resolver(rawPlayer, teamHint);
         if (!hivatalos || writtenSet.has(hivatalos)) return "";
         writtenSet.add(hivatalos);
-        const stat = extrasList.find(s => resolver(s.nev, s.csapat).trim() === hivatalos.trim());
+        const stat = extrasList.find(s =>
+          resolver(s.nev, s.csapat).trim() === hivatalos.trim() &&
+          (!s.csapat || normTeam(s.csapat) === teamHint)
+        );
         if (!stat) return "";
         const parts = [];
         if (Number(stat.d_170 || 0) > 0) parts.push(Number(stat.d_170) > 1 ? `${stat.d_170}x 170+` : "170+");
@@ -1227,7 +1231,7 @@ function renderHome() {
   const medals = ["🥇", "🥈", "🥉"];
   const showPlayoffBanner = isRegularSeasonFinished();
   const favPlayer = findHighlightedPlayer();
-  const favInTop3 = favPlayer ? top3.some(p => p.name.toLowerCase() === favPlayer.name.toLowerCase()) : false;
+  const favInTop3 = favPlayer ? top3.some(p => makePlayerKey(p.name, p.team) === makePlayerKey(favPlayer.name, favPlayer.team)) : false;
 
   const favForm = favPlayer
     ? [...(favPlayer.historyMatches || [])].reverse().slice(-5).map(m => m.win ? "GY" : "V")
@@ -1532,14 +1536,25 @@ function fillRecordSelectors(players) {
   if (st.recTab === "individual") {
     const q = st.recPlayerQuery.trim().toLowerCase();
     const filtered = players
-      .filter(p => !q || p.name.toLowerCase().includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name, "hu"));
+      .filter(p => !q || `${p.name} ${p.team}`.toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name, "hu") || a.team.localeCompare(b.team, "hu"));
+    const dupNames = new Set();
+    const seenN = new Set();
+    filtered.forEach(p => {
+      const nl = p.name.toLowerCase();
+      if (seenN.has(nl)) dupNames.add(nl);
+      seenN.add(nl);
+    });
     cachedRecordPlayerOptions = [
       { value: "", label: `-- Összes játékos (${filtered.length}) --` },
-      ...filtered.map(p => ({ value: p.name, label: p.name }))
+      ...filtered.map(p => ({
+        value: makePlayerKey(p.name, p.team),
+        label: dupNames.has(p.name.toLowerCase()) ? `${p.name} (${p.team})` : p.name
+      }))
     ];
+    const selObj = cachedRecordPlayerOptions.find(o => o.value === st.recSelectedPlayer);
     const pLbl = document.getElementById("rec-player-label");
-    if (pLbl) pLbl.textContent = st.recSelectedPlayer || `-- Összes játékos (${filtered.length}) --`;
+    if (pLbl) pLbl.textContent = selObj ? selObj.label : `-- Összes játékos (${filtered.length}) --`;
   }
 }
 
@@ -1561,7 +1576,7 @@ function renderRanglista() {
   });
 
   if (st.tab === "Névsor") {
-    rows = [...rows].sort((a, b) => a.name.localeCompare(b.name, "hu"));
+    rows = [...rows].sort((a, b) => a.name.localeCompare(b.name, "hu") || a.team.localeCompare(b.team, "hu"));
   }
 
   if (!rows.length) {
@@ -1586,8 +1601,9 @@ function renderRanglista() {
 
   const body = rows.map((p, idx) => {
     const pos = st.tab === "Névsor" ? p.rank : (idx + 1);
-    const isOpen = st.expandedName === p.name;
-    const ptsHistory = catHistMap.get(p.name.toLowerCase()) || [];
+    const pk = makePlayerKey(p.name, p.team);
+    const isOpen = st.expandedName === pk;
+    const ptsHistory = catHistMap.get(pk) || catHistMap.get(p.name.toLowerCase()) || [];
     const favCls = isFavoriteMatch(p.name, p.team) ? "fav-highlight" : "";
 
     let detailsHtml = "";
@@ -1618,7 +1634,7 @@ function renderRanglista() {
     }
 
     return `
-      <div class="p-card neu-card ${favCls}" data-player="${esc(p.name)}">
+      <div class="p-card neu-card ${favCls}" data-player="${esc(pk)}">
         <div class="p-row-top">
           <div class="rank-wrap">
             <div class="rank-main">${medal(pos)}</div>
@@ -1643,8 +1659,8 @@ function renderRanglista() {
 
   out.querySelectorAll(".p-card").forEach(card => {
     card.addEventListener("click", () => {
-      const name = card.dataset.player;
-      st.expandedName = st.expandedName === name ? null : name;
+      const pk = card.dataset.player;
+      st.expandedName = st.expandedName === pk ? null : pk;
       renderRanglista();
     });
   });
@@ -2012,12 +2028,15 @@ function renderRekord() {
   const rb = d.recordsBundle;
 
   if (st.recTab === "individual" && st.recSelectedPlayer) {
-    const p = d.players.find(x => x.name === st.recSelectedPlayer);
+    const p = d.players.find(x =>
+      makePlayerKey(x.name, x.team) === st.recSelectedPlayer || x.name === st.recSelectedPlayer
+    );
     if (!p) {
       out.textContent = "Nincs találat erre a játékosra.";
       return;
     }
-    const histList = d.rankHistory?.["Összes"]?.get(p.name.toLowerCase()) || [];
+    const pk = makePlayerKey(p.name, p.team);
+    const histList = d.rankHistory?.["Összes"]?.get(pk) || d.rankHistory?.["Összes"]?.get(p.name.toLowerCase()) || [];
     const matchRows = p.historyMatches.map(m => `
       <div class="mh-row">
         <div class="mh-round">${esc(extractRoundLabel(m.round, 0))}</div>
@@ -2073,7 +2092,8 @@ function renderRekord() {
 
     out.innerHTML = `<div class="p-list">` + list.map((p, idx) => {
       const pos = idx + 1;
-      const key = `ind__${p.name}`;
+      const pk = makePlayerKey(p.name, p.team);
+      const key = `ind__${pk}`;
       const isOpen = isClickable && st.expandedRecordKey === key;
       const favCls = isFavoriteMatch(p.name, p.team) ? "fav-highlight" : "";
 
@@ -2118,7 +2138,7 @@ function renderRekord() {
             </div>
           `;
         } else if (type === "Legmagasabb meccsátlag") {
-          const info = rb?.playerMaxAvgCtx?.get(p.name.toLowerCase());
+          const info = rb?.playerMaxAvgCtx?.get(pk);
           expandHtml = `
             <div class="team-expand-box">
               <div class="team-expand-title">ELÉRVE</div>
@@ -2126,7 +2146,7 @@ function renderRekord() {
             </div>
           `;
         } else {
-          const ctxArr = rb?.playerCtx?.get(p.name.toLowerCase())?.get(type) || [];
+          const ctxArr = rb?.playerCtx?.get(pk)?.get(type) || [];
           expandHtml = `
             <div class="team-expand-box">
               <div class="team-expand-title">RÉSZLETEZÉS</div>
