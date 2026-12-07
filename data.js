@@ -244,6 +244,12 @@ const normTeam = t => {
   return s.toUpperCase();
 };
 
+const makePlayerKey = (name, team) => {
+  const n = String(name || "").trim().toLowerCase();
+  const t = normTeam(team).toLowerCase();
+  return t ? `${t}|${n}` : n;
+};
+
 const parsePair = str => {
   if (!str || typeof str !== "string") return null;
   const p = str.split(":").map(x => Number(x.trim()));
@@ -332,11 +338,11 @@ function recomputeAllFromRaw(baseRawMatches, playerMetaMap, resolver, teamRoster
   const prevRanking = computeIndividualRanking(prevMatches, playerMetaMap, resolver);
 
   const prevPosMap = new Map();
-  prevRanking.forEach((item, idx) => prevPosMap.set(item.name.toLowerCase(), idx + 1));
+  prevRanking.forEach((item, idx) => prevPosMap.set(makePlayerKey(item.name, item.team), idx + 1));
 
   const players = currentRanking.map((p, idx) => {
     const currPos = idx + 1;
-    const prevPos = prevPosMap.get(p.name.toLowerCase());
+    const prevPos = prevPosMap.get(makePlayerKey(p.name, p.team));
     const trend = prevPos ? (prevPos - currPos) : 0;
     return { ...p, rank: currPos, trend };
   });
@@ -370,12 +376,13 @@ function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
   const ensureP = (raw, teamHint) => {
     const official = resolver(raw, teamHint);
     if (!official || isPairName(official)) return null;
-    const key = official.toLowerCase();
+    const teamClean = normTeam(teamHint);
+    const key = makePlayerKey(official, teamClean);
     if (!pMap.has(key)) {
-      const meta = playerMetaMap.get(key);
+      const meta = playerMetaMap.get(key) || playerMetaMap.get(official.toLowerCase());
       pMap.set(key, {
         name: official,
-        team: normTeam(meta?.team || teamHint),
+        team: normTeam(meta?.team || teamClean),
         sex: meta?.sex || "Férfi",
         legW: 0,
         legL: 0,
@@ -394,7 +401,7 @@ function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
       });
     }
     const p = pMap.get(key);
-    if (!p.team && teamHint) p.team = normTeam(teamHint);
+    if (!p.team && teamClean) p.team = teamClean;
     return p;
   };
 
@@ -431,7 +438,8 @@ function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
           }
           if (ha > 0) {
             hp.avgSum += ha;
-            avgCntMap.set(hp.name.toLowerCase(), (avgCntMap.get(hp.name.toLowerCase()) || 0) + 1);
+            const hk = makePlayerKey(hp.name, hp.team || hTeam);
+            avgCntMap.set(hk, (avgCntMap.get(hk) || 0) + 1);
           }
           hp.historyMatches.push({
             round: m.forduloNev || roundShort,
@@ -459,7 +467,8 @@ function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
           }
           if (va > 0) {
             vp.avgSum += va;
-            avgCntMap.set(vp.name.toLowerCase(), (avgCntMap.get(vp.name.toLowerCase()) || 0) + 1);
+            const vk = makePlayerKey(vp.name, vp.team || vTeam);
+            avgCntMap.set(vk, (avgCntMap.get(vk) || 0) + 1);
           }
           vp.historyMatches.push({
             round: m.forduloNev || roundShort,
@@ -476,8 +485,10 @@ function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
     if (Array.isArray(m.statisztikak)) {
       for (const s of m.statisztikak) {
         if (isPairName(s.nev)) continue;
-        const official = resolver(s.nev, s.csapat);
-        const p = pMap.get(official.toLowerCase());
+        const sTeam = normTeam(s.csapat);
+        const official = resolver(s.nev, sTeam);
+        const p = pMap.get(makePlayerKey(official, sTeam)) ||
+          Array.from(pMap.values()).find(x => x.name.toLowerCase() === official.toLowerCase() && (!sTeam || x.team === sTeam));
         if (!p) continue;
         p.d140 += Number(s.d_140 || 0);
         p.d170 += Number(s.d_170 || 0);
@@ -489,7 +500,7 @@ function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
 
   return Array.from(pMap.values())
     .map(p => {
-      const cnt = avgCntMap.get(p.name.toLowerCase()) || 0;
+      const cnt = avgCntMap.get(makePlayerKey(p.name, p.team)) || 0;
       const avg = cnt > 0 ? p.avgSum / cnt : 0;
       const extraPts = (p.d170 * 2) + (p.do100 * 2) + (p.d140 * 1) + (p.co70 * 1);
       const pts = p.wins + extraPts;
@@ -552,8 +563,8 @@ function computeRankHistory(rawMatches, playerMetaMap, resolver) {
           if (isPairName(g.hazai) || isPairName(g.vendeg)) continue;
           const hn = resolver(g.hazai, ht);
           const vn = resolver(g.vendeg, vt);
-          if (hn) activePlayers.add(hn.toLowerCase());
-          if (vn) activePlayers.add(vn.toLowerCase());
+          if (hn) activePlayers.add(makePlayerKey(hn, ht));
+          if (vn) activePlayers.add(makePlayerKey(vn, vt));
         }
       }
     }
@@ -567,7 +578,7 @@ function computeRankHistory(rawMatches, playerMetaMap, resolver) {
 
     for (const cat of ["Férfi", "Női", "Összes"]) {
       lists[cat].forEach((p, idx) => {
-        const key = p.name.toLowerCase();
+        const key = makePlayerKey(p.name, p.team);
         const teamPlayed = !p.team || activeTeams.has(p.team);
         const missed = !activePlayers.has(key) || !teamPlayed;
         if (!historyMap[cat].has(key)) historyMap[cat].set(key, []);
@@ -590,9 +601,9 @@ function computeRecordsBundle(rawMatches, resolver) {
   const teamExtraCtx = new Map();
   const teamMaxAvgCtx = new Map();
 
-  const addPlayerCtx = (pName, typeKey, roundName, oppTeam, count) => {
+  const addPlayerCtx = (pName, pTeam, typeKey, roundName, oppTeam, count) => {
     if (!pName || isPairName(pName) || count <= 0) return;
-    const pk = pName.toLowerCase();
+    const pk = makePlayerKey(pName, pTeam);
     if (!playerCtx.has(pk)) playerCtx.set(pk, new Map());
     const tMap = playerCtx.get(pk);
     if (!tMap.has(typeKey)) tMap.set(typeKey, []);
@@ -641,18 +652,20 @@ function computeRecordsBundle(rawMatches, resolver) {
       if (ha > 0) {
         hAvgs.push(ha);
         if (hn) {
-          const prev = playerMaxAvgCtx.get(hn.toLowerCase());
+          const hk = makePlayerKey(hn, hTeam);
+          const prev = playerMaxAvgCtx.get(hk);
           if (!prev || ha > prev.avg) {
-            playerMaxAvgCtx.set(hn.toLowerCase(), { roundName, oppTeam: vTeam, avg: ha });
+            playerMaxAvgCtx.set(hk, { roundName, oppTeam: vTeam, avg: ha });
           }
         }
       }
       if (va > 0) {
         vAvgs.push(va);
         if (vn) {
-          const prev = playerMaxAvgCtx.get(vn.toLowerCase());
+          const vk = makePlayerKey(vn, vTeam);
+          const prev = playerMaxAvgCtx.get(vk);
           if (!prev || va > prev.avg) {
-            playerMaxAvgCtx.set(vn.toLowerCase(), { roundName, oppTeam: hTeam, avg: va });
+            playerMaxAvgCtx.set(vk, { roundName, oppTeam: hTeam, avg: va });
           }
         }
       }
@@ -670,14 +683,17 @@ function computeRecordsBundle(rawMatches, resolver) {
     }
 
     for (const s of extras) {
-      const pName = resolver(s.nev, s.csapat);
+      const sTeam = normTeam(s.csapat);
+      const pName = resolver(s.nev, sTeam);
       if (!pName) continue;
       const matchRow = rows.find(g => {
         const hn = resolver(g.hazai, hTeam);
         const vn = resolver(g.vendeg, vTeam);
-        return hn === pName || vn === pName;
+        return (hn === pName && (!sTeam || sTeam === hTeam)) || (vn === pName && (!sTeam || sTeam === vTeam));
       });
-      const isHome = matchRow ? resolver(matchRow.hazai, hTeam) === pName : normTeam(s.csapat) === hTeam;
+      const isHome = matchRow
+        ? (resolver(matchRow.hazai, hTeam) === pName && (!sTeam || sTeam === hTeam))
+        : (sTeam === hTeam);
       const ownTeam = isHome ? hTeam : vTeam;
       const oppTeam = isHome ? vTeam : hTeam;
 
@@ -688,11 +704,11 @@ function computeRecordsBundle(rawMatches, resolver) {
       const sumExtra = (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1);
 
       if (!isPairName(pName)) {
-        addPlayerCtx(pName, "Összes extra pont", roundName, oppTeam, sumExtra);
-        addPlayerCtx(pName, "Legtöbb 170+", roundName, oppTeam, d170);
-        addPlayerCtx(pName, "Legtöbb 140+", roundName, oppTeam, d140);
-        addPlayerCtx(pName, "Legtöbb DO 100+", roundName, oppTeam, do100);
-        addPlayerCtx(pName, "Legtöbb DO 70+", roundName, oppTeam, co70);
+        addPlayerCtx(pName, ownTeam, "Összes extra pont", roundName, oppTeam, sumExtra);
+        addPlayerCtx(pName, ownTeam, "Legtöbb 170+", roundName, oppTeam, d170);
+        addPlayerCtx(pName, ownTeam, "Legtöbb 140+", roundName, oppTeam, d140);
+        addPlayerCtx(pName, ownTeam, "Legtöbb DO 100+", roundName, oppTeam, do100);
+        addPlayerCtx(pName, ownTeam, "Legtöbb DO 70+", roundName, oppTeam, co70);
       }
 
       addTeamExtraCtx(ownTeam, "Összes extra pont", roundName, oppTeam, pName, sumExtra);
@@ -779,9 +795,16 @@ function computeRecordsBundle(rawMatches, resolver) {
       }
 
       for (const s of (m.statisztikak || [])) {
-        const pName = resolver(s.nev, s.csapat);
-        const matchRow = rows.find(g => resolver(g.hazai, hTeam) === pName || resolver(g.vendeg, vTeam) === pName);
-        const isHome = matchRow ? resolver(matchRow.hazai, hTeam) === pName : normTeam(s.csapat) === hTeam;
+        const sTeam = normTeam(s.csapat);
+        const pName = resolver(s.nev, sTeam);
+        const matchRow = rows.find(g => {
+          const hn = resolver(g.hazai, hTeam);
+          const vn = resolver(g.vendeg, vTeam);
+          return (hn === pName && (!sTeam || sTeam === hTeam)) || (vn === pName && (!sTeam || sTeam === vTeam));
+        });
+        const isHome = matchRow
+          ? (resolver(matchRow.hazai, hTeam) === pName && (!sTeam || sTeam === hTeam))
+          : (sTeam === hTeam);
         const tObj = ensure(isHome ? hTeam : vTeam);
         if (!tObj) continue;
         const d170 = Number(s.d_170 || 0);
@@ -1090,7 +1113,10 @@ async function loadSeason(season) {
       if (!official) continue;
       const team = normTeam(row.csapat);
       const sex = row.nem || "Férfi";
-      playerMetaMap.set(official.toLowerCase(), { name: official, team, sex });
+      playerMetaMap.set(makePlayerKey(official, team), { name: official, team, sex });
+      if (!playerMetaMap.has(official.toLowerCase())) {
+        playerMetaMap.set(official.toLowerCase(), { name: official, team, sex });
+      }
       aliasMap.set(official.toLowerCase(), official);
       if (row.becenev) aliasMap.set(String(row.becenev).trim().toLowerCase(), official);
       const parts = official.split(" ");
