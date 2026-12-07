@@ -2286,21 +2286,27 @@ select.full-select {
     font-size: 0.84rem;
   }
 
-  .sc-shell {
+  body.scorer-active #view-scorer .section {
     max-width: 480px;
+    margin: 0 auto;
+    padding: 8px 10px 10px;
+  }
+
+  .sc-shell {
+    max-width: 460px;
     width: 100%;
     margin: 0 auto;
-    height: calc(100dvh - 104px);
-    min-height: 480px;
+    height: calc(100dvh - 108px);
+    min-height: 460px;
   }
 
   .sc-score-box {
-    min-height: 76px;
-    font-size: 3.1rem;
+    min-height: 68px;
+    font-size: 2.9rem;
   }
 
   .sc-key-btn {
-    height: 48px;
+    height: 46px;
     font-size: 1.2rem;
   }
 
