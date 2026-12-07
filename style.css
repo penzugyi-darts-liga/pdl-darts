@@ -2288,58 +2288,79 @@ select.full-select {
   }
 
   body.scorer-active #view-scorer .section {
-    max-width: 420px;
+    max-width: none;
     width: 100%;
-    margin: 0 auto;
-    padding: 6px 8px 8px;
+    padding: 8px 12px 10px;
   }
 
   body.scorer-active #scorer-out {
-    display: flex;
-    justify-content: center;
+    display: block;
     width: 100%;
   }
 
   .sc-shell {
-    max-width: 400px;
+    max-width: none;
     width: 100%;
-    margin: 0 auto;
-    align-self: center;
     height: calc(100dvh - 106px);
-    min-height: 460px;
+    min-height: 520px;
   }
 
   .sc-col {
-    padding: 5px 4px;
+    padding: 10px 14px;
+  }
+
+  .sc-team-btn {
+    font-size: 0.9rem;
   }
 
   .sc-name-btn,
   .sc-name-btn.sub {
-    font-size: 1rem;
+    font-size: 1.55rem;
+  }
+
+  .sc-mini-pill {
+    font-size: 0.85rem;
+    padding: 4px 10px;
+  }
+
+  .sc-badge-leg,
+  .sc-badge-set {
+    font-size: 0.82rem;
+    padding: 4px 10px;
   }
 
   .sc-score-box {
-    min-height: 62px;
-    font-size: 2.5rem;
+    min-height: 102px;
+    font-size: 3.8rem;
   }
 
   .sc-throw-item {
-    font-size: 1rem;
+    font-size: 1.5rem;
+  }
+
+  .sc-hint-item {
+    font-size: 1.35rem;
   }
 
   .sc-buf-display {
-    height: 34px;
-    font-size: 1.65rem;
+    height: 52px;
+    font-size: 2.5rem;
   }
 
   .sc-footer-bar {
-    font-size: 0.7rem;
-    padding: 4px 5px;
+    font-size: 0.95rem;
+    padding: 8px 12px;
   }
 
   .sc-key-btn {
-    height: 42px;
-    font-size: 1.1rem;
+    height: 62px;
+    font-size: 1.55rem;
+  }
+
+  .sc-key-sub {
+    font-size: 0.82rem;
+    top: 4px;
+    right: 8px;
   }
 
   .section {
