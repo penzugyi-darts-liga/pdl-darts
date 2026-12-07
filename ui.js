@@ -240,6 +240,7 @@ function bindNameAutocomplete(inputEl, listEl) {
 function switchView(nextView) {
   if (nextView !== "fixer" && nextView !== "scorer") st.prevView = nextView;
   st.view = nextView;
+  document.body.classList.toggle("scorer-active", nextView === "scorer");
   document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
   const target = document.getElementById(`view-${nextView}`);
   if (target) target.classList.add("active");
