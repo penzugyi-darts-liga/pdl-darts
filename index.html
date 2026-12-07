@@ -137,7 +137,11 @@
 
         <div class="filters">
           <input type="search" id="q-input" placeholder="Név vagy csapat keresése..." />
-          <select id="team-select"><option value="">Minden csapat</option></select>
+          <button type="button" id="team-picker-btn" class="round-picker-btn" style="flex:1 1 135px;">
+            <span id="team-picker-label">Minden csapat</span>
+            <span>▾</span>
+          </button>
+          <select id="team-select" style="display:none;"><option value="">Minden csapat</option></select>
         </div>
 
         <div id="ranglista-out" class="muted">Betöltés...</div>
@@ -208,12 +212,20 @@
         </div>
 
         <div class="filters">
-          <select id="rec-type-select" class="full-select"></select>
+          <button type="button" id="rec-type-btn" class="round-picker-btn">
+            <span id="rec-type-label">Legtöbb győzelem</span>
+            <span>▾</span>
+          </button>
+          <select id="rec-type-select" class="full-select" style="display:none;"></select>
         </div>
 
         <div id="rec-player-filter" class="filters">
           <input type="search" id="rec-player-search" placeholder="Játékos keresése (részletes adatlap)..." />
-          <select id="rec-player-select"><option value="">-- Összes játékos --</option></select>
+          <button type="button" id="rec-player-btn" class="round-picker-btn" style="flex:1 1 150px;">
+            <span id="rec-player-label">-- Összes játékos --</span>
+            <span>▾</span>
+          </button>
+          <select id="rec-player-select" style="display:none;"><option value="">-- Összes játékos --</option></select>
         </div>
 
         <div id="rekord-out" class="muted">Betöltés...</div>
@@ -226,11 +238,29 @@
           <h2>Összecsapás Elemzése</h2>
         </div>
         <div class="vs-pickers">
-          <select id="vs-home-select"><option value="">Hazai Csapat</option></select>
+          <button type="button" id="vs-home-btn" class="round-picker-btn">
+            <span id="vs-home-label">Hazai Csapat</span>
+            <span>▾</span>
+          </button>
           <div class="vs-label">VS</div>
-          <select id="vs-away-select"><option value="">Vendég Csapat</option></select>
+          <button type="button" id="vs-away-btn" class="round-picker-btn">
+            <span id="vs-away-label">Vendég Csapat</span>
+            <span>▾</span>
+          </button>
+          <select id="vs-home-select" style="display:none;"><option value="">Hazai Csapat</option></select>
+          <select id="vs-away-select" style="display:none;"><option value="">Vendég Csapat</option></select>
         </div>
         <div id="vs-out" class="muted">Válassz két csapatot az összehasonlításhoz.</div>
+      </section>
+    </div>
+
+    <div id="view-scorer" class="view-panel">
+      <section class="section neu-card" style="padding:6px;">
+        <div class="sec-head" style="margin-bottom:6px;">
+          <h2>Darts Számláló</h2>
+          <button type="button" class="btn-secondary" id="scorer-back-btn">Vissza</button>
+        </div>
+        <div id="scorer-out"></div>
       </section>
     </div>
 
@@ -244,7 +274,11 @@
           </div>
         </div>
         <div class="filters">
-          <select id="fixer-round-select" class="full-select"></select>
+          <button type="button" id="fixer-round-btn" class="round-picker-btn">
+            <span id="fixer-round-label">Forduló</span>
+            <span>▾</span>
+          </button>
+          <select id="fixer-round-select" class="full-select" style="display:none;"></select>
         </div>
         <div id="fixer-out" class="muted">Betöltés...</div>
       </section>
@@ -260,6 +294,7 @@
   </div>
 
   <script src="data.js"></script>
+  <script src="scorer.js"></script>
   <script src="ui.js"></script>
 </body>
 </html>
