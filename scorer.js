@@ -347,6 +347,7 @@ function scorerProcessCheckout(dartsUsed) {
 
   if (isMatchWon || (sc.legsToWin === 1 && sc.setsToWin === 1)) {
     sc.matchWinner = clonePlayer(finalPlayer);
+    sc.chartZoom = 1;
     sc.lastCompletedMatchJson = JSON.stringify(buildScorerMatchPayload(), null, 2);
   } else if (isSetWon) {
     sc.setWinner = clonePlayer(finalPlayer);
@@ -501,6 +502,7 @@ function scorerResolveSuddenDeath() {
 
   if (isMatchWon || (sc.legsToWin === 1 && sc.setsToWin === 1)) {
     sc.matchWinner = clonePlayer(finalState);
+    sc.chartZoom = 1;
     sc.lastCompletedMatchJson = JSON.stringify(buildScorerMatchPayload(), null, 2);
   } else if (isSetWon) {
     sc.setWinner = clonePlayer(finalState);
@@ -845,11 +847,14 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
   const padB = 18;
   const uh = Math.max(1, h - padT - padB);
   const steps = Math.max(1, maxRounds - 1);
-  const spacingPx = 28 * z;
-  const plotW = Math.max(220, steps * spacingPx + 24);
+  const plotW = Math.round(260 * z);
+  const widthPct = Math.round(z * 100);
 
   const getX = i => maxRounds === 1 ? plotW / 2 : 12 + ((plotW - 24) / steps) * i;
   const getY = v => padT + uh - (((Math.max(minY, Math.min(maxY, v)) - minY) / yRange) * uh);
+
+  const effectiveSpacing = (plotW - 24) / steps;
+  const labelStep = effectiveSpacing >= 22 ? 1 : (effectiveSpacing >= 13 ? 2 : (effectiveSpacing >= 8 ? 5 : 10));
 
   const hLines = yLabels.map(lbl => {
     const y = getY(lbl).toFixed(1);
@@ -862,8 +867,11 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
   }).join("");
 
   const xLabels = Array.from({ length: maxRounds }, (_, i) => {
+    const r = i + 1;
+    const show = (r === 1) || (r === maxRounds) || (i % labelStep === 0);
+    if (!show) return "";
     const x = getX(i).toFixed(1);
-    return `<text x="${x}" y="${h - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#6b7688">${i + 1}</text>`;
+    return `<text x="${x}" y="${h - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#6b7688">${r}</text>`;
   }).join("");
 
   const buildCurve = arr => {
@@ -912,7 +920,7 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
           ${yLabels.map(l => `<span>${l}</span>`).join("")}
         </div>
         <div style="flex:1;overflow-x:auto;min-width:0;">
-          <svg viewBox="0 0 ${plotW} ${h}" width="${plotW}" height="${h}" style="display:block;max-width:none;">
+          <svg viewBox="0 0 ${plotW} ${h}" style="display:block;width:${widthPct}%;min-width:100%;height:${h}px;max-width:none;">
             ${hLines}
             ${vLines}
             ${legLines}
@@ -1096,7 +1104,9 @@ function renderScorerOverlays() {
             <div class="sc-stat-line"><strong>${sc.p1.countDO100Plus}</strong><span>DO 100+</span><strong>${sc.p2.countDO100Plus}</strong></div>
             <div class="sc-stat-line"><strong>${sc.p1.countDO70Plus}</strong><span>DO 70+</span><strong>${sc.p2.countDO70Plus}</strong></div>
           </div>
-          ${renderScorerThrowsChartSvg(p1N, p2N, sc.p1.matchRoundThrows, sc.p2.matchRoundThrows, legBounds, setBounds, sc.chartZoom)}
+          <div id="sc-chart-container">
+            ${renderScorerThrowsChartSvg(p1N, p2N, sc.p1.matchRoundThrows, sc.p2.matchRoundThrows, legBounds, setBounds, sc.chartZoom)}
+          </div>
           <div style="display:flex;justify-content:center;gap:6px;margin-top:8px;">
             <button type="button" class="btn-secondary" id="sc-zoom-out">−</button>
             <button type="button" class="btn-secondary" id="sc-zoom-in">+</button>
@@ -1113,13 +1123,28 @@ function renderScorerOverlays() {
       </div>
     `;
 
+    const updateChartOnly = () => {
+      const chartBox = document.getElementById("sc-chart-container");
+      if (chartBox) {
+        chartBox.innerHTML = renderScorerThrowsChartSvg(
+          p1N,
+          p2N,
+          sc.p1.matchRoundThrows,
+          sc.p2.matchRoundThrows,
+          legBounds,
+          setBounds,
+          sc.chartZoom
+        );
+      }
+    };
+
     document.getElementById("sc-zoom-out")?.addEventListener("click", () => {
       sc.chartZoom = Math.max(1, (sc.chartZoom || 1) - 0.5);
-      renderScorer();
+      updateChartOnly();
     });
     document.getElementById("sc-zoom-in")?.addEventListener("click", () => {
       sc.chartZoom = Math.min(4, (sc.chartZoom || 1) + 0.5);
-      renderScorer();
+      updateChartOnly();
     });
     document.getElementById("sc-copy-json")?.addEventListener("click", () => {
       const payload = sc.lastCompletedMatchJson || JSON.stringify(buildScorerMatchPayload(), null, 2);
