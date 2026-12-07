@@ -2287,18 +2287,21 @@ select.full-select {
   }
 
   .sc-shell {
-    height: calc(100dvh - 118px);
-    min-height: 540px;
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+    height: calc(100dvh - 104px);
+    min-height: 480px;
   }
 
   .sc-score-box {
-    min-height: 96px;
-    font-size: 3.8rem;
+    min-height: 76px;
+    font-size: 3.1rem;
   }
 
   .sc-key-btn {
-    height: 56px;
-    font-size: 1.35rem;
+    height: 48px;
+    font-size: 1.2rem;
   }
 
   .section {
