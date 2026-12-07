@@ -383,7 +383,7 @@ body.scorer-active #view-scorer .section {
   width: 100%;
   border: none;
   border-radius: 10px;
-  background: #6d4c41;
+  background: var(--accent);
   color: #ffffff;
   font-weight: 900;
   font-size: 0.9rem;
@@ -394,7 +394,8 @@ body.scorer-active #view-scorer .section {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(62, 39, 35, 0.28);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .scorer-launch-btn:active {
@@ -466,8 +467,7 @@ body.scorer-active #view-scorer .section {
 }
 
 .sc-col.is-active {
-  background: rgba(121, 85, 72, 0.08);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .sc-team-btn {
@@ -558,8 +558,7 @@ body.scorer-active #view-scorer .section {
 }
 
 .sc-badge-set {
-  background: rgba(121, 85, 72, 0.14);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent);
   font-size: 0.72rem;
   font-weight: 900;
@@ -658,8 +657,7 @@ body.scorer-active #view-scorer .section {
   font-size: clamp(0.72rem, 2.8vw, 0.88rem);
   padding: 5px 8px;
   border-radius: 8px;
-  background: var(--menu-bg);
-  background: color-mix(in srgb, var(--menu-bg) 75%, transparent);
+  background: color-mix(in srgb, var(--menu-bg) 82%, transparent);
   margin-top: 3px;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
