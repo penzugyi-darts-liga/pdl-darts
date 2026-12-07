@@ -561,7 +561,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 15</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -1987,33 +1987,121 @@ function renderMatchesAndSchedule() {
   }
 
   if (sOut) {
+    if (typeof st.calTab === "undefined") st.calTab = "finished";
+    if (typeof st.expandedCalRound === "undefined") st.expandedCalRound = null;
+
     const groups = new Map();
     for (const m of allRaw) {
       const rn = String(m.forduloNev || "Forduló").trim();
       if (!groups.has(rn)) groups.set(rn, []);
       groups.get(rn).push(m);
     }
-    const sortedRounds = Array.from(groups.keys()).sort((a, b) => getRoundSortKey(b) - getRoundSortKey(a));
-    sOut.innerHTML = `<div class="dash-stack">` + sortedRounds.map(rn => {
-      const items = groups.get(rn);
-      const dt = items[0]?.datum || "";
-      return `
-        <div class="p-card neu-card" style="cursor:default;">
-          <div class="team-detail-top" style="margin-bottom:6px;">
-            <span class="team-detail-name">${esc(formatShortRoundHeader(rn))}</span>
-            <span class="muted">${esc(dt)}</span>
-          </div>
-          <div class="team-sub-list">
-            ${items.map(it => `
-              <div class="team-sub-item">
-                <span class="team-sub-opp">${esc(normTeam(it.hazai_csapat))} vs ${esc(normTeam(it.vendeg_csapat))}</span>
-                <span class="team-sub-score">${esc(it.papir_vegeredmeny || "-")}</span>
+
+    const knownTeams = new Set([
+      ...(d.teamStandings?.baseRows || []).map(x => normTeam(x.team)),
+      ...(d.players || []).map(x => normTeam(x.team))
+    ].filter(Boolean));
+
+    const roundEntries = Array.from(groups.entries())
+      .map(([rn, items]) => {
+        const hasAnyResult = items.some(it => {
+          const pr = parsePair(it.papir_vegeredmeny);
+          if (pr && (pr.a > 0 || pr.b > 0)) return true;
+          return Array.isArray(it.meccsek) && it.meccsek.some(g => {
+            const lr = parsePair(g?.eredmeny);
+            return lr && (lr.a > 0 || lr.b > 0);
+          });
+        });
+        const playingTeams = new Set();
+        items.forEach(it => {
+          const ht = normTeam(it.hazai_csapat);
+          const vt = normTeam(it.vendeg_csapat);
+          if (ht) playingTeams.add(ht);
+          if (vt) playingTeams.add(vt);
+        });
+        const byeTeams = Array.from(knownTeams).filter(t => !playingTeams.has(t)).sort((a, b) => a.localeCompare(b, "hu"));
+        return {
+          rn,
+          items,
+          dt: items[0]?.datum || "",
+          isFinished: hasAnyResult,
+          byeTeams,
+          sortKey: getRoundSortKey(rn, items[0]?.fordulo)
+        };
+      });
+
+    const isActiveTab = st.calTab === "current";
+    const visibleRounds = roundEntries
+      .filter(r => (isActiveTab ? !r.isFinished : r.isFinished))
+      .sort((a, b) => isActiveTab ? (a.sortKey - b.sortKey) : (b.sortKey - a.sortKey));
+
+    if (!visibleRounds.length) {
+      st.expandedCalRound = null;
+    } else if (!st.expandedCalRound || !visibleRounds.some(r => r.rn === st.expandedCalRound)) {
+      st.expandedCalRound = visibleRounds[0].rn;
+    }
+
+    const tabsHtml = `
+      <div class="cal-tabs">
+        <button type="button" class="cal-tab-btn ${isActiveTab ? "active" : ""}" data-caltab="current">Aktuális</button>
+        <button type="button" class="cal-tab-btn ${!isActiveTab ? "active" : ""}" data-caltab="finished">Véget ért</button>
+      </div>
+    `;
+
+    const listHtml = !visibleRounds.length
+      ? `<div class="muted">${isActiveTab ? "Nincs hátralévő / aktuális forduló." : "Nincs még véget ért forduló."}</div>`
+      : `<div class="dash-stack">` + visibleRounds.map(r => {
+          const isOpen = st.expandedCalRound === r.rn;
+          const matchesHtml = r.items.map(it => `
+            <div class="cal-match-row">
+              <div class="cal-m-home">${esc(normTeam(it.hazai_csapat))}</div>
+              <div class="cal-m-vs">vs</div>
+              <div class="cal-m-away">${esc(normTeam(it.vendeg_csapat))}</div>
+            </div>
+          `).join("");
+
+          const byeHtml = r.byeTeams.length
+            ? `<div class="cal-bye-row">Pihenő: ${esc(r.byeTeams.join(", "))}</div>`
+            : "";
+
+          return `
+            <div class="cal-round-card" data-calround="${esc(r.rn)}">
+              <div class="cal-round-head">
+                <div class="cal-round-left">
+                  <div class="cal-round-icon">📅</div>
+                  <div>
+                    <div class="cal-round-title">${esc(formatShortRoundHeader(r.rn))}</div>
+                    ${r.dt ? `<div class="cal-round-date">${esc(r.dt)}</div>` : ""}
+                  </div>
+                </div>
+                <div class="cal-round-right">
+                  <span class="cal-status-pill ${r.isFinished ? "" : "active"}">${r.isFinished ? "Véget ért" : "Aktuális"}</span>
+                  <span class="mc-arrow">${isOpen ? "▴" : "▾"}</span>
+                </div>
               </div>
-            `).join("")}
-          </div>
-        </div>
-      `;
-    }).join("") + `</div>`;
+              ${isOpen ? `<div class="cal-round-body">${matchesHtml}${byeHtml}</div>` : ""}
+            </div>
+          `;
+        }).join("") + `</div>`;
+
+    sOut.innerHTML = tabsHtml + listHtml;
+
+    sOut.querySelectorAll("[data-caltab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        st.calTab = btn.dataset.caltab;
+        st.expandedCalRound = null;
+        renderMatchesAndSchedule();
+      });
+    });
+
+    sOut.querySelectorAll(".cal-round-card .cal-round-head").forEach(head => {
+      head.addEventListener("click", () => {
+        const card = head.closest(".cal-round-card");
+        const rn = card?.dataset.calround || null;
+        st.expandedCalRound = st.expandedCalRound === rn ? null : rn;
+        renderMatchesAndSchedule();
+      });
+    });
   }
 }
 
