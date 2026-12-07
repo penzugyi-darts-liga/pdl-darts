@@ -561,7 +561,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 16</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -1990,6 +1990,9 @@ function renderMatchesAndSchedule() {
     if (typeof st.calTab === "undefined") st.calTab = "finished";
     if (typeof st.expandedCalRound === "undefined") st.expandedCalRound = null;
 
+    const fullMap = cachedContext?.fullTeamNameMap || new Map();
+    const toFull = rawT => formatFullTeamName(rawT, fullMap);
+
     const groups = new Map();
     for (const m of allRaw) {
       const rn = String(m.forduloNev || "Forduló").trim();
@@ -2001,6 +2004,13 @@ function renderMatchesAndSchedule() {
       ...(d.teamStandings?.baseRows || []).map(x => normTeam(x.team)),
       ...(d.players || []).map(x => normTeam(x.team))
     ].filter(Boolean));
+
+    const eliminatedTeams = new Set(
+      String(d.teamStandings?.relegatedTeam || "")
+        .split(",")
+        .map(x => normTeam(x))
+        .filter(Boolean)
+    );
 
     const roundEntries = Array.from(groups.entries())
       .map(([rn, items]) => {
@@ -2019,13 +2029,30 @@ function renderMatchesAndSchedule() {
           if (ht) playingTeams.add(ht);
           if (vt) playingTeams.add(vt);
         });
-        const byeTeams = Array.from(knownTeams).filter(t => !playingTeams.has(t)).sort((a, b) => a.localeCompare(b, "hu"));
+
+        const isPlayoff = isPlayoffRoundLabel(rn);
+        const calMeta = cachedContext?.calendarByRound?.get(rn.toLowerCase());
+        let byeFullNames = [];
+
+        if (!isPlayoff) {
+          if (calMeta && Array.isArray(calMeta.bye) && calMeta.bye.length) {
+            byeFullNames = calMeta.bye
+              .filter(t => !eliminatedTeams.has(normTeam(t)))
+              .map(t => toFull(t));
+          } else {
+            byeFullNames = Array.from(knownTeams)
+              .filter(t => !eliminatedTeams.has(t) && !playingTeams.has(t))
+              .map(t => toFull(t))
+              .sort((a, b) => a.localeCompare(b, "hu"));
+          }
+        }
+
         return {
           rn,
           items,
-          dt: items[0]?.datum || "",
+          dt: items[0]?.datum || calMeta?.datum || "",
           isFinished: hasAnyResult,
-          byeTeams,
+          byeFullNames,
           sortKey: getRoundSortKey(rn, items[0]?.fordulo)
         };
       });
@@ -2054,14 +2081,14 @@ function renderMatchesAndSchedule() {
           const isOpen = st.expandedCalRound === r.rn;
           const matchesHtml = r.items.map(it => `
             <div class="cal-match-row">
-              <div class="cal-m-home">${esc(normTeam(it.hazai_csapat))}</div>
+              <div class="cal-m-home">${esc(toFull(it.hazai_csapat))}</div>
               <div class="cal-m-vs">vs</div>
-              <div class="cal-m-away">${esc(normTeam(it.vendeg_csapat))}</div>
+              <div class="cal-m-away">${esc(toFull(it.vendeg_csapat))}</div>
             </div>
           `).join("");
 
-          const byeHtml = r.byeTeams.length
-            ? `<div class="cal-bye-row">Pihenő: ${esc(r.byeTeams.join(", "))}</div>`
+          const byeHtml = r.byeFullNames.length
+            ? `<div class="cal-bye-row">Pihenő: ${esc(r.byeFullNames.join(", "))}</div>`
             : "";
 
           return `
