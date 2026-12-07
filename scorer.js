@@ -60,6 +60,19 @@ function getCheckoutHints(score) {
   return SCORER_CHECKOUTS[score] || [];
 }
 
+function getMinCheckoutDarts(score, isDoubleOut) {
+  if (isDoubleOut) {
+    const validDoubles = new Set([...Array.from({ length: 20 }, (_, i) => (i + 1) * 2), 50]);
+    const impossibleTwo = new Set([99, 102, 103, 105, 106, 108, 109]);
+    if (validDoubles.has(score)) return 1;
+    if (score > 110 || impossibleTwo.has(score)) return 3;
+    return 2;
+  }
+  if (score <= 60) return 1;
+  if (score <= 120) return 2;
+  return 3;
+}
+
 function makeEmptyPlayer(teamName = "", baseScore = 501) {
   return {
     teamName,
@@ -388,6 +401,11 @@ function scorerHandleInput(score) {
     else if (score >= 140) extra140 = 1;
 
     if (isWin) {
+      const minDarts = getMinCheckoutDarts(cur.currentScore, sc.isDoubleOut);
+      if (minDarts === 3) {
+        scorerProcessCheckout(3);
+        return;
+      }
       sc.showCheckoutModal = true;
       renderScorer();
       return;
@@ -994,11 +1012,7 @@ function renderScorerOverlays() {
 
   if (sc.showCheckoutModal) {
     const cur = sc.activePlayer === 1 ? sc.p1 : sc.p2;
-    const validDoubles = new Set([...Array.from({ length: 20 }, (_, i) => (i + 1) * 2), 50]);
-    const impossibleTwo = new Set([99, 102, 103, 105, 106, 108, 109]);
-    const minDarts = sc.isDoubleOut
-      ? (validDoubles.has(cur.currentScore) ? 1 : ((cur.currentScore > 110 || impossibleTwo.has(cur.currentScore)) ? 3 : 2))
-      : (cur.currentScore <= 60 ? 1 : (cur.currentScore <= 120 ? 2 : 3));
+    const minDarts = getMinCheckoutDarts(cur.currentScore, sc.isDoubleOut);
 
     const buttons = [];
     for (let d = minDarts; d <= 3; d++) {
@@ -1009,7 +1023,7 @@ function renderScorerOverlays() {
       <div class="sc-overlay-backdrop">
         <div class="modal-box">
           <div class="modal-title">Kiszálló!</div>
-          <div class="muted" style="margin-bottom:12px;">Hány nyílból szálltál ki az utolsó körben?</div>
+          <div class="muted" style="margin-bottom:12px;">Mennyi nyílból sikerült kiszállni?</div>
           <div style="display:flex;justify-content:space-evenly;gap:8px;">${buttons.join("")}</div>
         </div>
       </div>
