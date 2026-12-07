@@ -244,6 +244,33 @@ const normTeam = t => {
   return s.toUpperCase();
 };
 
+const FULL_TEAM_DISPLAY_MAP = {
+  "RAIFFEISEN": "RIDC-Raiffeisen",
+  "COFIDIS": "Magyar Cofidis",
+  "GARANTIQA": "GARANTIQA",
+  "ERSTE": "Erste Bank",
+  "K&H": "K&H Bank",
+  "UNICREDIT": "Unicredit Se",
+  "MFB": "MFB Bank",
+  "OTP 1": "OTP Bank 1",
+  "OTP 2": "OTP Bank 2",
+  "MBH 1": "MBH Bank 1",
+  "MBH 2": "MBH Bank 2",
+  "MNB SK 1": "MNB SK 1",
+  "MNB SK 2": "MNB SK 2"
+};
+
+const formatFullTeamName = (rawOrShortTeam, fullNameMap) => {
+  const rawTrimmed = String(rawOrShortTeam || "").trim();
+  if (!rawTrimmed) return "";
+  const low = rawTrimmed.toLowerCase();
+  if (fullNameMap && fullNameMap.has(low)) return fullNameMap.get(low);
+  const shortCode = normTeam(rawTrimmed);
+  if (fullNameMap && fullNameMap.has(shortCode.toLowerCase())) return fullNameMap.get(shortCode.toLowerCase());
+  if (FULL_TEAM_DISPLAY_MAP[shortCode]) return FULL_TEAM_DISPLAY_MAP[shortCode];
+  return rawTrimmed;
+};
+
 const makePlayerKey = (name, team) => {
   const n = String(name || "").trim().toLowerCase();
   const t = normTeam(team).toLowerCase();
@@ -1061,7 +1088,14 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
   };
 }
 
-let cachedContext = { baseRawMatches: [], playerMetaMap: new Map(), resolver: n => n, teamRosterMap: new Map() };
+let cachedContext = {
+  baseRawMatches: [],
+  playerMetaMap: new Map(),
+  resolver: n => n,
+  teamRosterMap: new Map(),
+  calendarByRound: new Map(),
+  fullTeamNameMap: new Map()
+};
 
 async function loadSeason(season) {
   const base = `${REPO_BASE}/${season}`;
@@ -1075,16 +1109,27 @@ async function loadSeason(season) {
   const mester = await getJson(masterUrl);
   const jatekosLink = Array.isArray(mester) ? mester.find(x => x.tipus === "jatekosok")?.url : null;
   const bankokLink = Array.isArray(mester) ? mester.find(x => x.tipus === "bankok")?.url : null;
+  const naptarLink = Array.isArray(mester) ? mester.find(x => x.tipus === "naptar")?.url : null;
 
-  const [playersJson, banksJson] = await Promise.all([
+  const [playersJson, banksJson, calendarJson] = await Promise.all([
     getJson(resolveUrl(jatekosLink || `${base}/jatekosok.json`, base)),
-    getJson(resolveUrl(bankokLink || `${base}/bankok.json`, base))
+    getJson(resolveUrl(bankokLink || `${base}/bankok.json`, base)),
+    getJson(resolveUrl(naptarLink || `${base}/naptar.json`, base))
   ]);
 
   const aliasMap = new Map();
   const playerMetaMap = new Map();
   const bankAliasMap = new Map();
   const teamRosterMap = new Map();
+  const fullTeamNameMap = new Map();
+
+  const registerFullName = (fullCandidate, shortCode) => {
+    const fullStr = String(fullCandidate || "").trim();
+    if (!fullStr) return;
+    const scCode = shortCode || normTeam(fullStr);
+    fullTeamNameMap.set(fullStr.toLowerCase(), fullStr);
+    if (scCode) fullTeamNameMap.set(scCode.toLowerCase(), fullStr);
+  };
 
   const addRosterMember = (teamRaw, playerName) => {
     const tNorm = normTeam(teamRaw);
@@ -1101,6 +1146,8 @@ async function loadSeason(season) {
       const officialTeam = normTeam(b.teljes_nev || b.bece_nev || b.id);
       if (!officialTeam) continue;
       if (!teamRosterMap.has(officialTeam.toLowerCase())) teamRosterMap.set(officialTeam.toLowerCase(), new Set());
+      if (b.teljes_nev) registerFullName(b.teljes_nev, officialTeam);
+      else if (b.bece_nev) registerFullName(b.bece_nev, officialTeam);
       if (b.bece_nev) bankAliasMap.set(String(b.bece_nev).trim().toLowerCase(), officialTeam);
       if (b.teljes_nev) bankAliasMap.set(String(b.teljes_nev).trim().toLowerCase(), officialTeam);
       if (b.id) bankAliasMap.set(String(b.id).trim().toLowerCase(), officialTeam);
@@ -1122,6 +1169,31 @@ async function loadSeason(season) {
       const parts = official.split(" ");
       if (parts.length > 1) aliasMap.set(parts[parts.length - 1].toLowerCase(), official);
       addRosterMember(team, official);
+    }
+  }
+
+  const calendarByRound = new Map();
+  if (Array.isArray(calendarJson)) {
+    for (const item of calendarJson) {
+      const rName = String(item?.nev || item?.forduloNev || "").trim();
+      if (!rName) continue;
+      const byeRaw = item.piheno || item.piheno_csapat || item.bye || "";
+      const byeArr = Array.isArray(byeRaw) ? byeRaw : (byeRaw ? [byeRaw] : []);
+      byeArr.forEach(bName => {
+        if (String(bName || "").trim()) registerFullName(bName);
+      });
+      if (Array.isArray(item.meccsek)) {
+        item.meccsek.forEach(pairStr => {
+          const parts = String(pairStr || "").split(/\s+vs\s+/i);
+          parts.forEach(pStr => {
+            if (String(pStr || "").trim()) registerFullName(pStr);
+          });
+        });
+      }
+      calendarByRound.set(rName.toLowerCase(), {
+        bye: byeArr.map(x => normTeam(x)).filter(Boolean),
+        datum: item.datum || ""
+      });
     }
   }
 
@@ -1198,7 +1270,14 @@ async function loadSeason(season) {
     }
   }
 
-  cachedContext = { baseRawMatches, playerMetaMap, resolver: resolvePlayer, teamRosterMap };
+  cachedContext = {
+    baseRawMatches,
+    playerMetaMap,
+    resolver: resolvePlayer,
+    teamRosterMap,
+    calendarByRound,
+    fullTeamNameMap
+  };
   return recomputeAllFromRaw(baseRawMatches, playerMetaMap, resolvePlayer, teamRosterMap);
 }
 
