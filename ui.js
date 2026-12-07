@@ -30,6 +30,25 @@ function parseNonNegInt(raw) {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
+function loadShowScorerPref() {
+  try {
+    const raw = localStorage.getItem("pdl_web_show_scorer_v1");
+    return raw === null ? true : raw === "1";
+  } catch {
+    return true;
+  }
+}
+
+function saveShowScorerPref(val) {
+  try {
+    localStorage.setItem("pdl_web_show_scorer_v1", val ? "1" : "0");
+  } catch {}
+}
+
+if (typeof st.showScorerBtn === "undefined") {
+  st.showScorerBtn = loadShowScorerPref();
+}
+
 function syncResetPlayoffMenuItem() {
   const resetBtn = document.querySelector('.gear-item[data-gaction="reset-playoff"]');
   if (!resetBtn) return;
@@ -219,7 +238,7 @@ function bindNameAutocomplete(inputEl, listEl) {
 }
 
 function switchView(nextView) {
-  if (nextView !== "fixer") st.prevView = nextView;
+  if (nextView !== "fixer" && nextView !== "scorer") st.prevView = nextView;
   st.view = nextView;
   document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
   const target = document.getElementById(`view-${nextView}`);
@@ -228,6 +247,10 @@ function switchView(nextView) {
   document.querySelectorAll(".menu-tile").forEach(t => {
     t.classList.toggle("active", t.dataset.view === nextView);
   });
+
+  if (nextView === "scorer" && typeof renderScorer === "function") {
+    renderScorer();
+  }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -247,6 +270,35 @@ function closeModal() {
 document.getElementById("modal-backdrop")?.addEventListener("click", e => {
   if (e.target.id === "modal-backdrop") closeModal();
 });
+
+function openCompactDropdownModal(title, options, currentVal, onSelect) {
+  const html = options.map(opt => {
+    const val = typeof opt === "string" ? opt : opt.value;
+    const lbl = typeof opt === "string" ? opt : opt.label;
+    const active = String(val) === String(currentVal);
+    return `
+      <button type="button" class="compact-round-option ${active ? "active" : ""}" data-dd-val="${esc(val)}">
+        <span>${esc(lbl)}</span>
+        <span>${active ? "✓" : ""}</span>
+      </button>
+    `;
+  }).join("");
+
+  openModal(
+    esc(title),
+    `<div class="compact-round-scroll">${html || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
+    `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`
+  );
+
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.querySelectorAll("[data-dd-val]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const picked = btn.dataset.ddVal || "";
+      closeModal();
+      onSelect(picked);
+    });
+  });
+}
 
 function openWelcomeSetupModal() {
   let pickedTheme = st.themeKey;
@@ -426,21 +478,54 @@ function handleGearAction(action) {
   }
 
   if (action === "theme") {
-    const html = Object.entries(THEMES).map(([k, th]) => `
-      <div class="theme-option ${st.themeKey === k ? "selected" : ""}" data-pick-theme="${k}">
-        <span>${esc(th.name)}</span>
-        <div class="theme-swatches">
-          ${th.swatches.map(col => `<span class="swatch-box" style="background:${col};"></span>`).join("")}
-        </div>
+    let pickedTheme = st.themeKey;
+    let pickedScorerShow = Boolean(st.showScorerBtn);
+
+    const html = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:10px;">
+        <span style="font-size:0.84rem;font-weight:800;">Darts számláló megjelenítése</span>
+        <button type="button" class="switch ${pickedScorerShow ? "on" : ""}" id="theme-scorer-switch" aria-pressed="${pickedScorerShow}"></button>
       </div>
-    `).join("");
-    openModal("Felület Beállítások", html, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
+      <div class="muted" style="margin-bottom:6px;font-weight:800;">Téma választása:</div>
+      ${Object.entries(THEMES).map(([k, th]) => `
+        <div class="theme-option ${pickedTheme === k ? "selected" : ""}" data-pick-theme="${k}">
+          <span>${esc(th.name)}</span>
+          <div class="theme-swatches">
+            ${th.swatches.map(col => `<span class="swatch-box" style="background:${col};"></span>`).join("")}
+          </div>
+        </div>
+      `).join("")}
+    `;
+
+    openModal(
+      `<span>🎨</span><span>Felület Beállítások</span>`,
+      html,
+      `
+        <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+        <button type="button" class="btn-primary" id="theme-save-btn">Mentés</button>
+      `
+    );
+
     document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+    document.getElementById("theme-scorer-switch")?.addEventListener("click", e => {
+      pickedScorerShow = !pickedScorerShow;
+      e.currentTarget.classList.toggle("on", pickedScorerShow);
+      e.currentTarget.setAttribute("aria-pressed", String(pickedScorerShow));
+    });
     document.querySelectorAll("[data-pick-theme]").forEach(el => {
       el.addEventListener("click", () => {
-        applyTheme(el.dataset.pickTheme);
-        closeModal();
+        pickedTheme = el.dataset.pickTheme;
+        document.querySelectorAll("[data-pick-theme]").forEach(x => {
+          x.classList.toggle("selected", x.dataset.pickTheme === pickedTheme);
+        });
       });
+    });
+    document.getElementById("theme-save-btn")?.addEventListener("click", () => {
+      st.showScorerBtn = pickedScorerShow;
+      saveShowScorerPref(st.showScorerBtn);
+      applyTheme(pickedTheme);
+      closeModal();
+      renderHome();
     });
     return;
   }
@@ -472,7 +557,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1.7.3</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -930,10 +1015,10 @@ async function exportManualFixesToExcel() {
 }
 
 function renderFixer() {
-  const sel = document.getElementById("fixer-round-select");
+  const rLbl = document.getElementById("fixer-round-label");
   const out = document.getElementById("fixer-out");
   const d = st.data;
-  if (!sel || !out || !d) return;
+  if (!out || !d) return;
 
   const rounds = Array.from(new Set(d.rawMatches.map(m => m.forduloNev || "").filter(Boolean)))
     .sort((a, b) => getRoundSortKey(a) - getRoundSortKey(b));
@@ -942,7 +1027,9 @@ function renderFixer() {
     st.fixerRound = rounds[0] || "";
   }
 
-  sel.innerHTML = rounds.map(r => `<option value="${esc(r)}" ${r === st.fixerRound ? "selected" : ""}>${esc(r)}</option>`).join("");
+  if (rLbl) {
+    rLbl.textContent = st.fixerRound || "Forduló";
+  }
 
   const groupMatches = d.rawMatches.filter(m => (m.forduloNev || "") === st.fixerRound);
   if (!groupMatches.length) {
@@ -1215,6 +1302,15 @@ function renderHome() {
       </div>
     ` : ""}
 
+    ${st.showScorerBtn ? `
+      <div class="scorer-launch-banner">
+        <button type="button" class="scorer-launch-btn" id="home-open-scorer-btn">
+          <span>🎯</span>
+          <span>DARTS SZÁMLÁLÓ</span>
+        </button>
+      </div>
+    ` : ""}
+
     ${myStatSectionHtml}
 
     <div class="dash-sec-title">A HÉT JÁTÉKOSAI (${esc(lastRound)})</div>
@@ -1311,6 +1407,7 @@ function renderHome() {
   `;
 
   document.getElementById("home-start-playoff-btn")?.addEventListener("click", triggerStartPlayoff);
+  document.getElementById("home-open-scorer-btn")?.addEventListener("click", () => switchView("scorer"));
 
   out.querySelectorAll("[data-jump]").forEach(el => {
     el.addEventListener("click", () => switchView(el.dataset.jump));
@@ -1389,44 +1486,52 @@ function renderRankSvg(points) {
   `;
 }
 
+let cachedTeamOptions = [];
+let cachedAllTeams = [];
+let cachedRecordTypeOptions = [];
+let cachedRecordPlayerOptions = [];
+
 function fillTeams(players) {
-  const sel = document.getElementById("team-select");
+  const tLbl = document.getElementById("team-picker-label");
   const prev = st.team;
   const list = Array.from(new Set(players.map(p => p.team).filter(Boolean))).sort((a, b) => a.localeCompare(b, "hu"));
-  sel.innerHTML = `<option value="">Minden csapat</option>` + list.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
-  sel.value = list.includes(prev) ? prev : "";
-  st.team = sel.value;
+  st.team = list.includes(prev) ? prev : "";
+  cachedTeamOptions = [{ value: "", label: "Minden csapat" }, ...list.map(t => ({ value: t, label: t }))];
+  if (tLbl) tLbl.textContent = st.team || "Minden csapat";
 
   const allTeams = Array.from(new Set([
     ...(st.data?.teamStandings?.baseRows || []).map(x => x.team),
     ...list
   ])).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu"));
+  cachedAllTeams = allTeams;
 
-  const hSel = document.getElementById("vs-home-select");
-  const aSel = document.getElementById("vs-away-select");
-  if (hSel && aSel) {
-    hSel.innerHTML = `<option value="">Hazai Csapat</option>` + allTeams.map(t => `<option value="${esc(t)}" ${t === st.vsHome ? "selected" : ""}>${esc(t)}</option>`).join("");
-    aSel.innerHTML = `<option value="">Vendég Csapat</option>` + allTeams.map(t => `<option value="${esc(t)}" ${t === st.vsAway ? "selected" : ""}>${esc(t)}</option>`).join("");
-  }
+  const hLbl = document.getElementById("vs-home-label");
+  const aLbl = document.getElementById("vs-away-label");
+  if (hLbl) hLbl.textContent = st.vsHome || "Hazai Csapat";
+  if (aLbl) aLbl.textContent = st.vsAway || "Vendég Csapat";
 }
 
 function fillRecordSelectors(players) {
-  const typeSel = document.getElementById("rec-type-select");
   const types = st.recTab === "individual" ? IND_RECORD_TYPES : TEAM_RECORD_TYPES;
   if (!types.includes(st.recType)) st.recType = types[0];
-  typeSel.innerHTML = types.map(t => `<option value="${esc(t)}" ${t === st.recType ? "selected" : ""}>${esc(t)}</option>`).join("");
+  cachedRecordTypeOptions = types.map(t => ({ value: t, label: t }));
+  const typeLbl = document.getElementById("rec-type-label");
+  if (typeLbl) typeLbl.textContent = st.recType;
 
   const pFilter = document.getElementById("rec-player-filter");
   if (pFilter) pFilter.style.display = st.recTab === "individual" ? "flex" : "none";
 
-  const pSel = document.getElementById("rec-player-select");
-  if (pSel && st.recTab === "individual") {
+  if (st.recTab === "individual") {
     const q = st.recPlayerQuery.trim().toLowerCase();
     const filtered = players
       .filter(p => !q || p.name.toLowerCase().includes(q))
       .sort((a, b) => a.name.localeCompare(b.name, "hu"));
-    pSel.innerHTML = `<option value="">-- Összes játékos (${filtered.length}) --</option>` +
-      filtered.map(p => `<option value="${esc(p.name)}" ${p.name === st.recSelectedPlayer ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+    cachedRecordPlayerOptions = [
+      { value: "", label: `-- Összes játékos (${filtered.length}) --` },
+      ...filtered.map(p => ({ value: p.name, label: p.name }))
+    ];
+    const pLbl = document.getElementById("rec-player-label");
+    if (pLbl) pLbl.textContent = st.recSelectedPlayer || `-- Összes játékos (${filtered.length}) --`;
   }
 }
 
@@ -2291,12 +2396,21 @@ document.querySelectorAll(".gear-item").forEach(btn => {
   btn.addEventListener("click", () => handleGearAction(btn.dataset.gaction));
 });
 
+document.getElementById("scorer-back-btn")?.addEventListener("click", () => switchView(st.prevView || "home"));
+
 document.getElementById("fixer-export-btn")?.addEventListener("click", exportManualFixesToExcel);
 document.getElementById("fixer-back-btn")?.addEventListener("click", () => switchView(st.prevView || "home"));
-document.getElementById("fixer-round-select")?.addEventListener("change", e => {
-  st.fixerRound = e.target.value;
-  st.fixerExpandedGroup = null;
-  renderFixer();
+document.getElementById("fixer-round-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  const d = st.data;
+  if (!d) return;
+  const rounds = Array.from(new Set(d.rawMatches.map(m => m.forduloNev || "").filter(Boolean)))
+    .sort((a, b) => getRoundSortKey(a) - getRoundSortKey(b));
+  openCompactDropdownModal("Forduló választása", rounds.map(r => ({ value: r, label: r })), st.fixerRound, picked => {
+    st.fixerRound = picked;
+    st.fixerExpandedGroup = null;
+    renderFixer();
+  });
 });
 
 document.querySelectorAll(".m-chip[data-mbranch]").forEach(btn => {
@@ -2340,10 +2454,14 @@ document.querySelectorAll(".tab-btn[data-rtab]").forEach(b => b.addEventListener
   renderRekord();
 }));
 
-document.getElementById("rec-type-select").addEventListener("change", e => {
-  st.recType = e.target.value;
-  st.expandedRecordKey = null;
-  renderRekord();
+document.getElementById("rec-type-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  openCompactDropdownModal("Rekord típusa", cachedRecordTypeOptions, st.recType, picked => {
+    st.recType = picked;
+    st.expandedRecordKey = null;
+    fillRecordSelectors(st.data ? st.data.players : []);
+    renderRekord();
+  });
 });
 
 document.getElementById("rec-player-search").addEventListener("input", e => {
@@ -2351,20 +2469,32 @@ document.getElementById("rec-player-search").addEventListener("input", e => {
   fillRecordSelectors(st.data ? st.data.players : []);
 });
 
-document.getElementById("rec-player-select").addEventListener("change", e => {
-  st.recSelectedPlayer = e.target.value;
-  st.expandedRecordKey = null;
-  renderRekord();
+document.getElementById("rec-player-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  openCompactDropdownModal("Játékos választása", cachedRecordPlayerOptions, st.recSelectedPlayer, picked => {
+    st.recSelectedPlayer = picked;
+    st.expandedRecordKey = null;
+    fillRecordSelectors(st.data ? st.data.players : []);
+    renderRekord();
+  });
 });
 
-document.getElementById("vs-home-select").addEventListener("change", e => {
-  st.vsHome = e.target.value;
-  renderVs();
+document.getElementById("vs-home-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  openCompactDropdownModal("Hazai csapat", cachedAllTeams.map(t => ({ value: t, label: t })), st.vsHome, picked => {
+    st.vsHome = picked;
+    fillTeams(st.data ? st.data.players : []);
+    renderVs();
+  });
 });
 
-document.getElementById("vs-away-select").addEventListener("change", e => {
-  st.vsAway = e.target.value;
-  renderVs();
+document.getElementById("vs-away-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  openCompactDropdownModal("Vendég csapat", cachedAllTeams.map(t => ({ value: t, label: t })), st.vsAway, picked => {
+    st.vsAway = picked;
+    fillTeams(st.data ? st.data.players : []);
+    renderVs();
+  });
 });
 
 const extBtn = document.getElementById("ext-btn");
@@ -2398,9 +2528,13 @@ document.getElementById("q-input").addEventListener("input", e => {
   renderRanglista();
 });
 
-document.getElementById("team-select").addEventListener("change", e => {
-  st.team = e.target.value;
-  renderRanglista();
+document.getElementById("team-picker-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  openCompactDropdownModal("Csapat szűrése", cachedTeamOptions, st.team, picked => {
+    st.team = picked;
+    fillTeams(st.data ? st.data.players : []);
+    renderRanglista();
+  });
 });
 
 refresh().then(() => {
