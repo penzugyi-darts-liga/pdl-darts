@@ -416,6 +416,7 @@ body.scorer-active #view-scorer .section {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -425,6 +426,7 @@ body.scorer-active #view-scorer .section {
   grid-template-columns: 1fr 1px 1fr;
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
 }
 
 .sc-center-divider {
@@ -452,12 +454,14 @@ body.scorer-active #view-scorer .section {
 }
 
 .sc-col {
-  padding: 8px 6px 6px;
+  padding: 6px 6px 5px;
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: 0;
+  min-height: 0;
   height: 100%;
+  overflow: hidden;
   background: transparent;
 }
 
@@ -479,6 +483,7 @@ body.scorer-active #view-scorer .section {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
 .sc-name-row {
@@ -488,6 +493,7 @@ body.scorer-active #view-scorer .section {
   gap: 4px;
   margin-top: 2px;
   max-width: 100%;
+  flex-shrink: 0;
 }
 
 .sc-flag {
@@ -514,6 +520,7 @@ body.scorer-active #view-scorer .section {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
 .sc-setup-pills {
@@ -522,6 +529,7 @@ body.scorer-active #view-scorer .section {
   margin: 4px 0;
   flex-wrap: wrap;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .sc-mini-pill {
@@ -544,8 +552,9 @@ body.scorer-active #view-scorer .section {
 .sc-leg-badges {
   display: flex;
   gap: 4px;
-  margin: 4px 0 8px;
+  margin: 3px 0 6px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .sc-badge-set {
@@ -570,14 +579,14 @@ body.scorer-active #view-scorer .section {
 
 .sc-score-box {
   width: 100%;
-  min-height: clamp(72px, 11dvh, 108px);
+  min-height: clamp(66px, 10dvh, 104px);
   border-radius: 9px;
   background: var(--menu-bg);
   border: 2px solid transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(2.8rem, 13vw, 4.2rem);
+  font-size: clamp(2.6rem, 12.5vw, 4.1rem);
   font-weight: 900;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -591,12 +600,13 @@ body.scorer-active #view-scorer .section {
 .sc-middle-feed {
   flex: 1 1 auto;
   width: 100%;
-  min-height: 76px;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 4px;
   padding: 2px 0;
 }
 
@@ -605,16 +615,18 @@ body.scorer-active #view-scorer .section {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 2px;
+  gap: 1px;
   width: 100%;
   flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sc-throw-item {
-  font-size: clamp(1.15rem, 4.8vw, 1.5rem);
+  font-size: clamp(0.95rem, 4vw, 1.35rem);
   font-weight: 800;
   color: var(--muted);
-  line-height: 1.2;
+  line-height: 1.12;
   font-variant-numeric: tabular-nums;
 }
 
@@ -622,12 +634,12 @@ body.scorer-active #view-scorer .section {
   font-size: clamp(0.95rem, 4vw, 1.25rem);
   font-weight: 900;
   color: var(--accent);
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .sc-buf-display {
-  height: clamp(42px, 6.5dvh, 64px);
-  font-size: clamp(2.4rem, 11vw, 3.4rem);
+  height: clamp(34px, 5.5dvh, 58px);
+  font-size: clamp(2rem, 10vw, 3.2rem);
   font-weight: 900;
   color: var(--accent);
   display: flex;
@@ -644,11 +656,11 @@ body.scorer-active #view-scorer .section {
   justify-content: space-between;
   align-items: center;
   font-size: clamp(0.72rem, 2.8vw, 0.88rem);
-  padding: 6px 8px;
+  padding: 5px 8px;
   border-radius: 8px;
   background: var(--menu-bg);
   background: color-mix(in srgb, var(--menu-bg) 75%, transparent);
-  margin-top: 4px;
+  margin-top: 3px;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
