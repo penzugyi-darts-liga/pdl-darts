@@ -720,19 +720,42 @@ function formatXlsxTimestamp() {
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
-function triggerBlobDownload(outBuf, fileName, mimeType) {
-  const blob = new Blob([outBuf], { type: mimeType });
+const blob = new Blob([outBuf], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = fileName;
+  a.rel = "noopener";
   a.style.display = "none";
   document.body.appendChild(a);
   a.click();
   setTimeout(() => {
-    document.body.removeChild(a);
+    if (a.parentNode) a.parentNode.removeChild(a);
     URL.revokeObjectURL(url);
-  }, 2000);
+  }, 15000);
+}
+
+async function deliverXlsxWorkbook(wb, fileName) {
+  const outBuf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof File === "function") {
+      const file = new File([outBuf], fileName, { type: mimeType });
+      const shareData = { files: [file], title: fileName };
+      const canShare = typeof navigator.canShare !== "function" || navigator.canShare(shareData);
+      if (canShare) {
+        await navigator.share(shareData);
+        return;
+      }
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      return;
+    }
+  }
+
+  triggerBlobDownload(outBuf, fileName, mimeType);
 }
 
 async function deliverXlsxWorkbook(wb, fileName) {
