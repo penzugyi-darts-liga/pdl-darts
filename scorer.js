@@ -931,7 +931,7 @@ function renderScorerPlayerColumn(idx, p, started) {
     : lastFiveThrows.map(v => `<div class="sc-throw-item">${v}</div>`).join("");
 
   return `
-    <div class="sc-col" style="opacity:${alpha};background:${isActive ? "rgba(33,150,243,0.05)" : "transparent"};">
+    <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};">
       <button type="button" class="sc-team-btn" data-sc-team="${idx}" ${started ? "disabled" : ""}>
         ${esc(p.teamName || "Válassz csapatot")}
       </button>
