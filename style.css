@@ -407,6 +407,7 @@ body.scorer-active #view-scorer .section {
   background: var(--surface-elevated);
   display: flex;
   flex-direction: column;
+  width: 100%;
   height: calc(100dvh - 96px);
   min-height: 440px;
 }
@@ -2287,27 +2288,58 @@ select.full-select {
   }
 
   body.scorer-active #view-scorer .section {
-    max-width: 480px;
+    max-width: 420px;
+    width: 100%;
     margin: 0 auto;
-    padding: 8px 10px 10px;
+    padding: 6px 8px 8px;
+  }
+
+  body.scorer-active #scorer-out {
+    display: flex;
+    justify-content: center;
+    width: 100%;
   }
 
   .sc-shell {
-    max-width: 460px;
+    max-width: 400px;
     width: 100%;
     margin: 0 auto;
-    height: calc(100dvh - 108px);
+    align-self: center;
+    height: calc(100dvh - 106px);
     min-height: 460px;
   }
 
+  .sc-col {
+    padding: 5px 4px;
+  }
+
+  .sc-name-btn,
+  .sc-name-btn.sub {
+    font-size: 1rem;
+  }
+
   .sc-score-box {
-    min-height: 68px;
-    font-size: 2.9rem;
+    min-height: 62px;
+    font-size: 2.5rem;
+  }
+
+  .sc-throw-item {
+    font-size: 1rem;
+  }
+
+  .sc-buf-display {
+    height: 34px;
+    font-size: 1.65rem;
+  }
+
+  .sc-footer-bar {
+    font-size: 0.7rem;
+    padding: 4px 5px;
   }
 
   .sc-key-btn {
-    height: 46px;
-    font-size: 1.2rem;
+    height: 42px;
+    font-size: 1.1rem;
   }
 
   .section {
