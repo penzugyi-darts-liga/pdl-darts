@@ -561,7 +561,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 20</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -1988,7 +1988,7 @@ function renderMatchesAndSchedule() {
 
   if (sOut) {
     if (typeof st.calTab === "undefined") st.calTab = "finished";
-    if (typeof st.expandedCalRound === "undefined") st.expandedCalRound = null;
+    if (!(st.expandedCalRounds instanceof Set)) st.expandedCalRounds = new Set();
 
     const fullMap = cachedContext?.fullTeamNameMap || new Map();
     const toFull = rawT => formatFullTeamName(rawT, fullMap);
@@ -2036,12 +2036,10 @@ function renderMatchesAndSchedule() {
 
         if (!isPlayoff) {
           if (calMeta && Array.isArray(calMeta.bye) && calMeta.bye.length) {
-            byeFullNames = calMeta.bye
-              .filter(t => !eliminatedTeams.has(normTeam(t)))
-              .map(t => toFull(t));
+            byeFullNames = calMeta.bye.map(t => toFull(t));
           } else {
             byeFullNames = Array.from(knownTeams)
-              .filter(t => !eliminatedTeams.has(t) && !playingTeams.has(t))
+              .filter(t => !playingTeams.has(t))
               .map(t => toFull(t))
               .sort((a, b) => a.localeCompare(b, "hu"));
           }
@@ -2062,12 +2060,6 @@ function renderMatchesAndSchedule() {
       .filter(r => (isActiveTab ? !r.isFinished : r.isFinished))
       .sort((a, b) => isActiveTab ? (a.sortKey - b.sortKey) : (b.sortKey - a.sortKey));
 
-    if (!visibleRounds.length) {
-      st.expandedCalRound = null;
-    } else if (!st.expandedCalRound || !visibleRounds.some(r => r.rn === st.expandedCalRound)) {
-      st.expandedCalRound = visibleRounds[0].rn;
-    }
-
     const tabsHtml = `
       <div class="cal-tabs">
         <button type="button" class="cal-tab-btn ${isActiveTab ? "active" : ""}" data-caltab="current">Aktuális</button>
@@ -2078,7 +2070,7 @@ function renderMatchesAndSchedule() {
     const listHtml = !visibleRounds.length
       ? `<div class="muted">${isActiveTab ? "Nincs hátralévő / aktuális forduló." : "Nincs még véget ért forduló."}</div>`
       : `<div class="dash-stack">` + visibleRounds.map(r => {
-          const isOpen = st.expandedCalRound === r.rn;
+          const isOpen = st.expandedCalRounds.has(r.rn);
           const matchesHtml = r.items.map(it => `
             <div class="cal-match-row">
               <div class="cal-m-home">${esc(toFull(it.hazai_csapat))}</div>
@@ -2095,11 +2087,8 @@ function renderMatchesAndSchedule() {
             <div class="cal-round-card" data-calround="${esc(r.rn)}">
               <div class="cal-round-head">
                 <div class="cal-round-left">
-                  <div class="cal-round-icon">📅</div>
-                  <div>
-                    <div class="cal-round-title">${esc(formatShortRoundHeader(r.rn))}</div>
-                    ${r.dt ? `<div class="cal-round-date">${esc(r.dt)}</div>` : ""}
-                  </div>
+                  <div class="cal-round-title">${esc(formatShortRoundHeader(r.rn))}</div>
+                  ${r.dt ? `<div class="cal-round-date">${esc(r.dt)}</div>` : ""}
                 </div>
                 <div class="cal-round-right">
                   <span class="cal-status-pill ${r.isFinished ? "" : "active"}">${r.isFinished ? "Véget ért" : "Aktuális"}</span>
@@ -2116,7 +2105,6 @@ function renderMatchesAndSchedule() {
     sOut.querySelectorAll("[data-caltab]").forEach(btn => {
       btn.addEventListener("click", () => {
         st.calTab = btn.dataset.caltab;
-        st.expandedCalRound = null;
         renderMatchesAndSchedule();
       });
     });
@@ -2124,8 +2112,10 @@ function renderMatchesAndSchedule() {
     sOut.querySelectorAll(".cal-round-card .cal-round-head").forEach(head => {
       head.addEventListener("click", () => {
         const card = head.closest(".cal-round-card");
-        const rn = card?.dataset.calround || null;
-        st.expandedCalRound = st.expandedCalRound === rn ? null : rn;
+        const rn = card?.dataset.calround;
+        if (!rn) return;
+        if (st.expandedCalRounds.has(rn)) st.expandedCalRounds.delete(rn);
+        else st.expandedCalRounds.add(rn);
         renderMatchesAndSchedule();
       });
     });
