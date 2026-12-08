@@ -2298,24 +2298,38 @@ function renderRekord() {
   const type = st.recType;
   if (type === "Legjobb párosok") {
     const pairs = rb?.pairs || [];
-    out.innerHTML = `<div class="p-list">` + pairs.map((pr, idx) => `
-      <div class="p-card neu-card ${isFavoriteMatch(pr.pairName, pr.team) ? "fav-highlight" : ""}">
-        <div class="p-row-top">
-          <div class="rank-wrap">
-            <div class="rank-main">${medal(idx + 1)}</div>
-            ${trendHtml(pr.trend)}
-          </div>
-          <div class="p-info">
-            <div class="p-name">${esc(pr.pairName)}</div>
-            <div class="p-team">${esc(pr.team || "-")} • Legarány: ${pr.lw}:${pr.ll}</div>
-          </div>
-          <div>
-            <div class="rec-badge">${pr.wins} győzelem</div>
-            <div class="rec-badge-sub">(${pr.played} meccs)</div>
+    out.innerHTML = `<div class="p-list">` + pairs.map((pr, idx) => {
+      const members = String(pr.pairName || "")
+        .split(/\s*-\s*/)
+        .map(x => x.trim())
+        .filter(Boolean);
+      const namesHtml = members.length >= 2
+        ? members.map(mName => `<div class="p-name">${esc(mName)}</div>`).join("")
+        : `<div class="p-name">${esc(pr.pairName)}</div>`;
+
+      return `
+        <div class="p-card neu-card ${isFavoriteMatch(pr.pairName, pr.team) ? "fav-highlight" : ""}">
+          <div class="p-row-top" style="align-items:center;">
+            <div class="rank-wrap">
+              <div class="rank-main">${medal(idx + 1)}</div>
+              ${trendHtml(pr.trend)}
+            </div>
+            <div class="p-info">
+              ${namesHtml}
+              <div class="p-team" style="margin-top:3px;">${esc(pr.team || "-")}</div>
+              <div class="p-team" style="text-transform:none;opacity:0.85;margin-top:2px;">Legarány: ${pr.lw}:${pr.ll}</div>
+            </div>
+            <div class="rec-badge" style="text-align:center;padding:8px 10px;line-height:1.15;">
+              <div>
+                <span style="font-size:1.15rem;font-weight:900;">${pr.wins}</span>
+                <span style="font-size:0.74rem;font-weight:700;margin-left:2px;">győzelem</span>
+              </div>
+              <div class="rec-played-sub" style="margin-top:3px;">(${pr.played} meccs)</div>
+            </div>
           </div>
         </div>
-      </div>
-    `).join("") + `</div>`;
+      `;
+    }).join("") + `</div>`;
     return;
   }
 
