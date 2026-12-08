@@ -561,7 +561,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 21</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -2005,13 +2005,6 @@ function renderMatchesAndSchedule() {
       ...(d.players || []).map(x => normTeam(x.team))
     ].filter(Boolean));
 
-    const eliminatedTeams = new Set(
-      String(d.teamStandings?.relegatedTeam || "")
-        .split(",")
-        .map(x => normTeam(x))
-        .filter(Boolean)
-    );
-
     const roundEntries = Array.from(groups.entries())
       .map(([rn, items]) => {
         const hasAnyResult = items.some(it => {
@@ -2153,13 +2146,17 @@ function renderRekord() {
 
     out.innerHTML = `
       <div class="player-profile-card neu-inset">
-        <div class="ppc-name">${esc(p.name)}</div>
+        <div class="ppc-head-row">
+          <div class="ppc-name">${esc(p.name)}</div>
+          <div class="ppc-rank">#${p.rank}.</div>
+        </div>
         <div class="ppc-team">${esc(p.team || "-")}</div>
-        <div class="ppc-grid4">
-          <div><div class="tds-lbl">MECCS</div><div class="tds-val">${p.matchesPlayed}</div></div>
-          <div><div class="tds-lbl">GYŐZELEM</div><div class="tds-val">${p.wins}</div></div>
-          <div><div class="tds-lbl">ÁTLAG</div><div class="tds-val">${fmtAvg(p.avg)}</div></div>
-          <div><div class="tds-lbl">PONT</div><div class="tds-val">${p.pts}</div></div>
+        <div class="badges-row">
+          <div class="stat-badge sb-matches"><div class="sb-lbl">MECCS</div><div class="sb-val">${p.matchesPlayed}</div></div>
+          <div class="stat-badge sb-gy"><div class="sb-lbl">GYŐZELEM</div><div class="sb-val">${p.wins}</div></div>
+          <div class="stat-badge sb-avg"><div class="sb-lbl">ÁTLAG</div><div class="sb-val">${fmtAvg(p.avg)}</div></div>
+          <div class="stat-badge sb-maxavg"><div class="sb-lbl">MAX ÁTLAG</div><div class="sb-val">${fmtAvg(p.maxMatchAvg)}</div></div>
+          <div class="stat-badge sb-pts"><div class="sb-lbl">PONT</div><div class="sb-val">${p.pts}</div></div>
         </div>
         <div class="badges-row">
           <div class="stat-badge sb-170"><div class="sb-lbl">170+</div><div class="sb-val">${p.d170}</div></div>
