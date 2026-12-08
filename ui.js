@@ -706,7 +706,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 00</div>
         </div>
       `
     );
@@ -2578,7 +2578,7 @@ function renderVs() {
   const d = st.data;
   if (!out || !d) return;
   if (!st.vsHome || !st.vsAway) {
-    out.innerHTML = `<div class="muted">Válassz csapatotkat az összehasonlításhoz.</div>`;
+    out.innerHTML = `<div class="muted">Válassz hazai és vendég csapatot az összehasonlításhoz.</div>`;
     return;
   }
 
@@ -2645,7 +2645,25 @@ function renderVs() {
   `;
 }
 
+function syncHeaderBrandAndSeason() {
+  const titleEl = document.getElementById("brand-title-text");
+  const seasonEl = document.getElementById("brand-season-badge");
+  const brandEl = document.querySelector(".brand");
+  const activeSeason = String(st.season || "2026");
+
+  if (titleEl) {
+    titleEl.textContent = "Pénzügyi Darts Liga";
+  }
+  if (seasonEl) {
+    seasonEl.textContent = activeSeason;
+  }
+  if (!titleEl && !seasonEl && brandEl) {
+    brandEl.innerHTML = `<span class="brand-dot"></span><span>Pénzügyi Darts Liga</span><span class="brand-season">${esc(activeSeason)}</span>`;
+  }
+}
+
 async function refresh() {
+  syncHeaderBrandAndSeason();
   st.expandedName = null;
   st.expandedTeam = null;
   st.expandedMatchKey = null;
@@ -2661,9 +2679,11 @@ async function refresh() {
   renderRekord();
   renderVs();
   renderFixer();
+  syncHeaderBrandAndSeason();
 }
 
 applyTheme(st.themeKey);
+syncHeaderBrandAndSeason();
 syncResetPlayoffMenuItem();
 
 document.getElementById("brand-home")?.addEventListener("click", () => switchView("home"));
