@@ -707,7 +707,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 04</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 10</div>
         </div>
       `
     );
@@ -2651,7 +2651,7 @@ function syncHeaderBrandAndSeason() {
   const activeSeason = String(st.season || "2026");
 
   if (brandEl) {
-    brandEl.innerHTML = `<span class="brand-dot"></span><span class="brand-title-part">Pénzügyi Darts Liga</span><span class="brand-season">${esc(activeSeason)}</span>`;
+    brandEl.innerHTML = `<span class="brand-title-part">PDL</span><span class="brand-season">${esc(activeSeason)}</span>`;
   }
 }
 
