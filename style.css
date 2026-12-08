@@ -63,52 +63,70 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .brand-wrap {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
   min-width: 0;
+  overflow: hidden;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-weight: 900;
-  font-size: 0.96rem;
+  font-size: clamp(0.78rem, 3.3vw, 0.96rem);
   color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.brand-title-part {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .brand-season {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: 6px;
-  padding: 1px 6px;
-  line-height: 1.25;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  flex-shrink: 0;
   white-space: nowrap;
 }
 
 .home-pill {
   margin-left: auto;
-  margin-right: 12px;
+  margin-right: 4px;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
   border-radius: 8px;
-  padding: 4px 10px;
-  font-size: 0.72rem;
+  padding: 4px 8px;
+  font-size: 0.7rem;
   font-weight: 800;
   cursor: pointer;
   box-shadow: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .gear-btn {
@@ -2512,6 +2530,17 @@ select.full-select {
 }
 
 @media (min-width: 720px) {
+  .brand {
+    font-size: 0.98rem;
+    gap: 8px;
+  }
+
+  .home-pill {
+    margin-right: 12px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+  }
+
   .menu-grid {
     gap: 12px;
   }
