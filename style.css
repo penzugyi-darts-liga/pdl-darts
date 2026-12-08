@@ -2440,24 +2440,66 @@ select.full-select {
 }
 
 .help-acc {
-  border: 1px solid var(--menu-border);
-  border-radius: 8px;
-  margin-bottom: 6px;
+  border: 1.5px solid var(--menu-border);
+  border-radius: 9px;
+  background: var(--surface-elevated);
+  margin-bottom: 7px;
   overflow: hidden;
 }
 
 .help-acc-head {
-  padding: 8px 10px;
+  padding: 9px 12px;
   font-weight: 800;
-  font-size: 0.8rem;
-  color: var(--accent);
+  font-size: 0.84rem;
+  color: var(--text);
   cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.help-acc-arrow {
+  color: var(--muted);
+  font-size: 0.78rem;
+  flex-shrink: 0;
 }
 
 .help-acc-body {
-  padding: 0 10px 8px;
-  font-size: 0.74rem;
-  line-height: 1.38;
+  display: none;
+  padding: 2px 12px 11px;
+  font-size: 0.76rem;
+  line-height: 1.42;
+  border-top: 1px solid rgba(128, 128, 128, 0.14);
+}
+
+.help-acc.open .help-acc-body {
+  display: block;
+}
+
+.help-intro-txt {
+  margin-bottom: 7px;
+  color: var(--text);
+}
+
+.help-bullet-item {
+  margin-bottom: 7px;
+}
+
+.help-bullet-item:last-child {
+  margin-bottom: 0;
+}
+
+.help-bullet-title {
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.help-sub-lines {
+  margin-top: 3px;
+  padding-left: 10px;
+  white-space: pre-line;
+  color: var(--text);
 }
 
 .muted {
