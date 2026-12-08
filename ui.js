@@ -394,6 +394,7 @@ function handleGearAction(action) {
     document.querySelectorAll("[data-pick-season]").forEach(el => {
       el.addEventListener("click", () => {
         st.season = el.dataset.pickSeason;
+        syncHeaderBrandAndSeason();
         closeModal();
         refresh();
       });
@@ -706,7 +707,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 00</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
         </div>
       `
     );
@@ -2646,19 +2647,11 @@ function renderVs() {
 }
 
 function syncHeaderBrandAndSeason() {
-  const titleEl = document.getElementById("brand-title-text");
-  const seasonEl = document.getElementById("brand-season-badge");
   const brandEl = document.querySelector(".brand");
   const activeSeason = String(st.season || "2026");
 
-  if (titleEl) {
-    titleEl.textContent = "Pénzügyi Darts Liga";
-  }
-  if (seasonEl) {
-    seasonEl.textContent = activeSeason;
-  }
-  if (!titleEl && !seasonEl && brandEl) {
-    brandEl.innerHTML = `<span class="brand-dot"></span><span>Pénzügyi Darts Liga</span><span class="brand-season">${esc(activeSeason)}</span>`;
+  if (brandEl) {
+    brandEl.innerHTML = `<span class="brand-dot"></span><span class="brand-title-part">Pénzügyi Darts Liga</span><span class="brand-season">${esc(activeSeason)}</span>`;
   }
 }
 
