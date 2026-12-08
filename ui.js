@@ -561,7 +561,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 22</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 23</div>
         </div>
       `
     );
@@ -1533,6 +1533,9 @@ function fillRecordSelectors(players) {
   const pFilter = document.getElementById("rec-player-filter");
   if (pFilter) pFilter.style.display = st.recTab === "individual" ? "flex" : "none";
 
+  const searchInp = document.getElementById("rec-player-search");
+  if (searchInp) searchInp.placeholder = "Játékos keresése";
+
   if (st.recTab === "individual") {
     const q = st.recPlayerQuery.trim().toLowerCase();
     const filtered = players
@@ -1546,7 +1549,7 @@ function fillRecordSelectors(players) {
       seenN.add(nl);
     });
     cachedRecordPlayerOptions = [
-      { value: "", label: `-- Összes játékos (${filtered.length}) --` },
+      { value: "", label: "Összes játékos" },
       ...filtered.map(p => ({
         value: makePlayerKey(p.name, p.team),
         label: dupNames.has(p.name.toLowerCase()) ? `${p.name} (${p.team})` : p.name
@@ -1554,7 +1557,7 @@ function fillRecordSelectors(players) {
     ];
     const selObj = cachedRecordPlayerOptions.find(o => o.value === st.recSelectedPlayer);
     const pLbl = document.getElementById("rec-player-label");
-    if (pLbl) pLbl.textContent = selObj ? selObj.label : `-- Összes játékos (${filtered.length}) --`;
+    if (pLbl) pLbl.textContent = selObj ? selObj.label : "Összes játékos";
   }
 }
 
@@ -2201,7 +2204,7 @@ function renderRekord() {
 
       let rightHtml = `<div class="rec-badge">${p.wins}</div>`;
       if (type === "Legtöbb győzelem") {
-        rightHtml = `<div class="rec-badge"><span class="muted">${p.matchesPlayed}/</span>${p.wins}</div>`;
+        rightHtml = `<div class="rec-badge"><span class="rec-played-sub">${p.matchesPlayed}/</span><span>${p.wins}</span></div>`;
       } else if (type === "Súlyozott győzelmi arány") {
         rightHtml = `<div><div class="rec-badge">${p.weightedWinPct.toFixed(1).replace(".", ",")}%</div><div class="rec-badge-sub">(${p.matchesPlayed}/${p.wins})</div></div>`;
       } else if (type === "Összes extra pont") {
