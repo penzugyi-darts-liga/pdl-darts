@@ -63,18 +63,17 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
 .brand-wrap {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
   gap: 6px;
   cursor: pointer;
   min-width: 0;
-  overflow: hidden;
 }
 
 .brand {
@@ -82,25 +81,16 @@ body {
   align-items: center;
   gap: 6px;
   font-weight: 900;
-  font-size: clamp(0.78rem, 3.3vw, 0.96rem);
+  font-size: clamp(1.08rem, 4.4vw, 1.32rem);
   color: var(--text);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .brand-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
+  display: none;
 }
 
 .brand-title-part {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -109,19 +99,18 @@ body {
   font-size: inherit;
   font-weight: inherit;
   color: inherit;
-  flex-shrink: 0;
   white-space: nowrap;
 }
 
 .home-pill {
-  margin-left: auto;
-  margin-right: 4px;
+  margin-left: 8px;
+  margin-right: auto;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
   border-radius: 8px;
-  padding: 4px 8px;
-  font-size: 0.7rem;
+  padding: 4px 10px;
+  font-size: 0.72rem;
   font-weight: 800;
   cursor: pointer;
   box-shadow: 2px 2px 5px var(--shadow-dark), -2px -2px 5px var(--shadow-light);
@@ -2531,12 +2520,13 @@ select.full-select {
 
 @media (min-width: 720px) {
   .brand {
-    font-size: 0.98rem;
+    font-size: 1.38rem;
     gap: 8px;
   }
 
   .home-pill {
-    margin-right: 12px;
+    margin-left: 12px;
+    margin-right: auto;
     padding: 4px 10px;
     font-size: 0.72rem;
   }
