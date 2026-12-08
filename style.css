@@ -1639,14 +1639,19 @@ select.full-select {
 
 .badges-row {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
+  margin-bottom: 6px;
+}
+
+.badges-row:last-of-type {
   margin-bottom: 10px;
 }
 
 .stat-badge {
   border-radius: 7px;
   padding: 5px 2px;
+  min-width: 0;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -1655,17 +1660,28 @@ select.full-select {
 }
 
 .sb-lbl {
-  font-size: 0.58rem;
-  font-weight: 800;
+  font-size: clamp(0.46rem, 1.55vw, 0.56rem);
+  font-weight: 700;
   line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .sb-val {
-  font-size: 0.82rem;
-  font-weight: 900;
+  font-size: clamp(0.68rem, 2.3vw, 0.8rem);
+  font-weight: 800;
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+
+.sb-matches { background: rgba(0, 137, 123, 0.14); color: #00796b; }
+.sb-gy { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
+.sb-avg { background: rgba(123, 31, 162, 0.13); color: #7b1fa2; }
+.sb-maxavg { background: rgba(255, 160, 0, 0.18); color: #ef6c00; }
+.sb-pts { background: rgba(33, 150, 243, 0.15); color: #1976d2; }
 
 .sb-win { background: rgba(92, 75, 59, 0.12); color: var(--accent); }
 .sb-170 { background: rgba(211, 47, 47, 0.12); color: #d32f2f; }
@@ -2027,24 +2043,37 @@ select.full-select {
   margin-bottom: 10px;
 }
 
+.ppc-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
 .ppc-name {
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 900;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ppc-rank {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .ppc-team {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--muted);
   margin-top: 2px;
-}
-
-.ppc-grid4 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 10px 0;
-  text-align: center;
+  margin-bottom: 10px;
 }
 
 .vs-pickers {
