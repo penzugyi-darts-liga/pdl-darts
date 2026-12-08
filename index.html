@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PDL Darts Liga</title>
+  <title>Pénzügyi Darts Liga</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 </head>
@@ -12,15 +12,12 @@
     <div class="topbar-inner">
       <div class="top-row">
         <div class="brand-wrap" id="brand-home">
-  <div class="brand">
-    <span class="brand-dot"></span>
-    <span id="brand-title-text">Pénzügyi Darts Liga</span>
-    <span id="brand-season-badge" class="brand-season"></span>
-  </div>
-</div>
-          <button type="button" class="home-pill" id="home-btn">Főoldal</button>
+          <div class="brand">
+            <span class="brand-title-part">PDL</span>
+            <span class="brand-season">2026</span>
+          </div>
         </div>
-
+        <button type="button" class="home-pill" id="home-btn">Főoldal</button>
         <button type="button" class="gear-btn" id="gear-btn" aria-label="Beállítások menü">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path fill-rule="evenodd" clip-rule="evenodd" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
@@ -222,12 +219,12 @@
         </div>
 
         <div id="rec-player-filter" class="filters">
-          <input type="search" id="rec-player-search" placeholder="Játékos keresése (részletes adatlap)..." />
+          <input type="search" id="rec-player-search" placeholder="Játékos keresése" />
           <button type="button" id="rec-player-btn" class="round-picker-btn" style="flex:1 1 150px;">
-            <span id="rec-player-label">-- Összes játékos --</span>
+            <span id="rec-player-label">Összes játékos</span>
             <span>▾</span>
           </button>
-          <select id="rec-player-select" style="display:none;"><option value="">-- Összes játékos --</option></select>
+          <select id="rec-player-select" style="display:none;"><option value="">Összes játékos</option></select>
         </div>
 
         <div id="rekord-out" class="muted">Betöltés...</div>
