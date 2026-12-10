@@ -1358,259 +1358,141 @@ function formatShortRoundHeader(rName) {
   return s;
 }
 
-let currentRoundOptions = [];
-
-function openCompactRoundModal() {
-  const optionsHtml = [`<button type="button" class="compact-round-option ${!st.matchRound ? "active" : ""}" data-pick-round=""><span>Összes forduló</span><span>${!st.matchRound ? "✓" : ""}</span></button>`]
-    .concat(currentRoundOptions.map(rn => `
-      <button type="button" class="compact-round-option ${st.matchRound === rn ? "active" : ""}" data-pick-round="${esc(rn)}">
-        <span>${esc(formatShortRoundHeader(rn))}</span>
-        <span>${st.matchRound === rn ? "✓" : ""}</span>
-      </button>
-    `)).join("");
-
-  openModal("Forduló választása", `<div class="compact-round-scroll">${optionsHtml}</div>`, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
-  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
-  document.querySelectorAll("[data-pick-round]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      st.matchRound = btn.dataset.pickRound || "";
-      st.expandedMatchKey = null;
-      closeModal();
-      renderMatchesAndSchedule();
-    });
-  });
-}
-
-function renderMatchesAndSchedule() {
-  const mOut = document.getElementById("matches-out");
-  const rLbl = document.getElementById("matches-round-label");
+function renderSchedule() {
   const sOut = document.getElementById("schedule-out");
   const d = st.data;
-  if (!d) return;
+  if (!sOut || !d) return;
 
   const allRaw = [...(d.rawMatches || [])].sort((a, b) =>
     (getRoundSortKey(b.forduloNev, b.fordulo) - getRoundSortKey(a.forduloNev, a.fordulo)) ||
     String(b.datum || "").localeCompare(String(a.datum || ""))
   );
 
-  let branchFiltered = allRaw;
-  if (st.matchBranch === "upper") {
-    branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("felso") || String(m.forduloNev || "").toLowerCase().includes("felsőház"));
-  } else if (st.matchBranch === "lower") {
-    branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("also") || String(m.forduloNev || "").toLowerCase().includes("alsóház"));
+  if (typeof st.calTab === "undefined") st.calTab = "finished";
+  if (!(st.expandedCalRounds instanceof Set)) st.expandedCalRounds = new Set();
+
+  const fullMap = cachedContext?.fullTeamNameMap || new Map();
+  const toFull = rawT => formatFullTeamName(rawT, fullMap);
+
+  const groups = new Map();
+  for (const m of allRaw) {
+    const rn = String(m.forduloNev || "Forduló").trim();
+    if (!groups.has(rn)) groups.set(rn, []);
+    groups.get(rn).push(m);
   }
 
-  const roundNames = Array.from(new Set(branchFiltered.map(m => String(m.forduloNev || "Forduló").trim())));
-  currentRoundOptions = roundNames;
-  const prevR = st.matchRound && roundNames.includes(st.matchRound) ? st.matchRound : "";
-  st.matchRound = prevR;
-  if (rLbl) {
-    rLbl.textContent = st.matchRound ? formatShortRoundHeader(st.matchRound) : "Összes forduló";
-  }
+  const knownTeams = new Set([
+    ...(d.teamStandings?.baseRows || []).map(x => normTeam(x.team)),
+    ...(d.players || []).map(x => normTeam(x.team))
+  ].filter(Boolean));
 
-  const finalMatches = st.matchRound
-    ? branchFiltered.filter(m => String(m.forduloNev || "Forduló").trim() === st.matchRound)
-    : branchFiltered;
+  const roundEntries = Array.from(groups.entries())
+    .map(([rn, items]) => {
+      const hasAnyResult = items.some(it => {
+        const pr = parsePair(it.papir_vegeredmeny);
+        if (pr && (pr.a > 0 || pr.b > 0)) return true;
+        return Array.isArray(it.meccsek) && it.meccsek.some(g => {
+          const lr = parsePair(g?.eredmeny);
+          return lr && (lr.a > 0 || lr.b > 0);
+        });
+      });
+      const playingTeams = new Set();
+      items.forEach(it => {
+        const ht = normTeam(it.hazai_csapat);
+        const vt = normTeam(it.vendeg_csapat);
+        if (ht) playingTeams.add(ht);
+        if (vt) playingTeams.add(vt);
+      });
 
-  if (mOut) {
-    if (!finalMatches.length) {
-      mOut.innerHTML = `<div class="muted">Nincs megjeleníthető mérkőzés.</div>`;
-    } else {
-      const grouped = new Map();
-      for (const m of finalMatches) {
-        const rn = String(m.forduloNev || "Forduló").trim();
-        if (!grouped.has(rn)) grouped.set(rn, []);
-        grouped.get(rn).push(m);
+      const isPlayoff = isPlayoffRoundLabel(rn);
+      const calMeta = cachedContext?.calendarByRound?.get(rn.toLowerCase());
+      let byeFullNames = [];
+
+      if (!isPlayoff) {
+        if (calMeta && Array.isArray(calMeta.bye) && calMeta.bye.length) {
+          byeFullNames = calMeta.bye.map(t => toFull(t));
+        } else {
+          byeFullNames = Array.from(knownTeams)
+            .filter(t => !playingTeams.has(t))
+            .map(t => toFull(t))
+            .sort((a, b) => a.localeCompare(b, "hu"));
+        }
       }
 
-      let html = "";
-      grouped.forEach((items, rn) => {
-        html += `<div class="round-group-title">${esc(formatShortRoundHeader(rn))}</div>`;
-        items.forEach((m, idx) => {
-          const mKey = `${rn}__${idx}__${m.hazai_csapat}__${m.vendeg_csapat}`;
-          const isOpen = st.expandedMatchKey === mKey;
-          const hName = normTeam(m.hazai_csapat);
-          const vName = normTeam(m.vendeg_csapat);
-          const resStr = String(m.papir_vegeredmeny || "-").replace(/\s*:\s*/, " : ");
-
-          const subRows = (m.meccsek || []).map(g => {
-            const isPair = isPairName(g.hazai) || isPairName(g.vendeg);
-            const pr = parsePair(g.eredmeny);
-            const hWin = pr ? pr.a > pr.b : false;
-            const vWin = pr ? pr.b > pr.a : false;
-            const hLines = String(g.hazai || "").split("-").map(x => normName(x)).filter(Boolean);
-            const vLines = String(g.vendeg || "").split("-").map(x => normName(x)).filter(Boolean);
-            const ha = Number(g.h_atlag || 0);
-            const va = Number(g.v_atlag || 0);
-
-            return `
-              <div class="mc-sub-row ${isPair ? "pair" : ""}">
-                <div class="mc-p-home">
-                  ${hLines.map(l => `<div class="mc-p-line ${hWin ? "win" : ""}">${esc(l)}</div>`).join("")}
-                  ${!isPair && ha > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(ha)}</div>` : ""}
-                </div>
-                <div class="mc-sub-score">${esc(g.eredmeny || "")}</div>
-                <div class="mc-p-away">
-                  ${vLines.map(l => `<div class="mc-p-line ${vWin ? "win" : ""}">${esc(l)}</div>`).join("")}
-                  ${!isPair && va > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(va)}</div>` : ""}
-                </div>
-              </div>
-            `;
-          }).join("");
-
-          html += `
-            <div class="match-card" data-mkey="${esc(mKey)}">
-              <div class="match-card-top">
-                <div class="mc-home">${esc(hName)}</div>
-                <div class="mc-score-box">${esc(resStr)}</div>
-                <div class="mc-away">${esc(vName)}</div>
-                <div class="mc-arrow">${isOpen ? "▴" : "▾"}</div>
-              </div>
-              ${isOpen ? `<div class="match-card-body">${subRows || `<div class="muted">Nincs adat.</div>`}</div>` : ""}
-            </div>
-          `;
-        });
-      });
-
-      mOut.innerHTML = html;
-
-      mOut.querySelectorAll(".match-card").forEach(card => {
-        card.addEventListener("click", () => {
-          const mk = card.dataset.mkey;
-          st.expandedMatchKey = st.expandedMatchKey === mk ? null : mk;
-          renderMatchesAndSchedule();
-        });
-      });
-    }
-  }
-
-  if (sOut) {
-    if (typeof st.calTab === "undefined") st.calTab = "finished";
-    if (!(st.expandedCalRounds instanceof Set)) st.expandedCalRounds = new Set();
-
-    const fullMap = cachedContext?.fullTeamNameMap || new Map();
-    const toFull = rawT => formatFullTeamName(rawT, fullMap);
-
-    const groups = new Map();
-    for (const m of allRaw) {
-      const rn = String(m.forduloNev || "Forduló").trim();
-      if (!groups.has(rn)) groups.set(rn, []);
-      groups.get(rn).push(m);
-    }
-
-    const knownTeams = new Set([
-      ...(d.teamStandings?.baseRows || []).map(x => normTeam(x.team)),
-      ...(d.players || []).map(x => normTeam(x.team))
-    ].filter(Boolean));
-
-    const roundEntries = Array.from(groups.entries())
-      .map(([rn, items]) => {
-        const hasAnyResult = items.some(it => {
-          const pr = parsePair(it.papir_vegeredmeny);
-          if (pr && (pr.a > 0 || pr.b > 0)) return true;
-          return Array.isArray(it.meccsek) && it.meccsek.some(g => {
-            const lr = parsePair(g?.eredmeny);
-            return lr && (lr.a > 0 || lr.b > 0);
-          });
-        });
-        const playingTeams = new Set();
-        items.forEach(it => {
-          const ht = normTeam(it.hazai_csapat);
-          const vt = normTeam(it.vendeg_csapat);
-          if (ht) playingTeams.add(ht);
-          if (vt) playingTeams.add(vt);
-        });
-
-        const isPlayoff = isPlayoffRoundLabel(rn);
-        const calMeta = cachedContext?.calendarByRound?.get(rn.toLowerCase());
-        let byeFullNames = [];
-
-        if (!isPlayoff) {
-          if (calMeta && Array.isArray(calMeta.bye) && calMeta.bye.length) {
-            byeFullNames = calMeta.bye.map(t => toFull(t));
-          } else {
-            byeFullNames = Array.from(knownTeams)
-              .filter(t => !playingTeams.has(t))
-              .map(t => toFull(t))
-              .sort((a, b) => a.localeCompare(b, "hu"));
-          }
-        }
-
-        return {
-          rn,
-          items,
-          dt: items[0]?.datum || calMeta?.datum || "",
-          isFinished: hasAnyResult,
-          byeFullNames,
-          sortKey: getRoundSortKey(rn, items[0]?.fordulo)
-        };
-      });
-
-    const isActiveTab = st.calTab === "current";
-    const visibleRounds = roundEntries
-      .filter(r => (isActiveTab ? !r.isFinished : r.isFinished))
-      .sort((a, b) => isActiveTab ? (a.sortKey - b.sortKey) : (b.sortKey - a.sortKey));
-
-    const tabsHtml = `
-      <div class="cal-tabs">
-        <button type="button" class="cal-tab-btn ${isActiveTab ? "active" : ""}" data-caltab="current">Aktuális</button>
-        <button type="button" class="cal-tab-btn ${!isActiveTab ? "active" : ""}" data-caltab="finished">Véget ért</button>
-      </div>
-    `;
-
-    const listHtml = !visibleRounds.length
-      ? `<div class="muted">${isActiveTab ? "Nincs hátralévő / aktuális forduló." : "Nincs még véget ért forduló."}</div>`
-      : `<div class="dash-stack">` + visibleRounds.map(r => {
-          const isOpen = st.expandedCalRounds.has(r.rn);
-          const matchesHtml = r.items.map(it => `
-            <div class="cal-match-row">
-              <div class="cal-m-home">${esc(toFull(it.hazai_csapat))}</div>
-              <div class="cal-m-vs">vs</div>
-              <div class="cal-m-away">${esc(toFull(it.vendeg_csapat))}</div>
-            </div>
-          `).join("");
-
-          const byeHtml = r.byeFullNames.length
-            ? `<div class="cal-bye-row">Pihenő: ${esc(r.byeFullNames.join(", "))}</div>`
-            : "";
-
-          return `
-            <div class="cal-round-card" data-calround="${esc(r.rn)}">
-              <div class="cal-round-head">
-                <div class="cal-round-left">
-                  <div class="cal-round-title">${esc(formatShortRoundHeader(r.rn))}</div>
-                  ${r.dt ? `<div class="cal-round-date">${esc(r.dt)}</div>` : ""}
-                </div>
-                <div class="cal-round-right">
-                  <span class="cal-status-pill ${r.isFinished ? "" : "active"}">${r.isFinished ? "Véget ért" : "Aktuális"}</span>
-                  <span class="mc-arrow">${isOpen ? "▴" : "▾"}</span>
-                </div>
-              </div>
-              ${isOpen ? `<div class="cal-round-body">${matchesHtml}${byeHtml}</div>` : ""}
-            </div>
-          `;
-        }).join("") + `</div>`;
-
-    sOut.innerHTML = tabsHtml + listHtml;
-
-    sOut.querySelectorAll("[data-caltab]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        st.calTab = btn.dataset.caltab;
-        renderMatchesAndSchedule();
-      });
+      return {
+        rn,
+        items,
+        dt: items[0]?.datum || calMeta?.datum || "",
+        isFinished: hasAnyResult,
+        byeFullNames,
+        sortKey: getRoundSortKey(rn, items[0]?.fordulo)
+      };
     });
 
-    sOut.querySelectorAll(".cal-round-card .cal-round-head").forEach(head => {
-      head.addEventListener("click", () => {
-        const card = head.closest(".cal-round-card");
-        const rn = card?.dataset.calround;
-        if (!rn) return;
-        if (st.expandedCalRounds.has(rn)) st.expandedCalRounds.delete(rn);
-        else st.expandedCalRounds.add(rn);
-        renderMatchesAndSchedule();
-      });
+  const isActiveTab = st.calTab === "current";
+  const visibleRounds = roundEntries
+    .filter(r => (isActiveTab ? !r.isFinished : r.isFinished))
+    .sort((a, b) => isActiveTab ? (a.sortKey - b.sortKey) : (b.sortKey - a.sortKey));
+
+  const tabsHtml = `
+    <div class="cal-tabs">
+      <button type="button" class="cal-tab-btn ${isActiveTab ? "active" : ""}" data-caltab="current">Aktuális</button>
+      <button type="button" class="cal-tab-btn ${!isActiveTab ? "active" : ""}" data-caltab="finished">Véget ért</button>
+    </div>
+  `;
+
+  const listHtml = !visibleRounds.length
+    ? `<div class="muted">${isActiveTab ? "Nincs hátralévő / aktuális forduló." : "Nincs még véget ért forduló."}</div>`
+    : `<div class="dash-stack">` + visibleRounds.map(r => {
+        const isOpen = st.expandedCalRounds.has(r.rn);
+        const matchesHtml = r.items.map(it => `
+          <div class="cal-match-row">
+            <div class="cal-m-home">${esc(toFull(it.hazai_csapat))}</div>
+            <div class="cal-m-vs">vs</div>
+            <div class="cal-m-away">${esc(toFull(it.vendeg_csapat))}</div>
+          </div>
+        `).join("");
+
+        const byeHtml = r.byeFullNames.length
+          ? `<div class="cal-bye-row">Pihenő: ${esc(r.byeFullNames.join(", "))}</div>`
+          : "";
+
+        return `
+          <div class="cal-round-card" data-calround="${esc(r.rn)}">
+            <div class="cal-round-head">
+              <div class="cal-round-left">
+                <div class="cal-round-title">${esc(formatShortRoundHeader(r.rn))}</div>
+                ${r.dt ? `<div class="cal-round-date">${esc(r.dt)}</div>` : ""}
+              </div>
+              <div class="cal-round-right">
+                <span class="cal-status-pill ${r.isFinished ? "" : "active"}">${r.isFinished ? "Véget ért" : "Aktuális"}</span>
+                <span class="mc-arrow">${isOpen ? "▴" : "▾"}</span>
+              </div>
+            </div>
+            ${isOpen ? `<div class="cal-round-body">${matchesHtml}${byeHtml}</div>` : ""}
+          </div>
+        `;
+      }).join("") + `</div>`;
+
+  sOut.innerHTML = tabsHtml + listHtml;
+
+  sOut.querySelectorAll("[data-caltab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      st.calTab = btn.dataset.caltab;
+      renderSchedule();
     });
-  }
+  });
+
+  sOut.querySelectorAll(".cal-round-card .cal-round-head").forEach(head => {
+    head.addEventListener("click", () => {
+      const card = head.closest(".cal-round-card");
+      const rn = card?.dataset.calround;
+      if (!rn) return;
+      if (st.expandedCalRounds.has(rn)) st.expandedCalRounds.delete(rn);
+      else st.expandedCalRounds.add(rn);
+      renderSchedule();
+    });
+  });
 }
 
 function renderVs() {
@@ -1707,7 +1589,8 @@ async function refresh() {
   renderHome();
   renderRanglista();
   renderCsapat();
-  renderMatchesAndSchedule();
+  renderMatches();
+  renderSchedule();
   renderRekord();
   renderVs();
   renderFixer();
@@ -1764,7 +1647,7 @@ document.querySelectorAll(".m-chip[data-mbranch]").forEach(btn => {
     st.matchBranch = btn.dataset.mbranch;
     st.matchRound = "";
     st.expandedMatchKey = null;
-    renderMatchesAndSchedule();
+    renderMatches();
   });
 });
 
