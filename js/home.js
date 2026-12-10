@@ -71,7 +71,27 @@ function getTeamRecentForm(tName, rawMatches) {
 function renderHome() {
   const out = document.getElementById("home-out");
   const d = st.data;
-  if (!out || !d || !d.players.length) return;
+  if (!out) return;
+
+  const scorerBannerHtml = st.showScorerBtn ? `
+    <div class="scorer-launch-banner">
+      <button type="button" class="scorer-launch-btn" id="home-open-scorer-btn">
+        <span>🎯</span>
+        <span>DARTS SZÁMLÁLÓ</span>
+      </button>
+    </div>
+  ` : "";
+
+  if (!d || !Array.isArray(d.players) || !d.players.length) {
+    out.innerHTML = `
+      ${scorerBannerHtml}
+      <div class="muted" style="text-align:center;padding:18px 8px;">
+        A(z) ${esc(st.season || "")}. évi szezonhoz még nincs elérhető adat.
+      </div>
+    `;
+    document.getElementById("home-open-scorer-btn")?.addEventListener("click", () => switchView("scorer"));
+    return;
+  }
 
   const lastRound = d.rawMatches.length ? (d.rawMatches[d.rawMatches.length - 1].forduloNev || "") : "";
   const lastRoundMatches = d.rawMatches.filter(m => (m.forduloNev || "") === lastRound);
@@ -185,14 +205,7 @@ function renderHome() {
       </div>
     ` : ""}
 
-    ${st.showScorerBtn ? `
-      <div class="scorer-launch-banner">
-        <button type="button" class="scorer-launch-btn" id="home-open-scorer-btn">
-          <span>🎯</span>
-          <span>DARTS SZÁMLÁLÓ</span>
-        </button>
-      </div>
-    ` : ""}
+    ${scorerBannerHtml}
 
     ${myStatSectionHtml}
 
