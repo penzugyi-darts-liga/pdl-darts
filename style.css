@@ -1232,32 +1232,46 @@ body.scorer-active #view-scorer .section {
   margin-bottom: 10px;
 }
 
-.ranking-filters {
-  flex-wrap: nowrap;
+.search-box-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.search-input-row {
+  position: relative;
+  display: flex;
   align-items: center;
 }
 
-.ranking-filters input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 0.78rem;
-  padding: 8px 9px;
+.search-input-row input {
+  width: 100%;
+  padding: 9px 36px 9px 11px;
+  font-size: 0.84rem;
+  border: 1.5px solid var(--menu-border);
+  border-radius: 9px;
 }
 
-.ranking-filters #team-picker-btn {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 108px;
-  max-width: 40%;
-  padding: 8px 9px;
-  font-size: 0.76rem;
-  gap: 5px;
+.search-clear-btn {
+  display: none;
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
 }
 
-.ranking-filters #team-picker-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.search-clear-btn.visible {
+  display: flex;
 }
 
 input, select {
@@ -2405,7 +2419,7 @@ select.full-select {
 .suggest-list {
   display: none;
   flex-direction: column;
-  max-height: 170px;
+  max-height: 220px;
   overflow-y: auto;
   margin-top: 4px;
   border-radius: 8px;
@@ -2424,9 +2438,9 @@ select.full-select {
   border-bottom: 1px solid rgba(128, 128, 128, 0.16);
   background: transparent;
   color: var(--text);
-  padding: 7px 10px;
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 9px 11px;
+  font-size: 0.84rem;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
   display: flex;
@@ -2444,7 +2458,7 @@ select.full-select {
 }
 
 .suggest-sub {
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
