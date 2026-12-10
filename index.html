@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Pénzügyi Darts Liga</title>
+  <link rel="stylesheet" href="css/base.css?v=14" />
+  <link rel="stylesheet" href="css/views.css?v=14" />
+  <link rel="stylesheet" href="css/scorer.css?v=14" />
+  <style>
+    body.app-booting {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script>
     (function () {
@@ -28,23 +37,46 @@
         "ui.js"
       ];
 
+      function revealApp() {
+        if (document.body) {
+          document.body.classList.remove("app-booting");
+        }
+      }
+
       const vScript = document.createElement("script");
       vScript.src = "version.js?t=" + Date.now();
       vScript.onload = function () {
         const v = encodeURIComponent(window.APP_VERSION || Date.now());
 
         cssFiles.forEach(href => {
-          const link = document.createElement("link");
-          link.rel = "stylesheet";
-          link.href = href + "?v=" + v;
-          document.head.appendChild(link);
+          const existing = document.querySelector(`link[href^="${href}"]`);
+          if (existing) {
+            existing.href = href + "?v=" + v;
+          } else {
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = href + "?v=" + v;
+            document.head.appendChild(link);
+          }
         });
 
         const loadJs = function () {
+          const total = jsFiles.length;
+          if (!total) {
+            revealApp();
+            return;
+          }
+          let done = 0;
           jsFiles.forEach(src => {
             const s = document.createElement("script");
             s.src = src + "?v=" + v;
             s.async = false;
+            s.onload = s.onerror = function () {
+              done += 1;
+              if (done >= total) {
+                revealApp();
+              }
+            };
             document.body.appendChild(s);
           });
         };
@@ -55,11 +87,14 @@
           loadJs();
         }
       };
+      vScript.onerror = revealApp;
       document.head.appendChild(vScript);
+
+      setTimeout(revealApp, 2500);
     })();
   </script>
 </head>
-<body>
+<body class="app-booting">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="top-row">
