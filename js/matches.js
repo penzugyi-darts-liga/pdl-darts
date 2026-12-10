@@ -1,0 +1,126 @@
+let currentRoundOptions = [];
+
+function openCompactRoundModal() {
+  const optionsHtml = [`<button type="button" class="compact-round-option ${!st.matchRound ? "active" : ""}" data-pick-round=""><span>Összes forduló</span><span>${!st.matchRound ? "✓" : ""}</span></button>`]
+    .concat(currentRoundOptions.map(rn => `
+      <button type="button" class="compact-round-option ${st.matchRound === rn ? "active" : ""}" data-pick-round="${esc(rn)}">
+        <span>${esc(formatShortRoundHeader(rn))}</span>
+        <span>${st.matchRound === rn ? "✓" : ""}</span>
+      </button>
+    `)).join("");
+
+  openModal("Forduló választása", `<div class="compact-round-scroll">${optionsHtml}</div>`, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.querySelectorAll("[data-pick-round]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      st.matchRound = btn.dataset.pickRound || "";
+      st.expandedMatchKey = null;
+      closeModal();
+      renderMatches();
+    });
+  });
+}
+
+function renderMatches() {
+  const mOut = document.getElementById("matches-out");
+  const rLbl = document.getElementById("matches-round-label");
+  const d = st.data;
+  if (!d) return;
+
+  const allRaw = [...(d.rawMatches || [])].sort((a, b) =>
+    (getRoundSortKey(b.forduloNev, b.fordulo) - getRoundSortKey(a.forduloNev, a.fordulo)) ||
+    String(b.datum || "").localeCompare(String(a.datum || ""))
+  );
+
+  let branchFiltered = allRaw;
+  if (st.matchBranch === "upper") {
+    branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("felso") || String(m.forduloNev || "").toLowerCase().includes("felsőház"));
+  } else if (st.matchBranch === "lower") {
+    branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("also") || String(m.forduloNev || "").toLowerCase().includes("alsóház"));
+  }
+
+  const roundNames = Array.from(new Set(branchFiltered.map(m => String(m.forduloNev || "Forduló").trim())));
+  currentRoundOptions = roundNames;
+  const prevR = st.matchRound && roundNames.includes(st.matchRound) ? st.matchRound : "";
+  st.matchRound = prevR;
+  if (rLbl) {
+    rLbl.textContent = st.matchRound ? formatShortRoundHeader(st.matchRound) : "Összes forduló";
+  }
+
+  const finalMatches = st.matchRound
+    ? branchFiltered.filter(m => String(m.forduloNev || "Forduló").trim() === st.matchRound)
+    : branchFiltered;
+
+  if (!mOut) return;
+
+  if (!finalMatches.length) {
+    mOut.innerHTML = `<div class="muted">Nincs megjeleníthető mérkőzés.</div>`;
+    return;
+  }
+
+  const grouped = new Map();
+  for (const m of finalMatches) {
+    const rn = String(m.forduloNev || "Forduló").trim();
+    if (!grouped.has(rn)) grouped.set(rn, []);
+    grouped.get(rn).push(m);
+  }
+
+  let html = "";
+  grouped.forEach((items, rn) => {
+    html += `<div class="round-group-title">${esc(formatShortRoundHeader(rn))}</div>`;
+    items.forEach((m, idx) => {
+      const mKey = `${rn}__${idx}__${m.hazai_csapat}__${m.vendeg_csapat}`;
+      const isOpen = st.expandedMatchKey === mKey;
+      const hName = normTeam(m.hazai_csapat);
+      const vName = normTeam(m.vendeg_csapat);
+      const resStr = String(m.papir_vegeredmeny || "-").replace(/\s*:\s*/, " : ");
+
+      const subRows = (m.meccsek || []).map(g => {
+        const isPair = isPairName(g.hazai) || isPairName(g.vendeg);
+        const pr = parsePair(g.eredmeny);
+        const hWin = pr ? pr.a > pr.b : false;
+        const vWin = pr ? pr.b > pr.a : false;
+        const hLines = String(g.hazai || "").split("-").map(x => normName(x)).filter(Boolean);
+        const vLines = String(g.vendeg || "").split("-").map(x => normName(x)).filter(Boolean);
+        const ha = Number(g.h_atlag || 0);
+        const va = Number(g.v_atlag || 0);
+
+        return `
+          <div class="mc-sub-row ${isPair ? "pair" : ""}">
+            <div class="mc-p-home">
+              ${hLines.map(l => `<div class="mc-p-line ${hWin ? "win" : ""}">${esc(l)}</div>`).join("")}
+              ${!isPair && ha > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(ha)}</div>` : ""}
+            </div>
+            <div class="mc-sub-score">${esc(g.eredmeny || "")}</div>
+            <div class="mc-p-away">
+              ${vLines.map(l => `<div class="mc-p-line ${vWin ? "win" : ""}">${esc(l)}</div>`).join("")}
+              ${!isPair && va > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(va)}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      html += `
+        <div class="match-card" data-mkey="${esc(mKey)}">
+          <div class="match-card-top">
+            <div class="mc-home">${esc(hName)}</div>
+            <div class="mc-score-box">${esc(resStr)}</div>
+            <div class="mc-away">${esc(vName)}</div>
+            <div class="mc-arrow">${isOpen ? "▴" : "▾"}</div>
+          </div>
+          ${isOpen ? `<div class="match-card-body">${subRows || `<div class="muted">Nincs adat.</div>`}</div>` : ""}
+        </div>
+      `;
+    });
+  });
+
+  mOut.innerHTML = html;
+
+  mOut.querySelectorAll(".match-card").forEach(card => {
+    card.addEventListener("click", () => {
+      const mk = card.dataset.mkey;
+      st.expandedMatchKey = st.expandedMatchKey === mk ? null : mk;
+      renderMatches();
+    });
+  });
+}
