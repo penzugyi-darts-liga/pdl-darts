@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Pénzügyi Darts Liga</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 </head>
 <body>
@@ -134,13 +134,12 @@
           <button type="button" class="tab-btn" data-tab="Névsor">Névsor</button>
         </div>
 
-        <div class="filters ranking-filters">
-          <input type="search" id="q-input" placeholder="Név vagy csapat keresése..." />
-          <button type="button" id="team-picker-btn" class="round-picker-btn">
-            <span id="team-picker-label">Minden csapat</span>
-            <span>▾</span>
-          </button>
-          <select id="team-select" style="display:none;"><option value="">Minden csapat</option></select>
+        <div class="search-box-wrap">
+          <div class="search-input-row">
+            <input type="text" id="q-input" placeholder="Játékos vagy csapat keresése" autocomplete="off" />
+            <button type="button" id="q-clear-btn" class="search-clear-btn" aria-label="Keresés törlése">✕</button>
+          </div>
+          <div class="suggest-list" id="q-suggest"></div>
         </div>
 
         <div id="ranglista-out" class="muted">Betöltés...</div>
@@ -292,15 +291,15 @@
     </div>
   </div>
 
-  <script src="data.js?v=7"></script>
-  <script src="scorer.js?v=7"></script>
-  <script src="js/export.js?v=7"></script>
-  <script src="js/help.js?v=7"></script>
-  <script src="js/records.js?v=7"></script>
-  <script src="js/matches.js?v=7"></script>
-  <script src="js/schedule.js?v=7"></script>
-  <script src="js/standings.js?v=7"></script>
-  <script src="js/ranking.js?v=7"></script>
-  <script src="ui.js?v=7"></script>
+  <script src="data.js?v=8"></script>
+  <script src="scorer.js?v=8"></script>
+  <script src="js/export.js?v=8"></script>
+  <script src="js/help.js?v=8"></script>
+  <script src="js/records.js?v=8"></script>
+  <script src="js/matches.js?v=8"></script>
+  <script src="js/schedule.js?v=8"></script>
+  <script src="js/standings.js?v=8"></script>
+  <script src="js/ranking.js?v=8"></script>
+  <script src="ui.js?v=8"></script>
 </body>
 </html>
