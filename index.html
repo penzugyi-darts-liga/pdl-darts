@@ -4,10 +4,60 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Pénzügyi Darts Liga</title>
-  <link rel="stylesheet" href="css/base.css?v=13" />
-  <link rel="stylesheet" href="css/views.css?v=13" />
-  <link rel="stylesheet" href="css/scorer.css?v=13" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script>
+    (function () {
+      const cssFiles = [
+        "css/base.css",
+        "css/views.css",
+        "css/scorer.css"
+      ];
+      const jsFiles = [
+        "data.js",
+        "scorer.js",
+        "js/export.js",
+        "js/help.js",
+        "js/records.js",
+        "js/matches.js",
+        "js/schedule.js",
+        "js/standings.js",
+        "js/ranking.js",
+        "js/home.js",
+        "js/vs.js",
+        "js/fixer.js",
+        "ui.js"
+      ];
+
+      const vScript = document.createElement("script");
+      vScript.src = "version.js?t=" + Date.now();
+      vScript.onload = function () {
+        const v = encodeURIComponent(window.APP_VERSION || Date.now());
+
+        cssFiles.forEach(href => {
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = href + "?v=" + v;
+          document.head.appendChild(link);
+        });
+
+        const loadJs = function () {
+          jsFiles.forEach(src => {
+            const s = document.createElement("script");
+            s.src = src + "?v=" + v;
+            s.async = false;
+            document.body.appendChild(s);
+          });
+        };
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", loadJs);
+        } else {
+          loadJs();
+        }
+      };
+      document.head.appendChild(vScript);
+    })();
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -291,19 +341,5 @@
       <div class="modal-footer" id="modal-footer"></div>
     </div>
   </div>
-
-  <script src="data.js?v=13"></script>
-  <script src="scorer.js?v=13"></script>
-  <script src="js/export.js?v=13"></script>
-  <script src="js/help.js?v=13"></script>
-  <script src="js/records.js?v=13"></script>
-  <script src="js/matches.js?v=13"></script>
-  <script src="js/schedule.js?v=13"></script>
-  <script src="js/standings.js?v=13"></script>
-  <script src="js/ranking.js?v=13"></script>
-  <script src="js/home.js?v=13"></script>
-  <script src="js/vs.js?v=13"></script>
-  <script src="js/fixer.js?v=13"></script>
-  <script src="ui.js?v=13"></script>
 </body>
 </html>
