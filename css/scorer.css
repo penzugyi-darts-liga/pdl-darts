@@ -1,0 +1,476 @@
+body.scorer-active .menu-grid {
+  display: none;
+}
+
+body.scorer-active .wrap {
+  padding-top: 6px;
+  padding-bottom: 8px;
+}
+
+body.scorer-active #view-scorer .section {
+  padding: 6px 8px 8px;
+}
+
+.scorer-head-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 5px;
+}
+
+.scorer-head-title {
+  margin: 0;
+  font-size: clamp(0.95rem, 3.8vw, 1.15rem);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.scorer-exit-btn {
+  margin-left: auto;
+  margin-right: 42px;
+  border: 1.5px solid var(--menu-border);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 0.76rem;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sc-shell {
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(100dvh - 96px);
+  min-height: 440px;
+}
+
+.sc-board-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sc-cols {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sc-center-divider {
+  background: var(--menu-border);
+  opacity: 0.45;
+}
+
+.sc-center-gear {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.sc-col {
+  padding: 6px 6px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.sc-col.is-active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.sc-team-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: clamp(0.68rem, 2.7vw, 0.82rem);
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 6px;
+  cursor: pointer;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.sc-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.sc-flag {
+  font-size: 0.95rem;
+}
+
+.sc-turn-arrow {
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.sc-name-btn,
+.sc-name-btn.sub {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: clamp(1.25rem, 5.8vw, 1.65rem);
+  font-weight: 900;
+  padding: 1px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.sc-setup-pills {
+  display: flex;
+  gap: 5px;
+  margin: 4px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sc-mini-pill {
+  border: 1px solid var(--menu-border);
+  background: var(--menu-bg);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: clamp(0.64rem, 2.5vw, 0.78rem);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sc-mini-pill.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.sc-leg-badges {
+  display: flex;
+  gap: 4px;
+  margin: 3px 0 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sc-badge-set {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.sc-badge-leg {
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 8px;
+}
+
+.sc-score-box {
+  width: 100%;
+  min-height: clamp(66px, 10dvh, 104px);
+  border-radius: 9px;
+  background: var(--menu-bg);
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(2.6rem, 12.5vw, 4.1rem);
+  font-weight: 900;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.sc-score-box.active {
+  border-color: var(--accent);
+}
+
+.sc-middle-feed {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 4px;
+  padding: 2px 0;
+}
+
+.sc-feed-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sc-throw-item {
+  font-size: clamp(0.95rem, 4vw, 1.35rem);
+  font-weight: 800;
+  color: var(--muted);
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-hint-item {
+  font-size: clamp(0.95rem, 4vw, 1.25rem);
+  font-weight: 900;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.sc-buf-display {
+  height: clamp(34px, 5.5dvh, 58px);
+  font-size: clamp(2rem, 10vw, 3.2rem);
+  font-weight: 900;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.sc-footer-bar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(0.72rem, 2.8vw, 0.88rem);
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--menu-bg) 82%, transparent);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.sc-keypad {
+  background: var(--menu-bg);
+  border-top: 1px solid var(--menu-border);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.sc-key-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.sc-key-btn {
+  position: relative;
+  height: clamp(38px, 5.5dvh, 54px);
+  border-radius: 8px;
+  border: 1px solid var(--menu-border);
+  background: transparent;
+  color: var(--text);
+  font-size: clamp(1.05rem, 4.5vw, 1.4rem);
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-key-btn.enter {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.sc-key-sub {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  font-size: clamp(0.58rem, 2.2vw, 0.72rem);
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.sc-key-btn.enter .sc-key-sub {
+  color: #fff;
+}
+
+.sc-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.sc-celeb-num {
+  font-size: clamp(3.5rem, 18vw, 6rem);
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: 0 0 28px var(--accent);
+}
+
+.sc-sd-box {
+  margin-top: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1.5px solid var(--menu-border);
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+.sc-sd-box.active {
+  border-color: var(--accent);
+}
+
+.sc-summary-box {
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.sc-stat-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  padding: 3px 0;
+}
+
+@media (min-width: 720px) {
+  body.scorer-active #view-scorer .section {
+    max-width: none;
+    width: 100%;
+    padding: 8px 12px 10px;
+  }
+
+  body.scorer-active #scorer-out {
+    display: block;
+    width: 100%;
+  }
+
+  .sc-shell {
+    max-width: none;
+    width: 100%;
+    height: calc(100dvh - 106px);
+    min-height: 520px;
+  }
+
+  .sc-col {
+    padding: 10px 14px;
+  }
+
+  .sc-team-btn {
+    font-size: 0.95rem;
+  }
+
+  .sc-name-btn,
+  .sc-name-btn.sub {
+    font-size: 1.85rem;
+  }
+
+  .sc-mini-pill {
+    font-size: 0.85rem;
+    padding: 4px 10px;
+  }
+
+  .sc-badge-leg,
+  .sc-badge-set {
+    font-size: 0.86rem;
+    padding: 4px 11px;
+  }
+
+  .sc-score-box {
+    min-height: 112px;
+    font-size: 4.4rem;
+  }
+
+  .sc-throw-item {
+    font-size: 1.65rem;
+  }
+
+  .sc-hint-item {
+    font-size: 1.45rem;
+  }
+
+  .sc-buf-display {
+    height: 66px;
+    font-size: 3.4rem;
+  }
+
+  .sc-footer-bar {
+    font-size: 0.98rem;
+    padding: 8px 12px;
+  }
+
+  .sc-key-btn {
+    height: 62px;
+    font-size: 1.55rem;
+  }
+
+  .sc-key-sub {
+    font-size: 0.82rem;
+    top: 4px;
+    right: 8px;
+  }
+}
