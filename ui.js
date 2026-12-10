@@ -424,7 +424,7 @@ function handleGearAction(action) {
   document.getElementById("gear-dropdown")?.classList.remove("open");
 
   if (action === "refresh") {
-    const baseUrl = "https://penzugyi-darts-liga.github.io/pdl-darts/";
+    const baseUrl = "https://penzugyi-darts-liga.github.io/-darts/";
     const sep = baseUrl.includes("?") ? "&" : "?";
     window.location.href = `${baseUrl}${sep}r=${Date.now()}`;
     return;
@@ -727,7 +727,7 @@ function syncHeaderBrandAndSeason() {
   const activeSeason = String(st.season || "2026");
 
   if (brandEl) {
-    brandEl.innerHTML = `<span class="brand-title-part">PDL</span><span class="brand-season">${esc(activeSeason)}</span>`;
+    brandEl.innerHTML = `<span class="brand-title-part">Pénzügyi Darts Liga</span><span class="brand-season">${esc(activeSeason)}</span>`;
   }
 }
 
