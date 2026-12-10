@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Pénzügyi Darts Liga</title>
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 </head>
 <body>
@@ -217,13 +217,12 @@
           <select id="rec-type-select" class="full-select" style="display:none;"></select>
         </div>
 
-        <div id="rec-player-filter" class="filters">
-          <input type="search" id="rec-player-search" placeholder="Játékos keresése" />
-          <button type="button" id="rec-player-btn" class="round-picker-btn" style="flex:1 1 150px;">
-            <span id="rec-player-label">Összes játékos</span>
-            <span>▾</span>
-          </button>
-          <select id="rec-player-select" style="display:none;"><option value="">Összes játékos</option></select>
+        <div id="rec-player-filter" class="search-box-wrap">
+          <div class="search-input-row">
+            <input type="text" id="rec-player-search" placeholder="Játékos keresése" autocomplete="off" />
+            <button type="button" id="rec-player-clear-btn" class="search-clear-btn" aria-label="Keresés törlése">✕</button>
+          </div>
+          <div class="suggest-list" id="rec-player-suggest"></div>
         </div>
 
         <div id="rekord-out" class="muted">Betöltés...</div>
@@ -291,18 +290,18 @@
     </div>
   </div>
 
-  <script src="data.js?v=11"></script>
-  <script src="scorer.js?v=11"></script>
-  <script src="js/export.js?v=11"></script>
-  <script src="js/help.js?v=11"></script>
-  <script src="js/records.js?v=11"></script>
-  <script src="js/matches.js?v=11"></script>
-  <script src="js/schedule.js?v=11"></script>
-  <script src="js/standings.js?v=11"></script>
-  <script src="js/ranking.js?v=11"></script>
-  <script src="js/home.js?v=11"></script>
-  <script src="js/vs.js?v=11"></script>
-  <script src="js/fixer.js?v=11"></script>
-  <script src="ui.js?v=11"></script>
+  <script src="data.js?v=12"></script>
+  <script src="scorer.js?v=12"></script>
+  <script src="js/export.js?v=12"></script>
+  <script src="js/help.js?v=12"></script>
+  <script src="js/records.js?v=12"></script>
+  <script src="js/matches.js?v=12"></script>
+  <script src="js/schedule.js?v=12"></script>
+  <script src="js/standings.js?v=12"></script>
+  <script src="js/ranking.js?v=12"></script>
+  <script src="js/home.js?v=12"></script>
+  <script src="js/vs.js?v=12"></script>
+  <script src="js/fixer.js?v=12"></script>
+  <script src="ui.js?v=12"></script>
 </body>
 </html>
