@@ -1,5 +1,4 @@
 let cachedRecordTypeOptions = [];
-let cachedRecordPlayerOptions = [];
 
 function fillRecordSelectors(players) {
   const types = st.recTab === "individual" ? IND_RECORD_TYPES : TEAM_RECORD_TYPES;
@@ -9,34 +8,66 @@ function fillRecordSelectors(players) {
   if (typeLbl) typeLbl.textContent = st.recType;
 
   const pFilter = document.getElementById("rec-player-filter");
-  if (pFilter) pFilter.style.display = st.recTab === "individual" ? "flex" : "none";
+  if (pFilter) pFilter.style.display = st.recTab === "individual" ? "block" : "none";
+}
 
-  const searchInp = document.getElementById("rec-player-search");
-  if (searchInp) searchInp.placeholder = "Játékos keresése";
+function updateRecordPlayerSuggestions() {
+  const inp = document.getElementById("rec-player-search");
+  const listEl = document.getElementById("rec-player-suggest");
+  const clearBtn = document.getElementById("rec-player-clear-btn");
+  const players = st.data?.players || [];
+  if (!inp || !listEl) return;
 
-  if (st.recTab === "individual") {
-    const q = st.recPlayerQuery.trim().toLowerCase();
-    const filtered = players
-      .filter(p => !q || `${p.name} ${p.team}`.toLowerCase().includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name, "hu") || a.team.localeCompare(b.team, "hu"));
-    const dupNames = new Set();
-    const seenN = new Set();
-    filtered.forEach(p => {
-      const nl = p.name.toLowerCase();
-      if (seenN.has(nl)) dupNames.add(nl);
-      seenN.add(nl);
-    });
-    cachedRecordPlayerOptions = [
-      { value: "", label: "Összes játékos" },
-      ...filtered.map(p => ({
-        value: makePlayerKey(p.name, p.team),
-        label: dupNames.has(p.name.toLowerCase()) ? `${p.name} (${p.team})` : p.name
-      }))
-    ];
-    const selObj = cachedRecordPlayerOptions.find(o => o.value === st.recSelectedPlayer);
-    const pLbl = document.getElementById("rec-player-label");
-    if (pLbl) pLbl.textContent = selObj ? selObj.label : "Összes játékos";
+  const raw = inp.value;
+  const q = raw.trim().toLowerCase();
+  if (clearBtn) clearBtn.classList.toggle("visible", raw.length > 0);
+
+  if (!q) {
+    listEl.classList.remove("open");
+    listEl.innerHTML = "";
+    if (st.recSelectedPlayer) {
+      st.recSelectedPlayer = "";
+      renderRekord();
+    }
+    return;
   }
+
+  const matches = players
+    .filter(p => `${p.name} ${p.team}`.toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name, "hu") || a.team.localeCompare(b.team, "hu"))
+    .slice(0, 12);
+
+  if (!matches.length) {
+    listEl.classList.remove("open");
+    listEl.innerHTML = "";
+    return;
+  }
+
+  listEl.innerHTML = matches.map(p => {
+    const pk = makePlayerKey(p.name, p.team);
+    return `
+      <button type="button" class="suggest-item" data-recpick="${esc(pk)}" data-recname="${esc(p.name)}">
+        <span>${esc(p.name)}</span>
+        <span class="suggest-sub">${esc(p.team || "Játékos")}</span>
+      </button>
+    `;
+  }).join("");
+  listEl.classList.add("open");
+
+  listEl.querySelectorAll(".suggest-item").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pk = btn.dataset.recpick || "";
+      const pName = btn.dataset.recname || "";
+      inp.value = pName;
+      st.recPlayerQuery = pName;
+      st.recSelectedPlayer = pk;
+      st.expandedRecordKey = null;
+      if (clearBtn) clearBtn.classList.toggle("visible", pName.length > 0);
+      listEl.classList.remove("open");
+      listEl.innerHTML = "";
+      renderRekord();
+    });
+  });
 }
 
 function renderRekord() {
