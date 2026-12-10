@@ -238,6 +238,54 @@ function bindNameAutocomplete(inputEl, listEl) {
   inputEl.addEventListener("focus", updateList);
 }
 
+function updateRankingSearchSuggestions() {
+  const qInput = document.getElementById("q-input");
+  const qSuggest = document.getElementById("q-suggest");
+  const qClear = document.getElementById("q-clear-btn");
+  if (!qInput || !qSuggest) return;
+
+  const raw = qInput.value;
+  const q = raw.trim().toLowerCase();
+  if (qClear) qClear.classList.toggle("visible", raw.length > 0);
+
+  if (!q) {
+    qSuggest.classList.remove("open");
+    qSuggest.innerHTML = "";
+    return;
+  }
+
+  const allItems = getKnownNameSuggestions();
+  const matches = allItems
+    .filter(it => it.value.toLowerCase().includes(q))
+    .slice(0, 12);
+
+  if (!matches.length) {
+    qSuggest.classList.remove("open");
+    qSuggest.innerHTML = "";
+    return;
+  }
+
+  qSuggest.innerHTML = matches.map(m => `
+    <button type="button" class="suggest-item" data-qpick="${esc(m.value)}">
+      <span>${esc(m.value)}</span>
+      <span class="suggest-sub">${esc(m.sub)}</span>
+    </button>
+  `).join("");
+  qSuggest.classList.add("open");
+
+  qSuggest.querySelectorAll(".suggest-item").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const picked = btn.dataset.qpick || "";
+      qInput.value = picked;
+      st.q = picked;
+      if (qClear) qClear.classList.toggle("visible", picked.length > 0);
+      qSuggest.classList.remove("open");
+      qSuggest.innerHTML = "";
+      renderRanglista();
+    });
+  });
+}
+
 function switchView(nextView) {
   if (nextView !== "fixer" && nextView !== "scorer") st.prevView = nextView;
   st.view = nextView;
@@ -548,7 +596,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet cc</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 01</div>
         </div>
       `
     );
@@ -1033,16 +1081,11 @@ function renderRankSvg(points) {
   `;
 }
 
-let cachedTeamOptions = [];
 let cachedAllTeams = [];
 
 function fillTeams(players) {
-  const tLbl = document.getElementById("team-picker-label");
-  const prev = st.team;
+  st.team = "";
   const list = Array.from(new Set(players.map(p => p.team).filter(Boolean))).sort((a, b) => a.localeCompare(b, "hu"));
-  st.team = list.includes(prev) ? prev : "";
-  cachedTeamOptions = [{ value: "", label: "Minden csapat" }, ...list.map(t => ({ value: t, label: t }))];
-  if (tLbl) tLbl.textContent = st.team || "Minden csapat";
 
   const allTeams = Array.from(new Set([
     ...(st.data?.teamStandings?.baseRows || []).map(x => x.team),
@@ -1318,18 +1361,34 @@ playoffModeBtn.addEventListener("click", () => {
   renderCsapat();
 });
 
-document.getElementById("q-input").addEventListener("input", e => {
+const qInput = document.getElementById("q-input");
+const qSuggest = document.getElementById("q-suggest");
+const qClear = document.getElementById("q-clear-btn");
+
+qInput?.addEventListener("input", e => {
   st.q = e.target.value;
+  updateRankingSearchSuggestions();
   renderRanglista();
 });
 
-document.getElementById("team-picker-btn")?.addEventListener("click", e => {
-  e.preventDefault();
-  openCompactDropdownModal("Csapat szűrése", cachedTeamOptions, st.team, picked => {
-    st.team = picked;
-    fillTeams(st.data ? st.data.players : []);
-    renderRanglista();
-  });
+qInput?.addEventListener("focus", () => {
+  updateRankingSearchSuggestions();
+});
+
+qClear?.addEventListener("click", () => {
+  if (qInput) qInput.value = "";
+  st.q = "";
+  qClear.classList.remove("visible");
+  qSuggest?.classList.remove("open");
+  if (qSuggest) qSuggest.innerHTML = "";
+  renderRanglista();
+  qInput?.focus();
+});
+
+document.addEventListener("click", e => {
+  if (qSuggest && !qSuggest.contains(e.target) && e.target !== qInput) {
+    qSuggest.classList.remove("open");
+  }
 });
 
 refresh().then(() => {
