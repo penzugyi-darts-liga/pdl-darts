@@ -3,7 +3,7 @@ function renderVs() {
   const d = st.data;
   if (!out || !d) return;
   if (!st.vsHome || !st.vsAway) {
-    out.innerHTML = `<div class="muted">Válassz hazai és vendég csapatot az összehasonlításhoz.</div>`;
+    out.innerHTML = `<div class="muted">Válassz csapatokat az összehasonlításhoz.</div>`;
     return;
   }
 
