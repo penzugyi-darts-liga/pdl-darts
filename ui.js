@@ -596,7 +596,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet yy</div>
         </div>
       `
     );
@@ -826,12 +826,21 @@ document.querySelectorAll(".tab-btn[data-tab]").forEach(b => b.addEventListener(
   renderRanglista();
 }));
 
+const recSearchInp = document.getElementById("rec-player-search");
+const recSuggest = document.getElementById("rec-player-suggest");
+const recClearBtn = document.getElementById("rec-player-clear-btn");
+
 document.querySelectorAll(".tab-btn[data-rtab]").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".tab-btn[data-rtab]").forEach(x => x.classList.remove("active"));
   b.classList.add("active");
   st.recTab = b.dataset.rtab;
   st.recSelectedPlayer = "";
+  st.recPlayerQuery = "";
   st.expandedRecordKey = null;
+  if (recSearchInp) recSearchInp.value = "";
+  recClearBtn?.classList.remove("visible");
+  recSuggest?.classList.remove("open");
+  if (recSuggest) recSuggest.innerHTML = "";
   fillRecordSelectors(st.data ? st.data.players : []);
   renderRekord();
 }));
@@ -846,19 +855,31 @@ document.getElementById("rec-type-btn")?.addEventListener("click", e => {
   });
 });
 
-document.getElementById("rec-player-search").addEventListener("input", e => {
+recSearchInp?.addEventListener("input", e => {
   st.recPlayerQuery = e.target.value;
-  fillRecordSelectors(st.data ? st.data.players : []);
+  updateRecordPlayerSuggestions();
 });
 
-document.getElementById("rec-player-btn")?.addEventListener("click", e => {
-  e.preventDefault();
-  openCompactDropdownModal("Játékos választása", cachedRecordPlayerOptions, st.recSelectedPlayer, picked => {
-    st.recSelectedPlayer = picked;
-    st.expandedRecordKey = null;
-    fillRecordSelectors(st.data ? st.data.players : []);
-    renderRekord();
-  });
+recSearchInp?.addEventListener("focus", () => {
+  updateRecordPlayerSuggestions();
+});
+
+recClearBtn?.addEventListener("click", () => {
+  if (recSearchInp) recSearchInp.value = "";
+  st.recPlayerQuery = "";
+  st.recSelectedPlayer = "";
+  st.expandedRecordKey = null;
+  recClearBtn.classList.remove("visible");
+  recSuggest?.classList.remove("open");
+  if (recSuggest) recSuggest.innerHTML = "";
+  renderRekord();
+  recSearchInp?.focus();
+});
+
+document.addEventListener("click", e => {
+  if (recSuggest && !recSuggest.contains(e.target) && e.target !== recSearchInp) {
+    recSuggest.classList.remove("open");
+  }
 });
 
 document.getElementById("vs-home-btn")?.addEventListener("click", e => {
