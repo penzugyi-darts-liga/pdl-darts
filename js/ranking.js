@@ -6,6 +6,7 @@ function renderRanglista() {
     return;
   }
 
+  const showAvg = isThreeDartAvgEnabled();
   const q = st.q.trim().toLowerCase();
   let rows = d.players.filter(p => {
     if (st.tab === "Férfi" && p.sex !== "Férfi") return false;
@@ -33,7 +34,7 @@ function renderRanglista() {
       <div>Név</div>
       <div class="metrics">
         <div class="m-diff">L+/-</div>
-        <div class="m-avg">Átl</div>
+        ${showAvg ? `<div class="m-avg">Átl</div>` : ""}
         <div class="m-pts">P</div>
       </div>
     </div>
@@ -54,7 +55,7 @@ function renderRanglista() {
               <div class="mh-round">${esc(extractRoundLabel(m.round, 0))}</div>
               <div class="mh-opp">${esc(m.opp)}</div>
               <div class="mh-res ${m.win ? "win" : ""}">${esc(m.res)}</div>
-              <div class="mh-avg">${fmtAvg(m.avg)}</div>
+              ${showAvg ? `<div class="mh-avg">${fmtAvg(m.avg)}</div>` : ""}
             </div>
           `).join("")}</div>`
         : `<div class="badges-row">
@@ -86,7 +87,7 @@ function renderRanglista() {
           </div>
           <div class="metrics">
             <div class="m-diff">${fmtDiff(p.diff)}</div>
-            <div class="m-avg">${fmtAvg(p.avg)}</div>
+            ${showAvg ? `<div class="m-avg">${fmtAvg(p.avg)}</div>` : ""}
             <div class="m-pts">${p.pts}</div>
           </div>
         </div>
