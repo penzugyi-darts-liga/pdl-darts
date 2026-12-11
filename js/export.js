@@ -188,24 +188,36 @@ function triggerBlobDownload(outBuf, fileName, mimeType) {
   return url;
 }
 
-async function shareXlsxFile(outBuf, fileName, mimeType) {
+async function shareXlsxFile(outBuf, fileName) {
   if (!canShareFilesNative()) {
-    return { ok: false, reason: "unsupported" };
+    return { ok: false, reason: "A böngésző nem támogatja a fájlmegosztást." };
   }
-  try {
-    const file = new File([outBuf], fileName, { type: mimeType });
-    const shareData = { files: [file], title: fileName };
-    if (typeof navigator.canShare === "function" && !navigator.canShare(shareData)) {
-      return { ok: false, reason: "cannot_share_file" };
+
+  const candidateTypes = [
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/octet-stream"
+  ];
+
+  let lastErrMsg = "";
+  for (const type of candidateTypes) {
+    try {
+      const file = new File([outBuf], fileName, { type });
+      const shareData = { files: [file], title: fileName };
+      if (typeof navigator.canShare === "function" && !navigator.canShare(shareData)) {
+        lastErrMsg = `canShare=false (${type})`;
+        continue;
+      }
+      await navigator.share(shareData);
+      return { ok: true };
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return { ok: false, reason: "aborted" };
+      }
+      lastErrMsg = err?.message || String(err);
     }
-    await navigator.share(shareData);
-    return { ok: true };
-  } catch (err) {
-    if (err && err.name === "AbortError") {
-      return { ok: false, reason: "aborted" };
-    }
-    return { ok: false, reason: err?.message || String(err) };
   }
+
+  return { ok: false, reason: lastErrMsg || "Ismeretlen megosztási hiba." };
 }
 
 async function deliverXlsxWorkbook(wb, fileName) {
@@ -251,7 +263,7 @@ async function deliverXlsxWorkbook(wb, fileName) {
   });
 
   document.getElementById("xlsx-share-btn")?.addEventListener("click", async () => {
-    const res = await shareXlsxFile(outBuf, fileName, mimeType);
+    const res = await shareXlsxFile(outBuf, fileName);
     if (res.ok) {
       closeModal();
       return;
@@ -263,7 +275,9 @@ async function deliverXlsxWorkbook(wb, fileName) {
     const fb = document.getElementById("xlsx-fallback-link");
     if (fb) {
       fb.innerHTML = `
-        <div style="font-size:0.8rem;color:#c62828;margin-bottom:6px;">A megosztó ablak ebben a böngészőben nem nyílt meg.</div>
+        <div style="font-size:0.8rem;color:#c62828;margin-bottom:6px;">
+          A megosztó ablak ebben a böngészőben nem nyílt meg (${esc(res.reason)}).
+        </div>
         <a href="${blobUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:7px 12px;">Fájl letöltése</a>
       `;
     }
