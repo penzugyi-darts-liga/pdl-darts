@@ -974,8 +974,9 @@ function renderScorerPlayerColumn(idx, p, started) {
   const thrower1Active = sc.isDoubles && p.activeThrower !== 2;
   const thrower2Active = sc.isDoubles && p.activeThrower === 2;
 
-  const activeNameHighlightStyle = "background:rgba(139,69,19,0.22);border:1px solid rgba(139,69,19,0.55);border-radius:7px;font-weight:900;";
-  const inactiveNameStyle = sc.isDoubles ? "opacity:0.72;" : "";
+  const doublesCompactSize = sc.isDoubles ? "font-size:0.86rem;line-height:1.15;padding:2px 7px;" : "";
+  const activeNameHighlightStyle = `${doublesCompactSize}background:rgba(139,69,19,0.22);border:1px solid rgba(139,69,19,0.55);border-radius:6px;font-weight:900;`;
+  const inactiveNameStyle = sc.isDoubles ? `${doublesCompactSize}opacity:0.72;` : "";
 
   const middleListHtml = hints.length
     ? hints.slice(0, 3).map(h => `<div class="sc-hint-item">${esc(h)}</div>`).join("")
@@ -987,7 +988,7 @@ function renderScorerPlayerColumn(idx, p, started) {
         ${esc(p.teamName || "Válassz csapatot")}
       </button>
 
-      <div class="sc-name-row">
+      <div class="sc-name-row" style="${sc.isDoubles ? "margin-bottom:2px;" : ""}">
         ${isMatchStarter ? `<span class="sc-flag">🏁</span>` : ""}
         <button
           type="button"
@@ -1310,14 +1311,12 @@ function bindScorerEvents(container) {
   container.querySelectorAll("[data-sc-p1]").forEach(btn => {
     btn.addEventListener("click", () => {
       const pIdx = Number(btn.dataset.scP1);
-      if (sc.isDoubles) {
-        if (pIdx === 1) sc.p1 = { ...sc.p1, activeThrower: 1 };
-        else sc.p2 = { ...sc.p2, activeThrower: 1 };
-        if (started) {
+      if (started) {
+        if (sc.isDoubles) {
+          if (pIdx === 1) sc.p1 = { ...sc.p1, activeThrower: 1 };
+          else sc.p2 = { ...sc.p2, activeThrower: 1 };
           renderScorer();
-          return;
         }
-      } else if (started) {
         return;
       }
       const tName = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
@@ -1335,15 +1334,15 @@ function bindScorerEvents(container) {
           document.getElementById("sc-custom-p-save")?.addEventListener("click", () => {
             const val = normName(document.getElementById("sc-custom-p-inp")?.value || "");
             if (val) {
-              if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: val };
-              else sc.p2 = { ...sc.p2, fullName: val };
+              if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: val, activeThrower: 1 };
+              else sc.p2 = { ...sc.p2, fullName: val, activeThrower: 1 };
             }
             closeModal();
             renderScorer();
           });
         } else {
-          if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: picked };
-          else sc.p2 = { ...sc.p2, fullName: picked };
+          if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: picked, activeThrower: 1 };
+          else sc.p2 = { ...sc.p2, fullName: picked, activeThrower: 1 };
           renderScorer();
         }
       });
@@ -1353,14 +1352,12 @@ function bindScorerEvents(container) {
   container.querySelectorAll("[data-sc-p2]").forEach(btn => {
     btn.addEventListener("click", () => {
       const pIdx = Number(btn.dataset.scP2);
-      if (sc.isDoubles) {
-        if (pIdx === 1) sc.p1 = { ...sc.p1, activeThrower: 2 };
-        else sc.p2 = { ...sc.p2, activeThrower: 2 };
-        if (started) {
+      if (started) {
+        if (sc.isDoubles) {
+          if (pIdx === 1) sc.p1 = { ...sc.p1, activeThrower: 2 };
+          else sc.p2 = { ...sc.p2, activeThrower: 2 };
           renderScorer();
-          return;
         }
-      } else if (started) {
         return;
       }
       const tName = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
@@ -1378,15 +1375,15 @@ function bindScorerEvents(container) {
           document.getElementById("sc-custom-p2-save")?.addEventListener("click", () => {
             const val = normName(document.getElementById("sc-custom-p2-inp")?.value || "");
             if (val) {
-              if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: val };
-              else sc.p2 = { ...sc.p2, fullName2: val };
+              if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: val, activeThrower: 1 };
+              else sc.p2 = { ...sc.p2, fullName2: val, activeThrower: 1 };
             }
             closeModal();
             renderScorer();
           });
         } else {
-          if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: picked };
-          else sc.p2 = { ...sc.p2, fullName2: picked };
+          if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: picked, activeThrower: 1 };
+          else sc.p2 = { ...sc.p2, fullName2: picked, activeThrower: 1 };
           renderScorer();
         }
       });
