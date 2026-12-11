@@ -127,7 +127,8 @@ function savePrefs() {
       relegatedCount: st.leagueRelegated,
       favoriteName: st.favoriteName,
       playoffCleared: st.playoffCleared,
-      playoffMode: st.playoffMode
+      playoffMode: st.playoffMode,
+      showThreeDartAvgBySeason: st.showThreeDartAvgBySeason
     }));
   } catch {}
 }
@@ -137,6 +138,13 @@ const toZeroOrNum = (val) => {
   const n = Number(val);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 };
+
+const normalizedSeasonAvgMap = {};
+if (saved.showThreeDartAvgBySeason && typeof saved.showThreeDartAvgBySeason === "object") {
+  for (const [yr, flag] of Object.entries(saved.showThreeDartAvgBySeason)) {
+    normalizedSeasonAvgMap[String(yr)] = Boolean(flag);
+  }
+}
 
 const st = {
   isAdmin: false,
@@ -150,6 +158,7 @@ const st = {
   favoriteName: String(saved.favoriteName || ""),
   playoffCleared: Boolean(saved.playoffCleared),
   playoffMode: Object.values(PLAYOFF_MODES).includes(saved.playoffMode) ? saved.playoffMode : PLAYOFF_MODES.FULL_CARRY,
+  showThreeDartAvgBySeason: normalizedSeasonAvgMap,
   tab: "Férfi",
   showMatchesInCard: false,
   expandedName: null,
@@ -173,6 +182,20 @@ const st = {
   fixerEdits: {},
   data: null
 };
+
+function isThreeDartAvgEnabled(seasonKey = st.season) {
+  const key = String(seasonKey || "2026");
+  if (Object.prototype.hasOwnProperty.call(st.showThreeDartAvgBySeason, key)) {
+    return Boolean(st.showThreeDartAvgBySeason[key]);
+  }
+  return true;
+}
+
+function setThreeDartAvgEnabled(enabled, seasonKey = st.season) {
+  const key = String(seasonKey || "2026");
+  st.showThreeDartAvgBySeason[key] = Boolean(enabled);
+  savePrefs();
+}
 
 function applyTheme(key) {
   const t = THEMES[key] || THEMES.neumorph;
