@@ -329,8 +329,11 @@ function scorerProcessCheckout(dartsUsed) {
     ? [...cur.setBoundaryRounds, boundaryRound]
     : [...cur.setBoundaryRounds];
 
+  const nextThrower = sc.isDoubles ? (cur.activeThrower === 2 ? 1 : 2) : (cur.activeThrower === 2 ? 2 : 1);
+
   const finalPlayer = {
     ...cur,
+    activeThrower: nextThrower,
     currentScore: 0,
     legsWon: updatedLegs,
     setsWon: updatedSets,
@@ -426,9 +429,12 @@ function scorerHandleInput(score) {
     }
   }
 
+  const nextThrower = sc.isDoubles ? (cur.activeThrower === 2 ? 1 : 2) : (cur.activeThrower === 2 ? 2 : 1);
+
   if (isBust) {
     const bustPlayer = {
       ...cur,
+      activeThrower: nextThrower,
       legDartsThrown: cur.legDartsThrown + 3,
       totalDartsThrown: cur.totalDartsThrown + 3,
       currentLegThrows: [...cur.currentLegThrows, 0],
@@ -439,6 +445,7 @@ function scorerHandleInput(score) {
   } else {
     const hitPlayer = {
       ...cur,
+      activeThrower: nextThrower,
       currentScore: newScore,
       legDartsThrown: cur.legDartsThrown + 3,
       totalDartsThrown: cur.totalDartsThrown + 3,
@@ -986,7 +993,6 @@ function renderScorerPlayerColumn(idx, p, started) {
           type="button"
           class="sc-name-btn"
           data-sc-p1="${idx}"
-          data-sc-thrower-pick="${sc.isDoubles ? `${idx}:1` : ""}"
           style="${thrower1Active ? activeNameHighlightStyle : inactiveNameStyle}"
           ${!sc.isDoubles && started ? "disabled" : ""}
         >
@@ -1000,7 +1006,6 @@ function renderScorerPlayerColumn(idx, p, started) {
           type="button"
           class="sc-name-btn sub"
           data-sc-p2="${idx}"
-          data-sc-thrower-pick="${sc.isDoubles ? `${idx}:2` : ""}"
           style="${thrower2Active ? activeNameHighlightStyle : inactiveNameStyle}"
           ${!sc.isDoubles && started ? "disabled" : ""}
         >
