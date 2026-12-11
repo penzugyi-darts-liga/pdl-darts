@@ -1,7 +1,12 @@
 let cachedRecordTypeOptions = [];
 
 function fillRecordSelectors(players) {
-  const types = st.recTab === "individual" ? IND_RECORD_TYPES : TEAM_RECORD_TYPES;
+  const showAvg = isThreeDartAvgEnabled();
+  const baseTypes = st.recTab === "individual" ? IND_RECORD_TYPES : TEAM_RECORD_TYPES;
+  const types = showAvg
+    ? baseTypes
+    : baseTypes.filter(t => t !== "Legmagasabb átlag (össz. mérk.)" && t !== "Legmagasabb meccsátlag");
+
   if (!types.includes(st.recType)) st.recType = types[0];
   cachedRecordTypeOptions = types.map(t => ({ value: t, label: t }));
   const typeLbl = document.getElementById("rec-type-label");
@@ -78,6 +83,7 @@ function renderRekord() {
     return;
   }
 
+  const showAvg = isThreeDartAvgEnabled();
   const rb = d.recordsBundle;
 
   if (st.recTab === "individual" && st.recSelectedPlayer) {
@@ -95,7 +101,7 @@ function renderRekord() {
         <div class="mh-round">${esc(extractRoundLabel(m.round, 0))}</div>
         <div class="mh-opp">${esc(m.oppTeam || m.opp)}</div>
         <div class="mh-res ${m.win ? "win" : ""}">${esc(m.res)}</div>
-        <div class="mh-avg">${fmtAvg(m.avg)}</div>
+        ${showAvg ? `<div class="mh-avg">${fmtAvg(m.avg)}</div>` : ""}
       </div>
     `).join("");
 
@@ -109,8 +115,8 @@ function renderRekord() {
         <div class="badges-row">
           <div class="stat-badge sb-matches"><div class="sb-lbl">MECCS</div><div class="sb-val">${p.matchesPlayed}</div></div>
           <div class="stat-badge sb-gy"><div class="sb-lbl">GYŐZELEM</div><div class="sb-val">${p.wins}</div></div>
-          <div class="stat-badge sb-avg"><div class="sb-lbl">ÁTLAG</div><div class="sb-val">${fmtAvg(p.avg)}</div></div>
-          <div class="stat-badge sb-maxavg"><div class="sb-lbl">MAX ÁTLAG</div><div class="sb-val">${fmtAvg(p.maxMatchAvg)}</div></div>
+          ${showAvg ? `<div class="stat-badge sb-avg"><div class="sb-lbl">ÁTLAG</div><div class="sb-val">${fmtAvg(p.avg)}</div></div>` : ""}
+          ${showAvg ? `<div class="stat-badge sb-maxavg"><div class="sb-lbl">MAX ÁTLAG</div><div class="sb-val">${fmtAvg(p.maxMatchAvg)}</div></div>` : ""}
           <div class="stat-badge sb-pts"><div class="sb-lbl">PONT</div><div class="sb-val">${p.pts}</div></div>
         </div>
         <div class="badges-row">
