@@ -27,6 +27,8 @@ function renderMatches() {
   const d = st.data;
   if (!d) return;
 
+  const showAvg = isThreeDartAvgEnabled();
+
   const allRaw = [...(d.rawMatches || [])].sort((a, b) =>
     (getRoundSortKey(b.forduloNev, b.fordulo) - getRoundSortKey(a.forduloNev, a.fordulo)) ||
     String(b.datum || "").localeCompare(String(a.datum || ""))
@@ -89,12 +91,12 @@ function renderMatches() {
           <div class="mc-sub-row ${isPair ? "pair" : ""}">
             <div class="mc-p-home">
               ${hLines.map(l => `<div class="mc-p-line ${hWin ? "win" : ""}">${esc(l)}</div>`).join("")}
-              ${!isPair && ha > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(ha)}</div>` : ""}
+              ${showAvg && !isPair && ha > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(ha)}</div>` : ""}
             </div>
             <div class="mc-sub-score">${esc(g.eredmeny || "")}</div>
             <div class="mc-p-away">
               ${vLines.map(l => `<div class="mc-p-line ${vWin ? "win" : ""}">${esc(l)}</div>`).join("")}
-              ${!isPair && va > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(va)}</div>` : ""}
+              ${showAvg && !isPair && va > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(va)}</div>` : ""}
             </div>
           </div>
         `;
