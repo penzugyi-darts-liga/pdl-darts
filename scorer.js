@@ -78,6 +78,7 @@ function makeEmptyPlayer(teamName = "", baseScore = 501) {
     teamName,
     fullName: "",
     fullName2: "",
+    activeThrower: 1,
     baseScore,
     currentScore: baseScore,
     legsWon: 0,
@@ -100,6 +101,7 @@ function makeEmptyPlayer(teamName = "", baseScore = 501) {
 function clonePlayer(p) {
   return {
     ...p,
+    activeThrower: p.activeThrower === 2 ? 2 : 1,
     currentLegThrows: [...(p.currentLegThrows || [])],
     matchRoundThrows: [...(p.matchRoundThrows || [])],
     legBoundaryRounds: [...(p.legBoundaryRounds || [])],
@@ -119,6 +121,13 @@ function extractShortPlayerPart(name) {
   if (m && m[1]) return normName(m[1]);
   const parts = s.split(" ").filter(Boolean);
   return normName(parts.length > 1 ? parts[parts.length - 1] : s);
+}
+
+function getActiveThrowerFullName(p, isDoubles) {
+  if (!p) return "";
+  if (!isDoubles) return normName(p.fullName || "");
+  const picked = p.activeThrower === 2 ? p.fullName2 : p.fullName;
+  return normName(picked || p.fullName || p.fullName2 || "");
 }
 
 function getPlayerDisplayName(p, isDoubles, started) {
@@ -235,7 +244,7 @@ function buildScorerMatchPayload() {
   const p1Ex = (sc.p1.count170Plus * 2) + (sc.p1.countDO100Plus * 2) + (sc.p1.count140Plus * 1) + (sc.p1.countDO70Plus * 1);
   if (sc.p1.count170Plus > 0 || sc.p1.count140Plus > 0 || sc.p1.countDO100Plus > 0 || sc.p1.countDO70Plus > 0) {
     extraStats.push({
-      nev: normName(sc.p1.fullName || p1Name),
+      nev: getActiveThrowerFullName(sc.p1, sc.isDoubles) || normName(sc.p1.fullName || p1Name),
       csapat: normTeam(sc.p1.teamName),
       d_170: sc.p1.count170Plus,
       d_140: sc.p1.count140Plus,
@@ -247,7 +256,7 @@ function buildScorerMatchPayload() {
   const p2Ex = (sc.p2.count170Plus * 2) + (sc.p2.countDO100Plus * 2) + (sc.p2.count140Plus * 1) + (sc.p2.countDO70Plus * 1);
   if (sc.p2.count170Plus > 0 || sc.p2.count140Plus > 0 || sc.p2.countDO100Plus > 0 || sc.p2.countDO70Plus > 0) {
     extraStats.push({
-      nev: normName(sc.p2.fullName || p2Name),
+      nev: getActiveThrowerFullName(sc.p2, sc.isDoubles) || normName(sc.p2.fullName || p2Name),
       csapat: normTeam(sc.p2.teamName),
       d_170: sc.p2.count170Plus,
       d_140: sc.p2.count140Plus,
@@ -766,8 +775,10 @@ function openScorerSettingsModal() {
     if (sc.isDoubles !== tDoubles) {
       sc.p1.fullName = "";
       sc.p1.fullName2 = "";
+      sc.p1.activeThrower = 1;
       sc.p2.fullName = "";
       sc.p2.fullName2 = "";
+      sc.p2.activeThrower = 1;
     }
     sc.isDoubles = tDoubles;
     closeModal();
@@ -952,6 +963,13 @@ function renderScorerPlayerColumn(idx, p, started) {
   const isStarterPicked = !started && sc.starterSelected && sc.matchStarter === idx;
   const lastFiveThrows = (p.currentLegThrows || []).slice(-5);
 
+  const showDoublesSlot2 = (!started && sc.isDoubles) || (started && sc.isDoubles && p.fullName2);
+  const thrower1Active = sc.isDoubles && p.activeThrower !== 2;
+  const thrower2Active = sc.isDoubles && p.activeThrower === 2;
+
+  const activeNameHighlightStyle = "background:rgba(139,69,19,0.22);border:1px solid rgba(139,69,19,0.55);border-radius:7px;font-weight:900;";
+  const inactiveNameStyle = sc.isDoubles ? "opacity:0.72;" : "";
+
   const middleListHtml = hints.length
     ? hints.slice(0, 3).map(h => `<div class="sc-hint-item">${esc(h)}</div>`).join("")
     : lastFiveThrows.map(v => `<div class="sc-throw-item">${v}</div>`).join("");
@@ -964,14 +982,28 @@ function renderScorerPlayerColumn(idx, p, started) {
 
       <div class="sc-name-row">
         ${isMatchStarter ? `<span class="sc-flag">🏁</span>` : ""}
-        <button type="button" class="sc-name-btn" data-sc-p1="${idx}" ${started ? "disabled" : ""}>
+        <button
+          type="button"
+          class="sc-name-btn"
+          data-sc-p1="${idx}"
+          data-sc-thrower-pick="${sc.isDoubles ? `${idx}:1` : ""}"
+          style="${thrower1Active ? activeNameHighlightStyle : inactiveNameStyle}"
+          ${!sc.isDoubles && started ? "disabled" : ""}
+        >
           ${esc(extractShortPlayerPart(p.fullName) || (sc.isDoubles ? "1. Játékos" : "Válassz Játékost"))}
         </button>
         ${isActive && started ? `<span class="sc-turn-arrow">▸</span>` : ""}
       </div>
 
-      ${(!started && sc.isDoubles) || (started && sc.isDoubles && p.fullName2) ? `
-        <button type="button" class="sc-name-btn sub" data-sc-p2="${idx}" ${started ? "disabled" : ""}>
+      ${showDoublesSlot2 ? `
+        <button
+          type="button"
+          class="sc-name-btn sub"
+          data-sc-p2="${idx}"
+          data-sc-thrower-pick="${sc.isDoubles ? `${idx}:2` : ""}"
+          style="${thrower2Active ? activeNameHighlightStyle : inactiveNameStyle}"
+          ${!sc.isDoubles && started ? "disabled" : ""}
+        >
           ${esc(extractShortPlayerPart(p.fullName2) || "2. Játékos")}
         </button>
       ` : ""}
@@ -1263,8 +1295,8 @@ function bindScorerEvents(container) {
       const pIdx = Number(btn.dataset.scTeam);
       const curTeam = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
       openScorerCompactPicker("Csapat választása", teams, curTeam, picked => {
-        if (pIdx === 1) sc.p1 = { ...sc.p1, teamName: picked, fullName: "", fullName2: "" };
-        else sc.p2 = { ...sc.p2, teamName: picked, fullName: "", fullName2: "" };
+        if (pIdx === 1) sc.p1 = { ...sc.p1, teamName: picked, fullName: "", fullName2: "", activeThrower: 1 };
+        else sc.p2 = { ...sc.p2, teamName: picked, fullName: "", fullName2: "", activeThrower: 1 };
         renderScorer();
       });
     });
@@ -1272,8 +1304,17 @@ function bindScorerEvents(container) {
 
   container.querySelectorAll("[data-sc-p1]").forEach(btn => {
     btn.addEventListener("click", () => {
-      if (started) return;
       const pIdx = Number(btn.dataset.scP1);
+      if (sc.isDoubles) {
+        if (pIdx === 1) sc.p1 = { ...sc.p1, activeThrower: 1 };
+        else sc.p2 = { ...sc.p2, activeThrower: 1 };
+        if (started) {
+          renderScorer();
+          return;
+        }
+      } else if (started) {
+        return;
+      }
       const tName = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
       const list = getScorerPlayersForTeam(tName).map(n => ({ value: n, label: n }));
       list.unshift({ value: "__CUSTOM__", label: "➕ Új játékos megadása..." });
@@ -1306,8 +1347,17 @@ function bindScorerEvents(container) {
 
   container.querySelectorAll("[data-sc-p2]").forEach(btn => {
     btn.addEventListener("click", () => {
-      if (started) return;
       const pIdx = Number(btn.dataset.scP2);
+      if (sc.isDoubles) {
+        if (pIdx === 1) sc.p1 = { ...sc.p1, activeThrower: 2 };
+        else sc.p2 = { ...sc.p2, activeThrower: 2 };
+        if (started) {
+          renderScorer();
+          return;
+        }
+      } else if (started) {
+        return;
+      }
       const tName = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
       const list = getScorerPlayersForTeam(tName).map(n => ({ value: n, label: n }));
       list.unshift({ value: "__CUSTOM__", label: "➕ Új játékos megadása..." });
