@@ -423,7 +423,7 @@ function openWelcomeSetupModal() {
 function handleGearAction(action) {
   document.getElementById("gear-dropdown")?.classList.remove("open");
 
- if (action === "refresh") {
+  if (action === "refresh") {
     const url = new URL(window.location.href);
     url.searchParams.set("r", String(Date.now()));
     window.location.href = url.toString();
@@ -533,11 +533,16 @@ function handleGearAction(action) {
   if (action === "theme") {
     let pickedTheme = st.themeKey;
     let pickedScorerShow = Boolean(st.showScorerBtn);
+    let pickedThreeDartAvg = isThreeDartAvgEnabled(st.season);
 
     const html = `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:8px;">
         <span style="font-size:0.84rem;font-weight:800;">Darts számláló megjelenítése</span>
         <button type="button" class="switch ${pickedScorerShow ? "on" : ""}" id="theme-scorer-switch" aria-pressed="${pickedScorerShow}"></button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:10px;">
+        <span style="font-size:0.84rem;font-weight:800;">3 nyilas átlag (${esc(st.season)})</span>
+        <button type="button" class="switch ${pickedThreeDartAvg ? "on" : ""}" id="theme-3dart-avg-switch" aria-pressed="${pickedThreeDartAvg}"></button>
       </div>
       <div class="muted" style="margin-bottom:6px;font-weight:800;">Téma választása:</div>
       ${Object.entries(THEMES).map(([k, th]) => `
@@ -565,6 +570,11 @@ function handleGearAction(action) {
       e.currentTarget.classList.toggle("on", pickedScorerShow);
       e.currentTarget.setAttribute("aria-pressed", String(pickedScorerShow));
     });
+    document.getElementById("theme-3dart-avg-switch")?.addEventListener("click", e => {
+      pickedThreeDartAvg = !pickedThreeDartAvg;
+      e.currentTarget.classList.toggle("on", pickedThreeDartAvg);
+      e.currentTarget.setAttribute("aria-pressed", String(pickedThreeDartAvg));
+    });
     document.querySelectorAll("[data-pick-theme]").forEach(el => {
       el.addEventListener("click", () => {
         pickedTheme = el.dataset.pickTheme;
@@ -576,9 +586,14 @@ function handleGearAction(action) {
     document.getElementById("theme-save-btn")?.addEventListener("click", () => {
       st.showScorerBtn = pickedScorerShow;
       saveShowScorerPref(st.showScorerBtn);
+      setThreeDartAvgEnabled(pickedThreeDartAvg, st.season);
       applyTheme(pickedTheme);
       closeModal();
+      fillRecordSelectors(st.data ? st.data.players : []);
       renderHome();
+      renderRanglista();
+      renderRekord();
+      renderVs();
     });
     return;
   }
@@ -596,7 +611,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet a</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1</div>
         </div>
       `
     );
