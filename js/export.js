@@ -237,47 +237,70 @@ function deliverXlsxWorkbook(wb, fileName) {
   const shareBtn = document.getElementById("xlsx-share-btn");
   if (shareBtn && shareFilePrimary) {
     shareBtn.addEventListener("click", () => {
-      const fb = document.getElementById("xlsx-fallback-link");
-      const showFallbackDownload = reasonText => {
-        const blobUrl = triggerBlobDownload(outBuf, fileName, mimeType);
-        if (fb) {
-          fb.innerHTML = `
-            <div style="font-size:0.8rem;color:#c62828;margin-bottom:6px;">
-              A megosztó ablak ebben a böngészőben nem nyílt meg (${esc(reasonText)}).
-            </div>
-            <a href="${blobUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:7px 12px;">Fájl letöltése</a>
-          `;
+      const payload1 = { files: [shareFilePrimary], title: fileName };
+      const payload2 = shareFileFallback ? { files: [shareFileFallback], title: fileName } : null;
+
+      // Közvetlen hívás a kattintás eseményében a user gesture megőrzéséhez
+      let sharePromise;
+      try {
+        sharePromise = navigator.share(payload1);
+      } catch (syncErr1) {
+        if (syncErr1 && syncErr1.name === "AbortError") return;
+        if (payload2) {
+          try {
+            sharePromise = navigator.share(payload2);
+          } catch (syncErr2) {
+            if (syncErr2 && syncErr2.name === "AbortError") return;
+            sharePromise = Promise.reject(syncErr2);
+          }
+        } else {
+          sharePromise = Promise.reject(syncErr1);
         }
-      };
+      }
 
-      const data1 = { files: [shareFilePrimary], title: fileName };
-      const data2 = shareFileFallback ? { files: [shareFileFallback], title: fileName } : null;
-
-      const tryShare = payload => {
-        if (!payload) return Promise.reject(new Error("Nincs megosztható fájl."));
-        if (typeof navigator.canShare === "function" && !navigator.canShare(payload)) {
-          return Promise.reject(new Error("A böngésző nem engedélyezi ennek a fájlnak a megosztását."));
-        }
-        return navigator.share(payload);
-      };
-
-      tryShare(data1)
+      sharePromise
         .then(() => {
           closeModal();
         })
         .catch(err1 => {
           if (err1 && err1.name === "AbortError") return;
-          if (data2) {
-            tryShare(data2)
+          if (payload2) {
+            let retryPromise;
+            try {
+              retryPromise = navigator.share(payload2);
+            } catch (syncRetryErr) {
+              if (syncRetryErr && syncRetryErr.name === "AbortError") return;
+              retryPromise = Promise.reject(syncRetryErr);
+            }
+            retryPromise
               .then(() => {
                 closeModal();
               })
               .catch(err2 => {
                 if (err2 && err2.name === "AbortError") return;
-                showFallbackDownload(err2?.message || err1?.message || String(err2 || err1));
+                const blobUrl = triggerBlobDownload(outBuf, fileName, mimeType);
+                const fb = document.getElementById("xlsx-fallback-link");
+                if (fb) {
+                  fb.innerHTML = `
+                    <div style="font-size:0.8rem;color:#c62828;margin-bottom:6px;">
+                      A megosztó ablak ebben a böngészőben nem nyílt meg (${esc(err2?.message || err1?.message || String(err2 || err1))}). A letöltés elindult.
+                    </div>
+                    <a href="${blobUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:7px 12px;">Fájl letöltése</a>
+                  `;
+                }
               });
-          } else {
-            showFallbackDownload(err1?.message || String(err1));
+            return;
+          }
+
+          const blobUrl = triggerBlobDownload(outBuf, fileName, mimeType);
+          const fb = document.getElementById("xlsx-fallback-link");
+          if (fb) {
+            fb.innerHTML = `
+              <div style="font-size:0.8rem;color:#c62828;margin-bottom:6px;">
+                A megosztó ablak ebben a böngészőben nem nyílt meg (${esc(err1?.message || String(err1))}). A letöltés elindult.
+              </div>
+              <a href="${blobUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:7px 12px;">Fájl letöltése</a>
+            `;
           }
         });
     });
