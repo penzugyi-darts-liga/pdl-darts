@@ -1294,7 +1294,8 @@ function recomputeAndRenderAll() {
   renderHome();
   renderRanglista();
   renderCsapat();
-  renderMatchesAndSchedule();
+  if (typeof renderMatches === "function") renderMatches();
+  if (typeof renderSchedule === "function") renderSchedule();
   renderRekord();
   renderVs();
   renderFixer();
