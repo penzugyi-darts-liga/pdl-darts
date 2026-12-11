@@ -161,12 +161,19 @@ function isInAppBrowser() {
   return /FBAN|FBAV|Messenger|Instagram|Line\/|wv\)/i.test(ua);
 }
 
-function canShareFilesNative() {
-  return Boolean(
-    typeof navigator !== "undefined" &&
-    typeof navigator.share === "function" &&
-    typeof File === "function"
-  );
+function canShareXlsxFile(file) {
+  if (!file) return false;
+  if (typeof navigator === "undefined" || typeof navigator.share !== "function" || typeof File !== "function") {
+    return false;
+  }
+  if (typeof navigator.canShare === "function") {
+    try {
+      return Boolean(navigator.canShare({ files: [file], title: file.name }));
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 function triggerBlobDownload(outBuf, fileName, mimeType) {
@@ -191,12 +198,20 @@ function triggerBlobDownload(outBuf, fileName, mimeType) {
 function deliverXlsxWorkbook(wb, fileName) {
   const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const outBuf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-  const supportsFileShare = canShareFilesNative();
-  const shareFile = supportsFileShare ? new File([outBuf], fileName, { type: mimeType }) : null;
+
+  let shareFile = null;
+  if (typeof File === "function") {
+    try {
+      shareFile = new File([outBuf], fileName, { type: mimeType });
+    } catch {
+      shareFile = null;
+    }
+  }
+  const supportsFileShare = canShareXlsxFile(shareFile);
 
   const inAppHint = isInAppBrowser()
     ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(211,47,47,0.12);color:#c62828;font-size:0.8rem;">
-         Alkalmazáson belüli (pl. Messenger) böngészőben a letöltés vagy megosztás korlátozott lehet. Ha nem működik, a <b>⋮ / …</b> menüben válaszd a <b>Megnyitás böngészőben</b> (Chrome) opciót!
+         Alkalmazáson belüli (pl. Messenger) böngészőben a letöltés korlátozott lehet. Ha nem indul el, a <b>⋮ / …</b> menüben válaszd a <b>Megnyitás böngészőben</b> (Chrome) opciót!
        </div>`
     : "";
 
@@ -209,7 +224,7 @@ function deliverXlsxWorkbook(wb, fileName) {
     `
       <div style="font-size:0.85rem;line-height:1.45;">
         <div>A fájl elkészült: <b>${esc(fileName)}</b></div>
-        <div class="muted" style="margin-top:4px;">Válaszd ki, hogyan szeretnéd menteni vagy elküldeni:</div>
+        <div class="muted" style="margin-top:4px;">${supportsFileShare ? "Válaszd ki, hogyan szeretnéd menteni vagy elküldeni:" : "Kattints a Letöltés gombra a fájl mentéséhez:"}</div>
         <div style="display:flex;gap:8px;margin-top:12px;">
           ${shareBtnHtml}
           <button type="button" class="${supportsFileShare ? "btn-secondary" : "btn-primary"}" id="xlsx-download-btn" style="flex:1;font-weight:800;">Letöltés</button>
@@ -223,22 +238,22 @@ function deliverXlsxWorkbook(wb, fileName) {
 
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
 
-  document.getElementById("xlsx-download-btn")?.addEventListener("click", () => {
+  const startDownloadAndShowLink = () => {
     const blobUrl = triggerBlobDownload(outBuf, fileName, mimeType);
     const fb = document.getElementById("xlsx-fallback-link");
     if (fb) {
       fb.innerHTML = `<a href="${blobUrl}" download="${esc(fileName)}" style="font-size:0.82rem;font-weight:700;">Ha nem indult el, kattints ide a letöltéshez</a>`;
     }
-  });
+  };
+
+  document.getElementById("xlsx-download-btn")?.addEventListener("click", startDownloadAndShowLink);
 
   const shareBtn = document.getElementById("xlsx-share-btn");
   if (shareBtn && shareFile) {
     shareBtn.addEventListener("click", () => {
-      const payload = { files: [shareFile], title: fileName };
-
       let sharePromise;
       try {
-        sharePromise = navigator.share(payload);
+        sharePromise = navigator.share({ files: [shareFile], title: fileName });
       } catch (syncErr) {
         if (syncErr && syncErr.name === "AbortError") return;
         sharePromise = Promise.reject(syncErr);
@@ -250,14 +265,17 @@ function deliverXlsxWorkbook(wb, fileName) {
         })
         .catch(err => {
           if (err && err.name === "AbortError") return;
-          const blobUrl = triggerBlobDownload(outBuf, fileName, mimeType);
+          shareBtn.style.display = "none";
+          const dlBtn = document.getElementById("xlsx-download-btn");
+          if (dlBtn) {
+            dlBtn.className = "btn-primary";
+          }
           const fb = document.getElementById("xlsx-fallback-link");
           if (fb) {
             fb.innerHTML = `
-              <div style="font-size:0.8rem;color:#c62828;margin-bottom:6px;">
-                A megosztó ablak ebben a böngészőben nem nyílt meg (${esc(err?.message || String(err))}). A letöltés elindult.
+              <div style="font-size:0.8rem;color:#c62828;">
+                A böngésző nem engedélyezte a megosztást (${esc(err?.message || String(err))}). Használd a <b>Letöltés</b> gombot!
               </div>
-              <a href="${blobUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:7px 12px;">Fájl letöltése</a>
             `;
           }
         });
