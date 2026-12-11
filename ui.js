@@ -423,10 +423,10 @@ function openWelcomeSetupModal() {
 function handleGearAction(action) {
   document.getElementById("gear-dropdown")?.classList.remove("open");
 
-  if (action === "refresh") {
-    const baseUrl = "https://penzugyi-darts-liga.github.io/-darts/";
-    const sep = baseUrl.includes("?") ? "&" : "?";
-    window.location.href = `${baseUrl}${sep}r=${Date.now()}`;
+ if (action === "refresh") {
+    const url = new URL(window.location.href);
+    url.searchParams.set("r", String(Date.now()));
+    window.location.href = url.toString();
     return;
   }
 
