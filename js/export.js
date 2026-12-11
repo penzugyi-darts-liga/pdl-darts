@@ -188,42 +188,14 @@ function triggerBlobDownload(outBuf, fileName, mimeType) {
   return url;
 }
 
-async function shareXlsxFile(outBuf, fileName) {
-  if (!canShareFilesNative()) {
-    return { ok: false, reason: "A böngésző nem támogatja a fájlmegosztást." };
-  }
-
-  const candidateTypes = [
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "application/octet-stream"
-  ];
-
-  let lastErrMsg = "";
-  for (const type of candidateTypes) {
-    try {
-      const file = new File([outBuf], fileName, { type });
-      const shareData = { files: [file], title: fileName };
-      if (typeof navigator.canShare === "function" && !navigator.canShare(shareData)) {
-        lastErrMsg = `canShare=false (${type})`;
-        continue;
-      }
-      await navigator.share(shareData);
-      return { ok: true };
-    } catch (err) {
-      if (err && err.name === "AbortError") {
-        return { ok: false, reason: "aborted" };
-      }
-      lastErrMsg = err?.message || String(err);
-    }
-  }
-
-  return { ok: false, reason: lastErrMsg || "Ismeretlen megosztási hiba." };
-}
-
-async function deliverXlsxWorkbook(wb, fileName) {
+function deliverXlsxWorkbook(wb, fileName) {
   const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const fallbackMimeType = "application/octet-stream";
   const outBuf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
   const supportsFileShare = canShareFilesNative();
+
+  const shareFilePrimary = supportsFileShare ? new File([outBuf], fileName, { type: mimeType }) : null;
+  const shareFileFallback = supportsFileShare ? new File([outBuf], fileName, { type: fallbackMimeType }) : null;
 
   const inAppHint = isInAppBrowser()
     ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(211,47,47,0.12);color:#c62828;font-size:0.8rem;">
@@ -262,26 +234,54 @@ async function deliverXlsxWorkbook(wb, fileName) {
     }
   });
 
-  document.getElementById("xlsx-share-btn")?.addEventListener("click", async () => {
-    const res = await shareXlsxFile(outBuf, fileName);
-    if (res.ok) {
-      closeModal();
-      return;
-    }
-    if (res.reason === "aborted") {
-      return;
-    }
-    const blobUrl = triggerBlobDownload(outBuf, fileName, mimeType);
-    const fb = document.getElementById("xlsx-fallback-link");
-    if (fb) {
-      fb.innerHTML = `
-        <div style="font-size:0.8rem;color:#c62828;margin-bottom:6px;">
-          A megosztó ablak ebben a böngészőben nem nyílt meg (${esc(res.reason)}).
-        </div>
-        <a href="${blobUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:7px 12px;">Fájl letöltése</a>
-      `;
-    }
-  });
+  const shareBtn = document.getElementById("xlsx-share-btn");
+  if (shareBtn && shareFilePrimary) {
+    shareBtn.addEventListener("click", () => {
+      const fb = document.getElementById("xlsx-fallback-link");
+      const showFallbackDownload = reasonText => {
+        const blobUrl = triggerBlobDownload(outBuf, fileName, mimeType);
+        if (fb) {
+          fb.innerHTML = `
+            <div style="font-size:0.8rem;color:#c62828;margin-bottom:6px;">
+              A megosztó ablak ebben a böngészőben nem nyílt meg (${esc(reasonText)}).
+            </div>
+            <a href="${blobUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:7px 12px;">Fájl letöltése</a>
+          `;
+        }
+      };
+
+      const data1 = { files: [shareFilePrimary], title: fileName };
+      const data2 = shareFileFallback ? { files: [shareFileFallback], title: fileName } : null;
+
+      const tryShare = payload => {
+        if (!payload) return Promise.reject(new Error("Nincs megosztható fájl."));
+        if (typeof navigator.canShare === "function" && !navigator.canShare(payload)) {
+          return Promise.reject(new Error("A böngésző nem engedélyezi ennek a fájlnak a megosztását."));
+        }
+        return navigator.share(payload);
+      };
+
+      tryShare(data1)
+        .then(() => {
+          closeModal();
+        })
+        .catch(err1 => {
+          if (err1 && err1.name === "AbortError") return;
+          if (data2) {
+            tryShare(data2)
+              .then(() => {
+                closeModal();
+              })
+              .catch(err2 => {
+                if (err2 && err2.name === "AbortError") return;
+                showFallbackDownload(err2?.message || err1?.message || String(err2 || err1));
+              });
+          } else {
+            showFallbackDownload(err1?.message || String(err1));
+          }
+        });
+    });
+  }
 }
 
 async function exportExcelData() {
@@ -495,7 +495,7 @@ async function exportExcelData() {
       );
     });
 
-    await deliverXlsxWorkbook(wb, `PDL_${st.season || "2026"}_Export_${formatXlsxTimestamp()}.xlsx`);
+    deliverXlsxWorkbook(wb, `PDL_${st.season || "2026"}_Export_${formatXlsxTimestamp()}.xlsx`);
   } catch (err) {
     openModal(
       "Exportálási hiba",
@@ -576,7 +576,7 @@ async function exportManualFixesToExcel() {
     });
 
     XLSX.utils.book_append_sheet(wb, makeSheetFromStyledRows(rows, Array(9).fill(22)), "Adatjavítások");
-    await deliverXlsxWorkbook(wb, `PDL_${st.season || "2026"}_Javitasok_${formatXlsxTimestamp()}.xlsx`);
+    deliverXlsxWorkbook(wb, `PDL_${st.season || "2026"}_Javitasok_${formatXlsxTimestamp()}.xlsx`);
   } catch (err) {
     openModal(
       "Exportálási hiba",
