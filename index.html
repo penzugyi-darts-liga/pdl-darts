@@ -9,13 +9,48 @@
   <link rel="stylesheet" href="css/scorer.css?v=14" />
   <style>
     body.app-booting {
+      overflow: hidden;
+    }
+    body.app-booting > :not(#pdl-loading-screen) {
       opacity: 0;
       pointer-events: none;
     }
-  <style>
-    body.app-booting {
+    #pdl-loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--bg, #f7f2e7);
+      color: var(--text, #241c15);
+      transition: opacity 0.22s ease;
+    }
+    body:not(.app-booting) #pdl-loading-screen {
       opacity: 0;
       pointer-events: none;
+    }
+    .pdl-loading-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid rgba(120, 90, 50, 0.22);
+      border-top-color: var(--accent, #6f4c2b);
+      animation: pdlSpin 0.8s linear infinite;
+    }
+    .pdl-loading-title {
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.2px;
+    }
+    .pdl-loading-sub {
+      font-size: 0.82rem;
+      color: var(--muted, #6e6254);
+    }
+    @keyframes pdlSpin {
+      to { transform: rotate(360deg); }
     }
     html, body {
       max-width: 100%;
@@ -24,6 +59,18 @@
     #view-scorer, #view-scorer * {
       max-width: 100%;
       box-sizing: border-box;
+    }
+    .pdl-dev-banner {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #c62828;
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.2px;
+      box-shadow: 0 2px 6px rgba(198, 40, 40, 0.28);
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -57,6 +104,14 @@
       function revealApp() {
         if (document.body) {
           document.body.classList.remove("app-booting");
+        }
+        const loader = document.getElementById("pdl-loading-screen");
+        if (loader) {
+          setTimeout(() => {
+            if (!document.body?.classList.contains("app-booting")) {
+              loader.remove();
+            }
+          }, 260);
         }
       }
 
@@ -112,6 +167,12 @@
   </script>
 </head>
 <body class="app-booting">
+  <div id="pdl-loading-screen" aria-live="polite" aria-label="Betöltés">
+    <div class="pdl-loading-spinner"></div>
+    <div class="pdl-loading-title">Pénzügyi Darts Liga 2026</div>
+    <div class="pdl-loading-sub">Adatok és modulok betöltése...</div>
+  </div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <div class="top-row">
@@ -211,6 +272,10 @@
           <div class="menu-tile-label">VS Elemzés</div>
         </div>
       </section>
+
+      <div class="pdl-dev-banner" id="pdl-dev-banner">
+        ⚠️ FEJLESZTÉS ALATT — Tesztverzió, az adatok és funkciók változhatnak.
+      </div>
     </div>
   </header>
 
@@ -399,6 +464,13 @@
   </div>
 
   <script>
+    const PDL_DEV_BANNER_ENABLED = true;
+
+    (function syncDevBanner() {
+      const el = document.getElementById("pdl-dev-banner");
+      if (el) el.style.display = PDL_DEV_BANNER_ENABLED ? "" : "none";
+    })();
+
     document.addEventListener("click", function (ev) {
       const btn = ev.target.closest("#toggle-league12-btn");
       if (!btn) return;
