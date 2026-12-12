@@ -26,6 +26,13 @@ function pdlCreateEmptyLineups() {
   };
 }
 
+function pdlCreateEmptyLockedPositions() {
+  return {
+    hazai: { 1: false, 2: false, 3: false },
+    vendeg: { 1: false, 2: false, 3: false }
+  };
+}
+
 const pdlBlockState = {
   szakasz: "alapszakasz", // "alapszakasz" | "rajatszas"
   ag: "", // "" | "felso" | "also"
@@ -36,6 +43,7 @@ const pdlBlockState = {
   activeSlot: 1,
   activeBoard: "1-es tábla",
   lineups: pdlCreateEmptyLineups(),
+  lockedPositions: pdlCreateEmptyLockedPositions(),
   slots: {}
 };
 
@@ -76,6 +84,18 @@ function pdlGetTeamRoster(teamCode) {
   });
 }
 
+function pdlIsPositionLockedAtBlock(side, blockNum, posNum) {
+  const s = side === "vendeg" ? "vendeg" : "hazai";
+  const b = Number(blockNum);
+  const p = Number(posNum);
+  if (b === 1) return false;
+  if (b === 2) return false;
+  if (b === 3) {
+    return Boolean(pdlBlockState.lockedPositions?.[s]?.[p]);
+  }
+  return true;
+}
+
 // Kezdő névsor (1. blokk) beállítása, amely továbböröklődik a 2. és 3. blokkra csere hiányában
 function pdlSetStartingLineup(side, pos1, pos2, pos3) {
   const s = side === "vendeg" ? "vendeg" : "hazai";
@@ -84,6 +104,7 @@ function pdlSetStartingLineup(side, pos1, pos2, pos3) {
   const p2 = pdlNormalizePlayer(pos2, teamCode);
   const p3 = pdlNormalizePlayer(pos3, teamCode);
 
+  pdlBlockState.lockedPositions[s] = { 1: false, 2: false, 3: false };
   for (const b of [1, 2, 3]) {
     pdlBlockState.lineups[s][b] = { 1: p1, 2: p2, 3: p3 };
   }
@@ -91,7 +112,8 @@ function pdlSetStartingLineup(side, pos1, pos2, pos3) {
   if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
 }
 
-// Csere csak a 2. (5–8.) és 3. (9–12.) blokk határán engedélyezett, az adott pozíciószámra (1, 2 vagy 3)
+// Csere a 2. (5–8.) és 3. (9–12.) blokkban az adott pozíciószámra (1, 2 vagy 3).
+// Ha a 2. blokkban lecseréltek egy pozíciót, a 3. blokkban már fixen marad (zárolva van).
 function pdlSwapPlayerAtBlock(side, blockNum, posNum, newPlayerName) {
   const s = side === "vendeg" ? "vendeg" : "hazai";
   const b = Number(blockNum);
@@ -103,16 +125,32 @@ function pdlSwapPlayerAtBlock(side, blockNum, posNum, newPlayerName) {
   if (![1, 2, 3].includes(p)) {
     return { ok: false, reason: "Érvénytelen pozíciószám (1–3)." };
   }
+  if (b === 3 && pdlIsPositionLockedAtBlock(s, 3, p)) {
+    return { ok: false, reason: "Ez a pozíció már le lett cserélve a 2. blokkban, a 3. blokkban fixen marad." };
+  }
 
   const teamCode = s === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat;
   const cleanName = pdlNormalizePlayer(newPlayerName, teamCode);
   const prevAtBlock = pdlBlockState.lineups[s][b][p];
+  const block1Player = pdlBlockState.lineups[s][1][p];
+
   pdlBlockState.lineups[s][b][p] = cleanName;
 
-  // Ha a 2. blokkban cserélünk, és a 3. blokkban még a korábbi játékos áll, kövesse a cserét
-  for (let nextB = b + 1; nextB <= 3; nextB++) {
-    if (!pdlBlockState.lineups[s][nextB][p] || pdlBlockState.lineups[s][nextB][p] === prevAtBlock) {
-      pdlBlockState.lineups[s][nextB][p] = cleanName;
+  if (b === 2) {
+    if (cleanName && cleanName !== block1Player) {
+      pdlBlockState.lockedPositions[s][p] = true;
+      pdlBlockState.lineups[s][3][p] = cleanName;
+    } else {
+      pdlBlockState.lockedPositions[s][p] = false;
+      if (!pdlBlockState.lineups[s][3][p] || pdlBlockState.lineups[s][3][p] === prevAtBlock) {
+        pdlBlockState.lineups[s][3][p] = cleanName;
+      }
+    }
+  } else if (b === 3) {
+    for (let nextB = b + 1; nextB <= 3; nextB++) {
+      if (!pdlBlockState.lineups[s][nextB][p] || pdlBlockState.lineups[s][nextB][p] === prevAtBlock) {
+        pdlBlockState.lineups[s][nextB][p] = cleanName;
+      }
     }
   }
 
