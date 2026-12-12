@@ -140,28 +140,35 @@ function pdlUiRenderLineupAndSwaps() {
     }).join("");
   };
 
-  const renderPosRow = (side, blockNum, canSwap) => {
+  const renderPosStack = (side, blockNum, canSwap) => {
     const roster = side === "hazai" ? hRoster : vRoster;
     const posMap = stRef.lineups[side][blockNum] || { 1: "", 2: "", 3: "" };
     const sideLabel = side === "hazai" ? `Hazai (${stRef.hazaiCsapat || "—"})` : `Vendég (${stRef.vendegCsapat || "—"})`;
-    const disabledAttr = (blockNum > 1 && !canSwap) ? "disabled" : "";
     const hintText = blockNum === 1
       ? "Kezdő (1–4. meccs, csere nélkül)"
-      : `${blockNum === 2 ? "2. blokk (5–8.)" : "3. blokk (9–12.)"} — csere csak ezen a sorszámon`;
+      : blockNum === 2
+        ? "2. blokk (5–8.) — csere ezen a sorszámon"
+        : "3. blokk (9–12.) — a már cserélt pozíció fix";
 
     return `
-      <div style="margin-bottom:10px;">
-        <div style="font-size:0.85rem;font-weight:600;margin-bottom:4px;">${pdlUiEsc(sideLabel)} — <span style="font-weight:400;color:var(--muted,#aaa);">${pdlUiEsc(hintText)}</span></div>
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:8px;">
-          ${[1, 2, 3].map(pos => `
-            <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;">
-              <span>${pos}. játékos</span>
-              <select data-pdl12-lineup-side="${side}" data-pdl12-lineup-block="${blockNum}" data-pdl12-lineup-pos="${pos}" ${disabledAttr}
-                style="padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-                ${renderSelectOpts(roster, posMap[pos], true)}
-              </select>
-            </label>
-          `).join("")}
+      <div style="margin-bottom:12px;">
+        <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;">${pdlUiEsc(sideLabel)} — <span style="font-weight:400;color:var(--muted,#aaa);">${pdlUiEsc(hintText)}</span></div>
+        <div style="display:grid;grid-template-columns:1fr;gap:8px;">
+          ${[1, 2, 3].map(pos => {
+            const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
+              ? pdlIsPositionLockedAtBlock(side, 3, pos)
+              : false;
+            const disabledAttr = (blockNum > 1 && (!canSwap || isLocked)) ? "disabled" : "";
+            return `
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;">
+                <span>${pos}. játékos${isLocked ? " (fix — már cserélve)" : ""}</span>
+                <select data-pdl12-lineup-side="${side}" data-pdl12-lineup-block="${blockNum}" data-pdl12-lineup-pos="${pos}" ${disabledAttr}
+                  style="width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+                  ${renderSelectOpts(roster, posMap[pos], true)}
+                </select>
+              </label>
+            `;
+          }).join("")}
         </div>
       </div>
     `;
@@ -216,12 +223,12 @@ function pdlUiRenderLineupAndSwaps() {
         </label>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
         ${PDL_BLOCKS_CFG.blocks.map(blk => `
           <div style="padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
             <div style="font-weight:700;font-size:0.9rem;margin-bottom:8px;">${pdlUiEsc(blk.label)}</div>
-            ${renderPosRow("hazai", blk.id, blk.canSwap)}
-            ${renderPosRow("vendeg", blk.id, blk.canSwap)}
+            ${renderPosStack("hazai", blk.id, blk.canSwap)}
+            ${renderPosStack("vendeg", blk.id, blk.canSwap)}
           </div>
         `).join("")}
       </div>
