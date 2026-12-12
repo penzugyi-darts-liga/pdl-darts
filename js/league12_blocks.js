@@ -1,10 +1,11 @@
 // js/league12_blocks.js
 // 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), pozíciószámos (1., 2., 3.) és cserés logika,
 // valamint "???" hiányzó játékos miatti 2:0-s játék nélküli lezárás és 4 fős páros statisztika.
-// Visszafelé kompatibilis: önálló modul, a meglévő nézeteket és adatfeldolgozást nem írja felül.
+// Párosítás-alapú (csapatok + játékosok) állapottárolással és visszatöltéssel.
 
 const PDL_BLOCKS_CFG = Object.freeze({
   storageKey: "pdl_league12_blocks_state_v1",
+  matchupArchiveKey: "pdl_league12_matchup_archive_v1",
   blocks: [
     { id: 1, label: "1. blokk (1–4.)", slots: [1, 2, 3, 4], pairsSlot: 4, canSwap: false },
     { id: 2, label: "2. blokk (5–8.)", slots: [5, 6, 7, 8], pairsSlot: 8, canSwap: true },
@@ -43,6 +44,58 @@ function pdlReadSavedBlockState() {
   }
 }
 
+function pdlReadMatchupArchive() {
+  try {
+    const raw = localStorage.getItem(PDL_BLOCKS_CFG.matchupArchiveKey);
+    return raw && typeof raw === "string" ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function pdlWriteMatchupArchive(archiveObj) {
+  try {
+    localStorage.setItem(PDL_BLOCKS_CFG.matchupArchiveKey, JSON.stringify(archiveObj || {}));
+  } catch {}
+}
+
+function pdlBuildLineupSignature(lineupsObj, hazaiCsapat, vendegCsapat) {
+  const ht = typeof normTeam === "function" ? normTeam(hazaiCsapat) : String(hazaiCsapat || "").trim().toUpperCase();
+  const vt = typeof normTeam === "function" ? normTeam(vendegCsapat) : String(vendegCsapat || "").trim().toUpperCase();
+  const l = lineupsObj || pdlCreateEmptyLineups();
+  const hPart = [1, 2, 3].map(b => [1, 2, 3].map(p => String(l.hazai?.[b]?.[p] || "").trim().toLowerCase()).join(",")).join(";");
+  const vPart = [1, 2, 3].map(b => [1, 2, 3].map(p => String(l.vendeg?.[b]?.[p] || "").trim().toLowerCase()).join(",")).join(";");
+  return `${ht}__${vt}__H:${hPart}__V:${vPart}`;
+}
+
+function pdlSaveCurrentLineupSnapshot() {
+  const sig = pdlBuildLineupSignature(pdlBlockState.lineups, pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat);
+  if (!sig || (!pdlBlockState.hazaiCsapat && !pdlBlockState.vendegCsapat)) return;
+  const archive = pdlReadMatchupArchive();
+  archive[sig] = {
+    savedAt: Date.now(),
+    hazaiCsapat: pdlBlockState.hazaiCsapat,
+    vendegCsapat: pdlBlockState.vendegCsapat,
+    lineups: JSON.parse(JSON.stringify(pdlBlockState.lineups)),
+    lockedPositions: JSON.parse(JSON.stringify(pdlBlockState.lockedPositions)),
+    slots: JSON.parse(JSON.stringify(pdlBlockState.slots || {}))
+  };
+  pdlWriteMatchupArchive(archive);
+}
+
+function pdlRestoreLineupSnapshotIfExists() {
+  const sig = pdlBuildLineupSignature(pdlBlockState.lineups, pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat);
+  const archive = pdlReadMatchupArchive();
+  if (sig && archive[sig]) {
+    const snap = archive[sig];
+    pdlBlockState.lineups = JSON.parse(JSON.stringify(snap.lineups || pdlCreateEmptyLineups()));
+    pdlBlockState.lockedPositions = JSON.parse(JSON.stringify(snap.lockedPositions || pdlCreateEmptyLockedPositions()));
+    pdlBlockState.slots = JSON.parse(JSON.stringify(snap.slots || {}));
+    return true;
+  }
+  return false;
+}
+
 const _savedBlocks = pdlReadSavedBlockState();
 
 const pdlBlockState = {
@@ -63,6 +116,7 @@ function pdlPersistBlockState() {
   try {
     localStorage.setItem(PDL_BLOCKS_CFG.storageKey, JSON.stringify(pdlBlockState));
   } catch {}
+  pdlSaveCurrentLineupSnapshot();
 }
 
 function pdlGetBlockForSlot(slotNum) {
@@ -116,6 +170,7 @@ function pdlIsPositionLockedAtBlock(side, blockNum, posNum) {
 
 // Kezdő névsor (1. blokk) beállítása, amely továbböröklődik a 2. és 3. blokkra csere hiányában
 function pdlSetStartingLineup(side, pos1, pos2, pos3) {
+  pdlSaveCurrentLineupSnapshot();
   const s = side === "vendeg" ? "vendeg" : "hazai";
   const teamCode = s === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat;
   const p1 = pdlNormalizePlayer(pos1, teamCode);
@@ -126,7 +181,13 @@ function pdlSetStartingLineup(side, pos1, pos2, pos3) {
   for (const b of [1, 2, 3]) {
     pdlBlockState.lineups[s][b] = { 1: p1, 2: p2, 3: p3 };
   }
-  pdlRefreshPendingSlots();
+
+  if (!pdlRestoreLineupSnapshotIfExists()) {
+    pdlBlockState.slots = {};
+    pdlRefreshPendingSlots();
+  } else {
+    pdlRefreshPendingSlots();
+  }
   pdlPersistBlockState();
   if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
 }
@@ -134,6 +195,7 @@ function pdlSetStartingLineup(side, pos1, pos2, pos3) {
 // Csere a 2. (5–8.) és 3. (9–12.) blokkban az adott pozíciószámra (1, 2 vagy 3).
 // Ha a 2. blokkban lecseréltek egy pozíciót, a 3. blokkban már fixen marad (zárolva van).
 function pdlSwapPlayerAtBlock(side, blockNum, posNum, newPlayerName) {
+  pdlSaveCurrentLineupSnapshot();
   const s = side === "vendeg" ? "vendeg" : "hazai";
   const b = Number(blockNum);
   const p = Number(posNum);
