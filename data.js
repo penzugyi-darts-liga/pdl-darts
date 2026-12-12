@@ -1304,6 +1304,27 @@ async function loadSeason(season) {
   return recomputeAllFromRaw(baseRawMatches, playerMetaMap, resolvePlayer, teamRosterMap);
 }
 
+function applyMergedLeagueMatchToCurrentData(mergedMatch) {
+  if (!mergedMatch || !Array.isArray(cachedContext.baseRawMatches)) return;
+  const idx = cachedContext.baseRawMatches.findIndex(m =>
+    normTeam(m.hazai_csapat) === normTeam(mergedMatch.hazai_csapat) &&
+    normTeam(m.vendeg_csapat) === normTeam(mergedMatch.vendeg_csapat) &&
+    String(m.forduloNev || m.fordulo || "") === String(mergedMatch.forduloNev || mergedMatch.fordulo || "")
+  );
+  const nextRaw = [...cachedContext.baseRawMatches];
+  if (idx >= 0) nextRaw[idx] = mergedMatch;
+  else nextRaw.push(mergedMatch);
+
+  st.data = recomputeAllFromRaw(
+    nextRaw,
+    cachedContext.playerMetaMap,
+    cachedContext.resolver,
+    cachedContext.teamRosterMap
+  );
+  if (typeof fillTeams === "function") fillTeams(st.data.players);
+  if (typeof fillRecordSelectors === "function") fillRecordSelectors(st.data.players);
+}
+
 function recomputeAndRenderAll() {
   if (!cachedContext.baseRawMatches.length) return;
   st.data = recomputeAllFromRaw(
