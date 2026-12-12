@@ -5,8 +5,34 @@
 
 const PDL_UI_CFG = Object.freeze({
   defaultContainerId: "pdl-league12-root",
-  mergedStorageKey: "pdl_merged_12_latest_v1"
+  mergedStorageKey: "pdl_merged_12_latest_v1",
+  uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1"
 });
+
+function pdlUiLoadUploadedJsons() {
+  try {
+    const raw = localStorage.getItem(PDL_UI_CFG.uploadedSlotsKey);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function pdlUiSaveUploadedJsons(list) {
+  try {
+    localStorage.setItem(PDL_UI_CFG.uploadedSlotsKey, JSON.stringify(list || []));
+  } catch {}
+}
+
+function pdlUiLoadSavedMergedPreview() {
+  try {
+    const raw = localStorage.getItem(PDL_UI_CFG.mergedStorageKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 const pdlUiState = {
   containerId: PDL_UI_CFG.defaultContainerId,
@@ -15,8 +41,8 @@ const pdlUiState = {
   newPinInput: "",
   newPinMsg: "",
   statusMsg: "",
-  mergedPreview: null,
-  loadedSlotJsons: [],
+  mergedPreview: pdlUiLoadSavedMergedPreview(),
+  loadedSlotJsons: pdlUiLoadUploadedJsons(),
   openBlocks: { 1: true, 2: false, 3: false },
   scorerBridge: null,
   _bound: false
@@ -41,6 +67,15 @@ function pdlUiIsUnlocked() {
 function pdlUiSetStatus(msg) {
   pdlUiState.statusMsg = String(msg || "");
   pdlRenderLeague12UI(pdlUiState.containerId);
+}
+
+function pdlUiOpenPicker(title, items, currentValue, onSelect) {
+  if (typeof openScorerCompactPicker === "function" && typeof openModal === "function") {
+    openScorerCompactPicker(title, items, currentValue, onSelect);
+    return;
+  }
+  const fallback = prompt(`${title}\n${items.map(i => (typeof i === "string" ? i : i.label)).join(", ")}`, currentValue || "");
+  if (fallback !== null) onSelect(fallback);
 }
 
 function pdlUiGetAvailableTeams() {
@@ -85,6 +120,11 @@ function pdlUiGetAvailableRounds() {
 
 function pdlUiCollectSavedSlotJsons() {
   const bySlot = new Map();
+  for (const item of pdlUiState.loadedSlotJsons) {
+    if (item && item.reszmeccs_sorszam) {
+      bySlot.set(Number(item.reszmeccs_sorszam), item);
+    }
+  }
   if (typeof pdlBlockState !== "undefined" && pdlBlockState.slots) {
     for (let s = 1; s <= 12; s++) {
       const rec = pdlBlockState.slots[s];
@@ -96,12 +136,23 @@ function pdlUiCollectSavedSlotJsons() {
       }
     }
   }
-  for (const item of pdlUiState.loadedSlotJsons) {
-    if (item && item.reszmeccs_sorszam) {
-      bySlot.set(Number(item.reszmeccs_sorszam), item);
-    }
-  }
   return Array.from(bySlot.values()).sort((a, b) => (Number(a.reszmeccs_sorszam) || 99) - (Number(b.reszmeccs_sorszam) || 99));
+}
+
+function pdlUiDownloadMergedJson(mergedObj) {
+  if (!mergedObj) return;
+  const hPart = (typeof pdlSlugFilePart === "function" ? pdlSlugFilePart(mergedObj.hazai_csapat) : mergedObj.hazai_csapat) || "HAZAI";
+  const vPart = (typeof pdlSlugFilePart === "function" ? pdlSlugFilePart(mergedObj.vendeg_csapat) : mergedObj.vendeg_csapat) || "VENDEG";
+  const fileName = `Osszefuzott_12_${hPart}_vs_${vPart}.json`;
+  const blob = new Blob([JSON.stringify(mergedObj, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function pdlUiSyncToLegacyScorer(slotNum) {
@@ -187,19 +238,10 @@ function pdlUiRenderLockScreen() {
 
 function pdlUiRenderLineupAndSwaps() {
   const stRef = pdlBlockState;
-  const teams = pdlUiGetAvailableTeams();
-  const rounds = pdlUiGetAvailableRounds();
   const hRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(stRef.hazaiCsapat) : ["???"];
   const vRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(stRef.vendegCsapat) : ["???"];
 
-  const renderSelectOpts = (opts, currentVal, includeEmpty = false) => {
-    const arr = includeEmpty ? ["", ...opts] : opts;
-    return arr.map(opt => {
-      const sel = String(opt) === String(currentVal) ? "selected" : "";
-      const label = opt === "" ? "— Válassz —" : opt;
-      return `<option value="${pdlUiEsc(opt)}" ${sel}>${pdlUiEsc(label)}</option>`;
-    }).join("");
-  };
+  const pickerBtnStyle = "box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#555));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;font-weight:700;cursor:pointer;text-align:left;";
 
   const renderPosStack = (side, blockNum, canSwap) => {
     const roster = side === "hazai" ? hRoster : vRoster;
@@ -219,15 +261,23 @@ function pdlUiRenderLineupAndSwaps() {
             const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
               ? pdlIsPositionLockedAtBlock(side, 3, pos)
               : false;
-            const disabledAttr = (blockNum > 1 && (!canSwap || isLocked)) ? "disabled" : "";
+            const disabled = (blockNum > 1 && (!canSwap || isLocked));
+            const curVal = posMap[pos] || "";
             return `
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;min-width:0;">
+              <div style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;min-width:0;">
                 <span>${pos}. játékos${isLocked ? " (fix — már cserélve)" : ""}</span>
-                <select data-pdl12-lineup-side="${side}" data-pdl12-lineup-block="${blockNum}" data-pdl12-lineup-pos="${pos}" ${disabledAttr}
-                  style="box-sizing:border-box;width:100%;max-width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-                  ${renderSelectOpts(roster, posMap[pos], true)}
-                </select>
-              </label>
+                <button type="button"
+                  data-pdl12-pick-player="1"
+                  data-pdl12-lineup-side="${side}"
+                  data-pdl12-lineup-block="${blockNum}"
+                  data-pdl12-lineup-pos="${pos}"
+                  data-pdl12-roster="${encodeURIComponent(JSON.stringify(roster))}"
+                  ${disabled ? "disabled" : ""}
+                  style="${pickerBtnStyle}opacity:${disabled ? "0.6" : "1"};cursor:${disabled ? "default" : "pointer"};">
+                  <span>${pdlUiEsc(curVal || "— Válassz —")}</span>
+                  <span>▾</span>
+                </button>
+              </div>
             `;
           }).join("")}
         </div>
@@ -235,47 +285,52 @@ function pdlUiRenderLineupAndSwaps() {
     `;
   };
 
+  const agLabel = stRef.ag === "also" ? "Alsó ág" : "Felső ág";
+
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-bottom:12px;">
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Szakasz</span>
-          <select id="pdl12-szakasz" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-            <option value="alapszakasz" ${stRef.szakasz === "alapszakasz" ? "selected" : ""}>Alapszakasz</option>
-            <option value="rajatszas" ${stRef.szakasz === "rajatszas" ? "selected" : ""}>Rájátszás</option>
-          </select>
-        </label>
+          <button type="button" id="pdl12-szakasz-btn" style="${pickerBtnStyle}">
+            <span>${stRef.szakasz === "rajatszas" ? "Rájátszás" : "Alapszakasz"}</span>
+            <span>▾</span>
+          </button>
+        </div>
 
         ${stRef.szakasz === "rajatszas" ? `
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
             <span>Ág</span>
-            <select id="pdl12-ag" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-              <option value="felso" ${stRef.ag === "felso" ? "selected" : ""}>Felső ág</option>
-              <option value="also" ${stRef.ag === "also" ? "selected" : ""}>Alsó ág</option>
-            </select>
-          </label>
+            <button type="button" id="pdl12-ag-btn" style="${pickerBtnStyle}">
+              <span>${pdlUiEsc(agLabel)}</span>
+              <span>▾</span>
+            </button>
+          </div>
         ` : ""}
 
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Forduló</span>
-          <select id="pdl12-fordulo" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-            ${renderSelectOpts(rounds, stRef.fordulo, false)}
-          </select>
-        </label>
+          <button type="button" id="pdl12-fordulo-btn" style="${pickerBtnStyle}">
+            <span>${pdlUiEsc(stRef.fordulo)}</span>
+            <span>▾</span>
+          </button>
+        </div>
 
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Hazai csapat</span>
-          <select id="pdl12-hazai" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-            ${renderSelectOpts(teams, stRef.hazaiCsapat, true)}
-          </select>
-        </label>
+          <button type="button" id="pdl12-hazai-btn" style="${pickerBtnStyle}">
+            <span>${pdlUiEsc(stRef.hazaiCsapat || "— Válassz —")}</span>
+            <span>▾</span>
+          </button>
+        </div>
 
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Vendég csapat</span>
-          <select id="pdl12-vendeg" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-            ${renderSelectOpts(teams, stRef.vendegCsapat, true)}
-          </select>
-        </label>
+          <button type="button" id="pdl12-vendeg-btn" style="${pickerBtnStyle}">
+            <span>${pdlUiEsc(stRef.vendegCsapat || "— Válassz —")}</span>
+            <span>▾</span>
+          </button>
+        </div>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
@@ -376,6 +431,7 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
   ].filter(x => x.nev && !pdlIsMissingPlayer(x.nev));
 
   const savedList = pdlUiCollectSavedSlotJsons();
+  const slotSummary = savedList.map(j => `#${j.reszmeccs_sorszam}: ${j.meccs?.eredmeny || "0:0"}`).join(", ");
 
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
@@ -404,14 +460,17 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
 
       <hr style="border:none;border-top:1px solid var(--border,#444);margin:12px 0;" />
 
-      <h4 style="margin:0 0 8px 0;">Részmeccs-JSON fájlok összefűzése (${savedList.length} db kész részmeccs)</h4>
+      <h4 style="margin:0 0 6px 0;">Mentett részmeccsek gyűjtője (${savedList.length} / 12 részmeccs)</h4>
+      <div style="font-size:0.8rem;color:var(--muted,#aaa);margin-bottom:10px;overflow-wrap:anywhere;">
+        ${savedList.length ? `Mentett: ${pdlUiEsc(slotSummary)}` : "Még nincs lezárt vagy feltöltött részmeccs-JSON a gyűjtőben."}
+      </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <button type="button" data-pdl12-action="merge-now"
           style="padding:8px 14px;border-radius:8px;border:none;background:var(--accent,#2196f3);color:#fff;font-weight:600;cursor:pointer;">
           Összefűzés (1–12)
         </button>
         <label style="padding:7px 12px;border-radius:8px;border:1px solid var(--border,#666);cursor:pointer;font-size:0.85rem;">
-          JSON fájlok betöltése
+          JSON fájlok feltöltése
           <input id="pdl12-json-upload" type="file" accept=".json,application/json" multiple style="display:none;" />
         </label>
         <button type="button" data-pdl12-action="lock-now"
@@ -435,7 +494,7 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
 
       ${pdlUiState.mergedPreview ? `
         <div style="margin-top:12px;padding:10px;border-radius:8px;background:var(--surface-elevated,#262626);font-size:0.82rem;">
-          <div><strong>Összefűzve:</strong> ${pdlUiEsc(pdlUiState.mergedPreview.hazai_csapat)} vs ${pdlUiEsc(pdlUiState.mergedPreview.vendeg_csapat)} · Végeredmény: <strong>${pdlUiEsc(pdlUiState.mergedPreview.papir_vegeredmeny)}</strong> · Statisztikában szereplő játékosok: <strong>${pdlUiState.mergedPreview.statisztikak.length} fő</strong></div>
+          <div><strong>Összefűzött csapatmeccs:</strong> ${pdlUiEsc(pdlUiState.mergedPreview.hazai_csapat)} vs ${pdlUiEsc(pdlUiState.mergedPreview.vendeg_csapat)} · Végeredmény: <strong>${pdlUiEsc(pdlUiState.mergedPreview.papir_vegeredmeny)}</strong> · Részmeccsek: <strong>${pdlUiState.mergedPreview.reszmeccsek_szama} db</strong> · Statisztikában szereplő játékosok: <strong>${pdlUiState.mergedPreview.statisztikak.length} fő</strong></div>
         </div>
       ` : ""}
     </div>
@@ -455,6 +514,98 @@ function pdlUiBindEventsOnce(containerId) {
       const bId = Number(toggleBlkEl.getAttribute("data-pdl12-toggle-block")) || 1;
       pdlUiState.openBlocks[bId] = !pdlUiState.openBlocks[bId];
       pdlRenderLeague12UI(pdlUiState.containerId);
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-szakasz-btn")) {
+      pdlUiOpenPicker("Szakasz választása", [
+        { value: "alapszakasz", label: "Alapszakasz" },
+        { value: "rajatszas", label: "Rájátszás" }
+      ], pdlBlockState.szakasz, picked => {
+        if (!picked) return;
+        pdlBlockState.szakasz = picked === "rajatszas" ? "rajatszas" : "alapszakasz";
+        if (pdlBlockState.szakasz === "rajatszas" && !pdlBlockState.ag) pdlBlockState.ag = "felso";
+        if (pdlBlockState.szakasz === "alapszakasz") pdlBlockState.ag = "";
+        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-ag-btn")) {
+      pdlUiOpenPicker("Ág választása", [
+        { value: "felso", label: "Felső ág" },
+        { value: "also", label: "Alsó ág" }
+      ], pdlBlockState.ag || "felso", picked => {
+        if (!picked) return;
+        pdlBlockState.ag = picked === "also" ? "also" : "felso";
+        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-fordulo-btn")) {
+      pdlUiOpenPicker("Forduló választása", pdlUiGetAvailableRounds(), pdlBlockState.fordulo, picked => {
+        if (!picked) return;
+        pdlBlockState.fordulo = picked;
+        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-hazai-btn")) {
+      const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
+      pdlUiOpenPicker("Hazai csapat választása", opts, pdlBlockState.hazaiCsapat, picked => {
+        pdlBlockState.hazaiCsapat = picked;
+        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-vendeg-btn")) {
+      const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
+      pdlUiOpenPicker("Vendég csapat választása", opts, pdlBlockState.vendegCsapat, picked => {
+        pdlBlockState.vendegCsapat = picked;
+        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    const pickPlayerBtn = ev.target.closest("[data-pdl12-pick-player]");
+    if (pickPlayerBtn && !pickPlayerBtn.disabled) {
+      const side = pickPlayerBtn.getAttribute("data-pdl12-lineup-side");
+      const bNum = Number(pickPlayerBtn.getAttribute("data-pdl12-lineup-block"));
+      const pNum = Number(pickPlayerBtn.getAttribute("data-pdl12-lineup-pos"));
+      let roster = ["???"];
+      try {
+        roster = JSON.parse(decodeURIComponent(pickPlayerBtn.getAttribute("data-pdl12-roster") || "%5B%22%3F%3F%3F%22%5D"));
+      } catch {}
+      const opts = ["", ...roster].map(n => ({ value: n, label: n || "— Válassz —" }));
+      const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
+
+      pdlUiOpenPicker(`${pNum}. játékos választása`, opts, curVal, picked => {
+        if (bNum === 1 && typeof pdlSetStartingLineup === "function") {
+          const cur = pdlBlockState.lineups[side][1];
+          pdlSetStartingLineup(
+            side,
+            pNum === 1 ? picked : cur[1],
+            pNum === 2 ? picked : cur[2],
+            pNum === 3 ? picked : cur[3]
+          );
+        } else if (typeof pdlSwapPlayerAtBlock === "function") {
+          pdlSwapPlayerAtBlock(side, bNum, pNum, picked);
+        }
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
       return;
     }
 
@@ -492,7 +643,7 @@ function pdlUiBindEventsOnce(containerId) {
       if (act === "merge-now") {
         const list = pdlUiCollectSavedSlotJsons();
         if (!list.length) {
-          pdlUiSetStatus("Nincs összefűzhető részmeccs-JSON.");
+          pdlUiSetStatus("Nincs összefűzhető részmeccs-JSON a gyűjtőben.");
           return;
         }
         const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
@@ -504,7 +655,8 @@ function pdlUiBindEventsOnce(containerId) {
           if (typeof applyMergedLeagueMatchToCurrentData === "function") {
             applyMergedLeagueMatchToCurrentData(res.mergedMatch);
           }
-          pdlUiSetStatus(`Összefűzve ${res.mergedMatch.reszmeccsek_szama} részmeccs (${res.playerCount} játékos statisztikával).`);
+          pdlUiDownloadMergedJson(res.mergedMatch);
+          pdlUiSetStatus(`Összefűzve ${res.mergedMatch.reszmeccsek_szama} részmeccs (${res.mergedMatch.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`);
         }
         return;
       }
@@ -565,71 +717,14 @@ function pdlUiBindEventsOnce(containerId) {
     const root = document.getElementById(pdlUiState.containerId || containerId);
     if (!root || !root.contains(ev.target)) return;
 
-    if (ev.target.id === "pdl12-szakasz") {
-      pdlBlockState.szakasz = ev.target.value === "rajatszas" ? "rajatszas" : "alapszakasz";
-      if (pdlBlockState.szakasz === "rajatszas" && !pdlBlockState.ag) pdlBlockState.ag = "felso";
-      if (pdlBlockState.szakasz === "alapszakasz") pdlBlockState.ag = "";
-      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      pdlRenderLeague12UI(pdlUiState.containerId);
-      return;
-    }
-    if (ev.target.id === "pdl12-ag") {
-      pdlBlockState.ag = ev.target.value === "also" ? "also" : "felso";
-      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      pdlRenderLeague12UI(pdlUiState.containerId);
-      return;
-    }
-    if (ev.target.id === "pdl12-fordulo") {
-      pdlBlockState.fordulo = ev.target.value;
-      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      pdlRenderLeague12UI(pdlUiState.containerId);
-      return;
-    }
-    if (ev.target.id === "pdl12-hazai") {
-      pdlBlockState.hazaiCsapat = ev.target.value;
-      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      pdlRenderLeague12UI(pdlUiState.containerId);
-      return;
-    }
-    if (ev.target.id === "pdl12-vendeg") {
-      pdlBlockState.vendegCsapat = ev.target.value;
-      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      pdlRenderLeague12UI(pdlUiState.containerId);
-      return;
-    }
-
-    const lineupEl = ev.target.closest("[data-pdl12-lineup-side]");
-    if (lineupEl) {
-      const side = lineupEl.getAttribute("data-pdl12-lineup-side");
-      const bNum = Number(lineupEl.getAttribute("data-pdl12-lineup-block"));
-      const pNum = Number(lineupEl.getAttribute("data-pdl12-lineup-pos"));
-      const val = ev.target.value;
-      if (bNum === 1 && typeof pdlSetStartingLineup === "function") {
-        const cur = pdlBlockState.lineups[side][1];
-        pdlSetStartingLineup(
-          side,
-          pNum === 1 ? val : cur[1],
-          pNum === 2 ? val : cur[2],
-          pNum === 3 ? val : cur[3]
-        );
-      } else if (typeof pdlSwapPlayerAtBlock === "function") {
-        pdlSwapPlayerAtBlock(side, bNum, pNum, val);
-      }
-      pdlRenderLeague12UI(pdlUiState.containerId);
-      return;
-    }
-
     if (ev.target.id === "pdl12-json-upload" && ev.target.files?.length) {
       Promise.all(Array.from(ev.target.files).map(f => f.text().then(t => JSON.parse(t)).catch(() => null)))
         .then(parsed => {
           const valid = parsed.filter(Boolean);
-          pdlUiState.loadedSlotJsons = [...pdlUiState.loadedSlotJsons, ...valid];
-          pdlUiSetStatus(`Betöltve ${valid.length} részmeccs-JSON fájl.`);
+          const mergedUploads = [...pdlUiState.loadedSlotJsons, ...valid];
+          pdlUiState.loadedSlotJsons = mergedUploads;
+          pdlUiSaveUploadedJsons(mergedUploads);
+          pdlUiSetStatus(`Feltöltve ${valid.length} részmeccs-JSON a gyűjtőbe.`);
         });
     }
   });
