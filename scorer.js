@@ -51,6 +51,7 @@ const SCORER_SHORTCUTS = {
 };
 
 const SCORER_PERSIST_KEY = "pdl_scorer_live_state_v1";
+const SCORER_MATCHUPS_KEY = "pdl_scorer_saved_matchups_v1";
 const INVALID_3D_SCORES = new Set([159, 163, 166, 169, 172, 173, 175, 176, 178, 179]);
 const INVALID_DOUBLE_IN_SCORES = new Set([1, 162, 163, 165, 166, 168, 169, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180]);
 const BOGEY_CHECKOUT_SCORES = new Set([169, 168, 166, 165, 163, 162, 159]);
@@ -149,6 +150,32 @@ function getPlayerDisplayName(p, isDoubles, started) {
   return `${n1} & ${n2}`;
 }
 
+function buildScorerMatchupKey() {
+  const t1 = normTeam(sc.p1.teamName);
+  const t2 = normTeam(sc.p2.teamName);
+  const p1a = normName(sc.p1.fullName).toLowerCase();
+  const p1b = normName(sc.p1.fullName2).toLowerCase();
+  const p2a = normName(sc.p2.fullName).toLowerCase();
+  const p2b = normName(sc.p2.fullName2).toLowerCase();
+  const slotPart = sc.leagueSlotNum ? `S${Number(sc.leagueSlotNum)}` : "FREE";
+  return `${slotPart}|${t1}|${t2}|${p1a}&${p1b}|${p2a}&${p2b}`;
+}
+
+function readSavedMatchupMap() {
+  try {
+    const raw = localStorage.getItem(SCORER_MATCHUPS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSavedMatchupMap(mapObj) {
+  try {
+    localStorage.setItem(SCORER_MATCHUPS_KEY, JSON.stringify(mapObj || {}));
+  } catch {}
+}
+
 function readSavedScorerLiveState() {
   try {
     const raw = localStorage.getItem(SCORER_PERSIST_KEY);
@@ -192,6 +219,67 @@ const sc = {
   leagueSlotNum: _savedSc?.leagueSlotNum ? Number(_savedSc.leagueSlotNum) : null
 };
 
+function saveCurrentMatchupSnapshot() {
+  const key = buildScorerMatchupKey();
+  if (!key) return;
+  const hasPlayers = Boolean(sc.p1.fullName || sc.p1.fullName2 || sc.p2.fullName || sc.p2.fullName2);
+  if (!hasPlayers) return;
+  const map = readSavedMatchupMap();
+  map[key] = {
+    savedAt: Date.now(),
+    p1: clonePlayer(sc.p1),
+    p2: clonePlayer(sc.p2),
+    activePlayer: sc.activePlayer,
+    inputBuffer: sc.inputBuffer,
+    legWinner: sc.legWinner ? clonePlayer(sc.legWinner) : null,
+    setWinner: sc.setWinner ? clonePlayer(sc.setWinner) : null,
+    matchWinner: sc.matchWinner ? clonePlayer(sc.matchWinner) : null,
+    showSuddenDeath: sc.showSuddenDeath,
+    suddenDeathP1: sc.suddenDeathP1,
+    suddenDeathP2: sc.suddenDeathP2,
+    sdActiveField: sc.sdActiveField,
+    showCheckoutModal: sc.showCheckoutModal,
+    history: JSON.parse(JSON.stringify(sc.history || [])),
+    matchStarter: sc.matchStarter,
+    legStarter: sc.legStarter,
+    isStarterLocked: sc.isStarterLocked,
+    starterSelected: sc.starterSelected,
+    isDoubles: sc.isDoubles,
+    lastCompletedMatchJson: sc.lastCompletedMatchJson,
+    leagueSlotNum: sc.leagueSlotNum
+  };
+  writeSavedMatchupMap(map);
+}
+
+function tryRestoreMatchupSnapshot() {
+  const key = buildScorerMatchupKey();
+  if (!key) return false;
+  const map = readSavedMatchupMap();
+  const snap = map[key];
+  if (!snap) return false;
+  sc.p1 = clonePlayer(snap.p1);
+  sc.p2 = clonePlayer(snap.p2);
+  sc.activePlayer = snap.activePlayer === 2 ? 2 : 1;
+  sc.inputBuffer = String(snap.inputBuffer || "");
+  sc.legWinner = snap.legWinner ? clonePlayer(snap.legWinner) : null;
+  sc.setWinner = snap.setWinner ? clonePlayer(snap.setWinner) : null;
+  sc.matchWinner = snap.matchWinner ? clonePlayer(snap.matchWinner) : null;
+  sc.showSuddenDeath = Boolean(snap.showSuddenDeath);
+  sc.suddenDeathP1 = String(snap.suddenDeathP1 || "");
+  sc.suddenDeathP2 = String(snap.suddenDeathP2 || "");
+  sc.sdActiveField = snap.sdActiveField === 2 ? 2 : 1;
+  sc.showCheckoutModal = Boolean(snap.showCheckoutModal);
+  sc.history = Array.isArray(snap.history) ? snap.history : [];
+  sc.matchStarter = snap.matchStarter === 2 ? 2 : 1;
+  sc.legStarter = snap.legStarter === 2 ? 2 : 1;
+  sc.isStarterLocked = Boolean(snap.isStarterLocked);
+  sc.starterSelected = Boolean(snap.starterSelected);
+  sc.isDoubles = Boolean(snap.isDoubles);
+  sc.lastCompletedMatchJson = snap.lastCompletedMatchJson || null;
+  sc.leagueSlotNum = snap.leagueSlotNum ? Number(snap.leagueSlotNum) : null;
+  return true;
+}
+
 function persistScorerLiveState() {
   try {
     const snap = {
@@ -224,6 +312,7 @@ function persistScorerLiveState() {
     };
     localStorage.setItem(SCORER_PERSIST_KEY, JSON.stringify(snap));
   } catch {}
+  saveCurrentMatchupSnapshot();
 }
 
 function saveCompletedMatchToLeague12Slot() {
@@ -285,6 +374,8 @@ function saveCompletedMatchToLeague12Slot() {
 
 function applyLeague12MatchupToScorer(payload) {
   if (!payload || typeof payload !== "object") return;
+  saveCurrentMatchupSnapshot();
+
   const isDoubles = payload.type === "paros";
   const hTeam = normTeam(payload.hazaiCsapat || sc.p1.teamName || "");
   const vTeam = normTeam(payload.vendegCsapat || sc.p2.teamName || "");
@@ -328,6 +419,7 @@ function applyLeague12MatchupToScorer(payload) {
   sc.showSuddenDeath = false;
   sc.celebrationScore = null;
 
+  tryRestoreMatchupSnapshot();
   persistScorerLiveState();
   renderScorer();
 }
@@ -1493,11 +1585,13 @@ function bindScorerEvents(container) {
   container.querySelectorAll("[data-sc-team]").forEach(btn => {
     btn.addEventListener("click", () => {
       if (started) return;
+      saveCurrentMatchupSnapshot();
       const pIdx = Number(btn.dataset.scTeam);
       const curTeam = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
       openScorerCompactPicker("Csapat választása", teams, curTeam, picked => {
-        if (pIdx === 1) sc.p1 = { ...sc.p1, teamName: picked, fullName: "", fullName2: "", activeThrower: 1 };
-        else sc.p2 = { ...sc.p2, teamName: picked, fullName: "", fullName2: "", activeThrower: 1 };
+        if (pIdx === 1) sc.p1 = { ...makeEmptyPlayer(picked, sc.p1.baseScore), fullName: "", fullName2: "", activeThrower: 1 };
+        else sc.p2 = { ...makeEmptyPlayer(picked, sc.p2.baseScore), fullName: "", fullName2: "", activeThrower: 1 };
+        tryRestoreMatchupSnapshot();
         persistScorerLiveState();
         renderScorer();
       });
@@ -1516,12 +1610,21 @@ function bindScorerEvents(container) {
         }
         return;
       }
+      saveCurrentMatchupSnapshot();
       const tName = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
       const list = getScorerPlayersForTeam(tName).map(n => ({ value: n, label: n }));
       list.unshift({ value: "__CUSTOM__", label: "➕ Új játékos megadása..." });
       const curVal = pIdx === 1 ? sc.p1.fullName : sc.p2.fullName;
 
       openScorerCompactPicker("Játékos választása", list, curVal, picked => {
+        const applyPlayer = val => {
+          if (pIdx === 1) sc.p1 = { ...makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore), fullName: val, fullName2: sc.isDoubles ? sc.p1.fullName2 : "", activeThrower: 1 };
+          else sc.p2 = { ...makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore), fullName: val, fullName2: sc.isDoubles ? sc.p2.fullName2 : "", activeThrower: 1 };
+          tryRestoreMatchupSnapshot();
+          persistScorerLiveState();
+          renderScorer();
+        };
+
         if (picked === "__CUSTOM__") {
           openModal("Új játékos neve", `<div class="form-field"><input type="text" id="sc-custom-p-inp" placeholder="Pl.: Kiss Péter" /></div>`, `
             <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
@@ -1530,19 +1633,11 @@ function bindScorerEvents(container) {
           document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
           document.getElementById("sc-custom-p-save")?.addEventListener("click", () => {
             const val = normName(document.getElementById("sc-custom-p-inp")?.value || "");
-            if (val) {
-              if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: val, activeThrower: 1 };
-              else sc.p2 = { ...sc.p2, fullName: val, activeThrower: 1 };
-            }
             closeModal();
-            persistScorerLiveState();
-            renderScorer();
+            if (val) applyPlayer(val);
           });
         } else {
-          if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: picked, activeThrower: 1 };
-          else sc.p2 = { ...sc.p2, fullName: picked, activeThrower: 1 };
-          persistScorerLiveState();
-          renderScorer();
+          applyPlayer(picked);
         }
       });
     });
@@ -1560,12 +1655,21 @@ function bindScorerEvents(container) {
         }
         return;
       }
+      saveCurrentMatchupSnapshot();
       const tName = pIdx === 1 ? sc.p1.teamName : sc.p2.teamName;
       const list = getScorerPlayersForTeam(tName).map(n => ({ value: n, label: n }));
       list.unshift({ value: "__CUSTOM__", label: "➕ Új játékos megadása..." });
       const curVal = pIdx === 1 ? sc.p1.fullName2 : sc.p2.fullName2;
 
       openScorerCompactPicker("2. játékos választása", list, curVal, picked => {
+        const applyP2 = val => {
+          if (pIdx === 1) sc.p1 = { ...makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore), fullName: sc.p1.fullName, fullName2: val, activeThrower: 1 };
+          else sc.p2 = { ...makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore), fullName: sc.p2.fullName, fullName2: val, activeThrower: 1 };
+          tryRestoreMatchupSnapshot();
+          persistScorerLiveState();
+          renderScorer();
+        };
+
         if (picked === "__CUSTOM__") {
           openModal("Új játékos neve", `<div class="form-field"><input type="text" id="sc-custom-p2-inp" placeholder="Pl.: Kiss Péter" /></div>`, `
             <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
@@ -1574,19 +1678,11 @@ function bindScorerEvents(container) {
           document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
           document.getElementById("sc-custom-p2-save")?.addEventListener("click", () => {
             const val = normName(document.getElementById("sc-custom-p2-inp")?.value || "");
-            if (val) {
-              if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: val, activeThrower: 1 };
-              else sc.p2 = { ...sc.p2, fullName2: val, activeThrower: 1 };
-            }
             closeModal();
-            persistScorerLiveState();
-            renderScorer();
+            if (val) applyP2(val);
           });
         } else {
-          if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: picked, activeThrower: 1 };
-          else sc.p2 = { ...sc.p2, fullName2: picked, activeThrower: 1 };
-          persistScorerLiveState();
-          renderScorer();
+          applyP2(picked);
         }
       });
     });
