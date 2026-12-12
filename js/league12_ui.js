@@ -92,19 +92,26 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
       `<button type="button" class="btn-secondary" id="pdl12-modal-close">Bezár</button>`
     );
 
-    const closeBtn = document.getElementById("pdl12-modal-close");
+    const modalRoot = document.getElementById("modal-box") || document.getElementById("modal-backdrop") || document;
+    const closeBtn = modalRoot.querySelector("#pdl12-modal-close");
     if (closeBtn && typeof closeModal === "function") {
-      closeBtn.addEventListener("click", () => closeModal());
+      closeBtn.onclick = ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeModal();
+      };
     }
 
-    document.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
-      btn.addEventListener("click", () => {
+    modalRoot.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
+      btn.onclick = ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
         const idx = Number(btn.getAttribute("data-pdl12-pick-idx"));
         const chosen = items[idx];
         const pickedVal = typeof chosen === "string" ? chosen : (chosen?.value ?? "");
         if (typeof closeModal === "function") closeModal();
         onSelect(pickedVal);
-      });
+      };
     });
     return;
   }
@@ -581,7 +588,7 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
         </button>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap:gap:8px;align-items:center;margin-top:12px;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
         <input id="pdl12-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Új PIN (4–8 számjegy)"
           value="${pdlUiEsc(pdlUiState.newPinInput)}"
           style="box-sizing:border-box;max-width:100%;padding:7px 10px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
@@ -695,14 +702,16 @@ function pdlUiBindEventsOnce(containerId) {
       const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
 
       pdlUiOpenPicker(`${pNum}. játékos választása`, opts, curVal, picked => {
-        if (bNum === 1 && typeof pdlSetStartingLineup === "function") {
-          const cur = pdlBlockState.lineups[side][1];
-          pdlSetStartingLineup(
-            side,
-            pNum === 1 ? picked : cur[1],
-            pNum === 2 ? picked : cur[2],
-            pNum === 3 ? picked : cur[3]
-          );
+        if (bNum === 1) {
+          const cur = pdlBlockState.lineups[side][1] || { 1: "", 2: "", 3: "" };
+          const next1 = pNum === 1 ? picked : cur[1];
+          const next2 = pNum === 2 ? picked : cur[2];
+          const next3 = pNum === 3 ? picked : cur[3];
+          if (typeof pdlSetStartingLineup === "function") {
+            pdlSetStartingLineup(side, next1, next2, next3);
+          } else {
+            pdlBlockState.lineups[side][1] = { 1: next1, 2: next2, 3: next3 };
+          }
         } else if (typeof pdlSwapPlayerAtBlock === "function") {
           pdlSwapPlayerAtBlock(side, bNum, pNum, picked);
         }
