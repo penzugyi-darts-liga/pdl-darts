@@ -92,21 +92,30 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
       `<button type="button" class="btn-secondary" id="pdl12-pick-close-btn">Bezár</button>`
     );
 
-    const modalBox = document.getElementById("modal-box") || document;
-    modalBox.querySelector("#pdl12-pick-close-btn")?.addEventListener("click", () => {
-      if (typeof closeModal === "function") closeModal();
-    });
-    modalBox.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
-      btn.addEventListener("click", ev => {
+    const backdrop = document.getElementById("modal-backdrop") || document.body;
+    const onCaptureClick = ev => {
+      const pickBtn = ev.target.closest("[data-pdl12-pick-idx]");
+      if (pickBtn) {
         ev.preventDefault();
         ev.stopPropagation();
-        const idx = Number(btn.getAttribute("data-pdl12-pick-idx"));
+        ev.stopImmediatePropagation();
+        const idx = Number(pickBtn.getAttribute("data-pdl12-pick-idx"));
         const chosen = items[idx];
         const pickedVal = typeof chosen === "string" ? chosen : (chosen?.value ?? "");
+        backdrop.removeEventListener("click", onCaptureClick, true);
         if (typeof closeModal === "function") closeModal();
         onSelect(pickedVal);
-      });
-    });
+        return;
+      }
+      if (ev.target.closest("#pdl12-pick-close-btn")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        backdrop.removeEventListener("click", onCaptureClick, true);
+        if (typeof closeModal === "function") closeModal();
+      }
+    };
+    backdrop.addEventListener("click", onCaptureClick, true);
     return;
   }
 
