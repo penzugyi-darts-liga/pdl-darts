@@ -50,6 +50,7 @@ const SCORER_SHORTCUTS = {
   "8": 140
 };
 
+const SCORER_PERSIST_KEY = "pdl_scorer_live_state_v1";
 const INVALID_3D_SCORES = new Set([159, 163, 166, 169, 172, 173, 175, 176, 178, 179]);
 const INVALID_DOUBLE_IN_SCORES = new Set([1, 162, 163, 165, 166, 168, 169, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180]);
 const BOGEY_CHECKOUT_SCORES = new Set([169, 168, 166, 165, 163, 162, 159]);
@@ -148,37 +149,82 @@ function getPlayerDisplayName(p, isDoubles, started) {
   return `${n1} & ${n2}`;
 }
 
+function readSavedScorerLiveState() {
+  try {
+    const raw = localStorage.getItem(SCORER_PERSIST_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+const _savedSc = readSavedScorerLiveState();
+
 const sc = {
-  p1: makeEmptyPlayer("", 501),
-  p2: makeEmptyPlayer("", 501),
-  activePlayer: 1,
-  inputBuffer: "",
-  legWinner: null,
-  setWinner: null,
-  matchWinner: null,
-  showSuddenDeath: false,
-  suddenDeathP1: "",
-  suddenDeathP2: "",
-  sdActiveField: 1,
-  showCheckoutModal: false,
+  p1: _savedSc?.p1 ? clonePlayer(_savedSc.p1) : makeEmptyPlayer("", 501),
+  p2: _savedSc?.p2 ? clonePlayer(_savedSc.p2) : makeEmptyPlayer("", 501),
+  activePlayer: _savedSc?.activePlayer === 2 ? 2 : 1,
+  inputBuffer: String(_savedSc?.inputBuffer || ""),
+  legWinner: _savedSc?.legWinner ? clonePlayer(_savedSc.legWinner) : null,
+  setWinner: _savedSc?.setWinner ? clonePlayer(_savedSc.setWinner) : null,
+  matchWinner: _savedSc?.matchWinner ? clonePlayer(_savedSc.matchWinner) : null,
+  showSuddenDeath: Boolean(_savedSc?.showSuddenDeath),
+  suddenDeathP1: String(_savedSc?.suddenDeathP1 || ""),
+  suddenDeathP2: String(_savedSc?.suddenDeathP2 || ""),
+  sdActiveField: _savedSc?.sdActiveField === 2 ? 2 : 1,
+  showCheckoutModal: Boolean(_savedSc?.showCheckoutModal),
   celebrationScore: null,
   celebrationTimer: null,
   shortcutTimer: null,
-  history: [],
-  setsToWin: 1,
-  legsToWin: 2,
-  maxDartsLimit: 45,
-  isDoubleIn: false,
-  isDoubleOut: true,
-  matchStarter: 1,
-  legStarter: 1,
-  isStarterLocked: false,
-  starterSelected: false,
-  isDoubles: false,
-  chartZoom: 1,
-  lastCompletedMatchJson: null,
-  leagueSlotNum: null
+  history: Array.isArray(_savedSc?.history) ? _savedSc.history : [],
+  setsToWin: Number(_savedSc?.setsToWin) || 1,
+  legsToWin: Number(_savedSc?.legsToWin) || 2,
+  maxDartsLimit: _savedSc?.maxDartsLimit !== undefined ? Number(_savedSc.maxDartsLimit) : 45,
+  isDoubleIn: Boolean(_savedSc?.isDoubleIn),
+  isDoubleOut: _savedSc?.isDoubleOut !== undefined ? Boolean(_savedSc.isDoubleOut) : true,
+  matchStarter: _savedSc?.matchStarter === 2 ? 2 : 1,
+  legStarter: _savedSc?.legStarter === 2 ? 2 : 1,
+  isStarterLocked: Boolean(_savedSc?.isStarterLocked),
+  starterSelected: Boolean(_savedSc?.starterSelected),
+  isDoubles: Boolean(_savedSc?.isDoubles),
+  chartZoom: Number(_savedSc?.chartZoom) || 1,
+  lastCompletedMatchJson: _savedSc?.lastCompletedMatchJson || null,
+  leagueSlotNum: _savedSc?.leagueSlotNum ? Number(_savedSc.leagueSlotNum) : null
 };
+
+function persistScorerLiveState() {
+  try {
+    const snap = {
+      p1: sc.p1,
+      p2: sc.p2,
+      activePlayer: sc.activePlayer,
+      inputBuffer: sc.inputBuffer,
+      legWinner: sc.legWinner,
+      setWinner: sc.setWinner,
+      matchWinner: sc.matchWinner,
+      showSuddenDeath: sc.showSuddenDeath,
+      suddenDeathP1: sc.suddenDeathP1,
+      suddenDeathP2: sc.suddenDeathP2,
+      sdActiveField: sc.sdActiveField,
+      showCheckoutModal: sc.showCheckoutModal,
+      history: sc.history,
+      setsToWin: sc.setsToWin,
+      legsToWin: sc.legsToWin,
+      maxDartsLimit: sc.maxDartsLimit,
+      isDoubleIn: sc.isDoubleIn,
+      isDoubleOut: sc.isDoubleOut,
+      matchStarter: sc.matchStarter,
+      legStarter: sc.legStarter,
+      isStarterLocked: sc.isStarterLocked,
+      starterSelected: sc.starterSelected,
+      isDoubles: sc.isDoubles,
+      chartZoom: sc.chartZoom,
+      lastCompletedMatchJson: sc.lastCompletedMatchJson,
+      leagueSlotNum: sc.leagueSlotNum
+    };
+    localStorage.setItem(SCORER_PERSIST_KEY, JSON.stringify(snap));
+  } catch {}
+}
 
 function saveCompletedMatchToLeague12Slot() {
   const slotNum = Number(sc.leagueSlotNum);
@@ -224,6 +270,7 @@ function saveCompletedMatchToLeague12Slot() {
   addStatsForSide(sc.p2, rec.vPlayers, vTeam);
   rec.playerStats = nextStats;
 
+  if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
   if (typeof pdlBuildSlotJson === "function") {
     const jsonObj = pdlBuildSlotJson(rec);
     if (typeof pdlSaveSlotJsonLocally === "function") pdlSaveSlotJsonLocally(jsonObj);
@@ -281,6 +328,7 @@ function applyLeague12MatchupToScorer(payload) {
   sc.showSuddenDeath = false;
   sc.celebrationScore = null;
 
+  persistScorerLiveState();
   renderScorer();
 }
 
@@ -323,6 +371,7 @@ function scorerUndo() {
   if (sc.p1.totalDartsThrown === 0 && sc.p2.totalDartsThrown === 0) {
     sc.isStarterLocked = false;
   }
+  persistScorerLiveState();
   renderScorer();
 }
 
@@ -333,6 +382,7 @@ function scorerSwapPlayers() {
   sc.matchStarter = sc.matchStarter === 1 ? 2 : 1;
   sc.legStarter = sc.legStarter === 1 ? 2 : 1;
   sc.activePlayer = sc.activePlayer === 1 ? 2 : 1;
+  persistScorerLiveState();
   renderScorer();
 }
 
@@ -480,6 +530,7 @@ function scorerProcessCheckout(dartsUsed) {
     sc.legWinner = clonePlayer(finalPlayer);
   }
 
+  persistScorerLiveState();
   renderScorer();
 }
 
@@ -490,6 +541,7 @@ function scorerHandleInput(score) {
     if (INVALID_DOUBLE_IN_SCORES.has(score)) {
       openModal("Érvénytelen dobás", `<div style="font-size:0.84rem;">Érvénytelen dupla beszálló pontszám!</div>`);
       sc.inputBuffer = "";
+      persistScorerLiveState();
       renderScorer();
       return;
     }
@@ -533,6 +585,7 @@ function scorerHandleInput(score) {
         return;
       }
       sc.showCheckoutModal = true;
+      persistScorerLiveState();
       renderScorer();
       return;
     }
@@ -585,6 +638,7 @@ function scorerHandleInput(score) {
     sc.showSuddenDeath = true;
   }
 
+  persistScorerLiveState();
   renderScorer();
 }
 
@@ -602,6 +656,7 @@ function scorerResolveSuddenDeath() {
     sc.suddenDeathP1 = "";
     sc.suddenDeathP2 = "";
     sc.sdActiveField = 1;
+    persistScorerLiveState();
     renderScorer();
     return;
   }
@@ -640,6 +695,7 @@ function scorerResolveSuddenDeath() {
     sc.legWinner = clonePlayer(finalState);
   }
 
+  persistScorerLiveState();
   renderScorer();
 }
 
@@ -651,18 +707,21 @@ function scorerOnKeyPress(key) {
       const sStr = String(key).replace("SHORTCUT_", "");
       if (sc.sdActiveField === 1) sc.suddenDeathP1 = sStr;
       else sc.suddenDeathP2 = sStr;
+      persistScorerLiveState();
       renderScorer();
       return;
     }
     if (key === "UNDO") {
       if (sc.sdActiveField === 1 && sc.suddenDeathP1.length) sc.suddenDeathP1 = sc.suddenDeathP1.slice(0, -1);
       else if (sc.sdActiveField === 2 && sc.suddenDeathP2.length) sc.suddenDeathP2 = sc.suddenDeathP2.slice(0, -1);
+      persistScorerLiveState();
       renderScorer();
       return;
     }
     if (key === "ENTER") {
       if (sc.sdActiveField === 1) {
         sc.sdActiveField = 2;
+        persistScorerLiveState();
         renderScorer();
       } else {
         scorerResolveSuddenDeath();
@@ -677,6 +736,7 @@ function scorerOnKeyPress(key) {
         const nextV = sc.suddenDeathP2 + key;
         if (Number(nextV) <= 180) sc.suddenDeathP2 = nextV;
       }
+      persistScorerLiveState();
       renderScorer();
     }
     return;
@@ -704,6 +764,7 @@ function scorerOnKeyPress(key) {
       clearTimeout(sc.shortcutTimer);
       sc.shortcutTimer = null;
       sc.inputBuffer = "";
+      persistScorerLiveState();
       renderScorer();
     }
     return;
@@ -717,6 +778,7 @@ function scorerOnKeyPress(key) {
       return;
     }
     sc.inputBuffer = scoreStr;
+    persistScorerLiveState();
     renderScorer();
     sc.shortcutTimer = setTimeout(() => {
       sc.shortcutTimer = null;
@@ -728,6 +790,7 @@ function scorerOnKeyPress(key) {
   if (key === "UNDO") {
     if (sc.inputBuffer.length) {
       sc.inputBuffer = sc.inputBuffer.slice(0, -1);
+      persistScorerLiveState();
       renderScorer();
     } else {
       scorerUndo();
@@ -741,6 +804,7 @@ function scorerOnKeyPress(key) {
       if (!Number.isFinite(score) || score > 180 || INVALID_3D_SCORES.has(score)) {
         openModal("Érvénytelen dobás", `<div style="font-size:0.84rem;">Lehetetlen pontszám 3 nyíllal!</div>`);
         sc.inputBuffer = "";
+        persistScorerLiveState();
         renderScorer();
         return;
       }
@@ -753,6 +817,7 @@ function scorerOnKeyPress(key) {
     const nextBuf = sc.inputBuffer + key;
     if (Number(nextBuf) <= 180) {
       sc.inputBuffer = nextBuf;
+      persistScorerLiveState();
       renderScorer();
     }
   }
@@ -885,6 +950,7 @@ function openScorerSettingsModal() {
     sc.legWinner = null;
     sc.setWinner = null;
     closeModal();
+    persistScorerLiveState();
     renderScorer();
   });
   document.getElementById("sc-cfg-save")?.addEventListener("click", () => {
@@ -903,6 +969,7 @@ function openScorerSettingsModal() {
     }
     sc.isDoubles = tDoubles;
     closeModal();
+    persistScorerLiveState();
     renderScorer();
   });
 }
@@ -936,21 +1003,25 @@ function openScorerManualEditModal() {
   document.getElementById("sc-m-p1-minus")?.addEventListener("click", () => {
     sc.p1.legsWon = Math.max(0, sc.p1.legsWon - 1);
     document.getElementById("sc-m-p1-val").textContent = String(sc.p1.legsWon);
+    persistScorerLiveState();
     renderScorer();
   });
   document.getElementById("sc-m-p1-plus")?.addEventListener("click", () => {
     sc.p1.legsWon += 1;
     document.getElementById("sc-m-p1-val").textContent = String(sc.p1.legsWon);
+    persistScorerLiveState();
     renderScorer();
   });
   document.getElementById("sc-m-p2-minus")?.addEventListener("click", () => {
     sc.p2.legsWon = Math.max(0, sc.p2.legsWon - 1);
     document.getElementById("sc-m-p2-val").textContent = String(sc.p2.legsWon);
+    persistScorerLiveState();
     renderScorer();
   });
   document.getElementById("sc-m-p2-plus")?.addEventListener("click", () => {
     sc.p2.legsWon += 1;
     document.getElementById("sc-m-p2-val").textContent = String(sc.p2.legsWon);
+    persistScorerLiveState();
     renderScorer();
   });
 }
@@ -1219,9 +1290,9 @@ function renderScorerOverlays() {
         </div>
       </div>
     `;
-    document.getElementById("sc-sd-f1")?.addEventListener("click", () => { sc.sdActiveField = 1; renderScorer(); });
-    document.getElementById("sc-sd-f2")?.addEventListener("click", () => { sc.sdActiveField = 2; renderScorer(); });
-    document.getElementById("sc-sd-undo")?.addEventListener("click", () => { scorerUndo(); sc.showSuddenDeath = false; renderScorer(); });
+    document.getElementById("sc-sd-f1")?.addEventListener("click", () => { sc.sdActiveField = 1; persistScorerLiveState(); renderScorer(); });
+    document.getElementById("sc-sd-f2")?.addEventListener("click", () => { sc.sdActiveField = 2; persistScorerLiveState(); renderScorer(); });
+    document.getElementById("sc-sd-undo")?.addEventListener("click", () => { scorerUndo(); sc.showSuddenDeath = false; persistScorerLiveState(); renderScorer(); });
     document.getElementById("sc-sd-ok")?.addEventListener("click", scorerResolveSuddenDeath);
     return;
   }
@@ -1294,10 +1365,12 @@ function renderScorerOverlays() {
 
     document.getElementById("sc-zoom-out")?.addEventListener("click", () => {
       sc.chartZoom = Math.max(1, (sc.chartZoom || 1) - 0.5);
+      persistScorerLiveState();
       updateChartOnly();
     });
     document.getElementById("sc-zoom-in")?.addEventListener("click", () => {
       sc.chartZoom = Math.min(4, (sc.chartZoom || 1) + 0.5);
+      persistScorerLiveState();
       updateChartOnly();
     });
     document.getElementById("sc-copy-json")?.addEventListener("click", () => {
@@ -1308,6 +1381,7 @@ function renderScorerOverlays() {
     document.getElementById("sc-undo-win")?.addEventListener("click", () => {
       scorerUndo();
       sc.matchWinner = null;
+      persistScorerLiveState();
       renderScorer();
     });
     document.getElementById("sc-finish-btn")?.addEventListener("click", () => {
@@ -1321,6 +1395,7 @@ function renderScorerOverlays() {
       sc.leagueSlotNum = null;
       sc.isStarterLocked = false;
       sc.starterSelected = false;
+      persistScorerLiveState();
       renderScorer();
     });
     document.getElementById("sc-rematch-btn")?.addEventListener("click", () => {
@@ -1332,6 +1407,7 @@ function renderScorerOverlays() {
       sc.matchWinner = null;
       sc.isStarterLocked = false;
       sc.starterSelected = false;
+      persistScorerLiveState();
       renderScorer();
     });
     return;
@@ -1357,6 +1433,7 @@ function renderScorerOverlays() {
       scorerUndo();
       sc.legWinner = null;
       sc.setWinner = null;
+      persistScorerLiveState();
       renderScorer();
     });
     document.getElementById("sc-next-leg-btn")?.addEventListener("click", () => {
@@ -1371,6 +1448,7 @@ function renderScorerOverlays() {
       sc.activePlayer = sc.legStarter;
       sc.legWinner = null;
       sc.setWinner = null;
+      persistScorerLiveState();
       renderScorer();
     });
     return;
@@ -1420,6 +1498,7 @@ function bindScorerEvents(container) {
       openScorerCompactPicker("Csapat választása", teams, curTeam, picked => {
         if (pIdx === 1) sc.p1 = { ...sc.p1, teamName: picked, fullName: "", fullName2: "", activeThrower: 1 };
         else sc.p2 = { ...sc.p2, teamName: picked, fullName: "", fullName2: "", activeThrower: 1 };
+        persistScorerLiveState();
         renderScorer();
       });
     });
@@ -1432,6 +1511,7 @@ function bindScorerEvents(container) {
         if (sc.isDoubles) {
           if (pIdx === 1) sc.p1 = { ...sc.p1, activeThrower: 1 };
           else sc.p2 = { ...sc.p2, activeThrower: 1 };
+          persistScorerLiveState();
           renderScorer();
         }
         return;
@@ -1455,11 +1535,13 @@ function bindScorerEvents(container) {
               else sc.p2 = { ...sc.p2, fullName: val, activeThrower: 1 };
             }
             closeModal();
+            persistScorerLiveState();
             renderScorer();
           });
         } else {
           if (pIdx === 1) sc.p1 = { ...sc.p1, fullName: picked, activeThrower: 1 };
           else sc.p2 = { ...sc.p2, fullName: picked, activeThrower: 1 };
+          persistScorerLiveState();
           renderScorer();
         }
       });
@@ -1473,6 +1555,7 @@ function bindScorerEvents(container) {
         if (sc.isDoubles) {
           if (pIdx === 1) sc.p1 = { ...sc.p1, activeThrower: 2 };
           else sc.p2 = { ...sc.p2, activeThrower: 2 };
+          persistScorerLiveState();
           renderScorer();
         }
         return;
@@ -1496,11 +1579,13 @@ function bindScorerEvents(container) {
               else sc.p2 = { ...sc.p2, fullName2: val, activeThrower: 1 };
             }
             closeModal();
+            persistScorerLiveState();
             renderScorer();
           });
         } else {
           if (pIdx === 1) sc.p1 = { ...sc.p1, fullName2: picked, activeThrower: 1 };
           else sc.p2 = { ...sc.p2, fullName2: picked, activeThrower: 1 };
+          persistScorerLiveState();
           renderScorer();
         }
       });
@@ -1515,6 +1600,7 @@ function bindScorerEvents(container) {
       const nextB = curP.baseScore === 501 ? 401 : 501;
       if (pIdx === 1) sc.p1 = { ...sc.p1, baseScore: nextB, currentScore: nextB };
       else sc.p2 = { ...sc.p2, baseScore: nextB, currentScore: nextB };
+      persistScorerLiveState();
       renderScorer();
     });
   });
@@ -1530,6 +1616,7 @@ function bindScorerEvents(container) {
       sc.legStarter = 1;
       sc.activePlayer = 1;
       sc.starterSelected = true;
+      persistScorerLiveState();
       renderScorer();
     });
   });
