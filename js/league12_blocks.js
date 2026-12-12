@@ -111,8 +111,8 @@ function pdlRestoreLineupSnapshotIfExists() {
 const _savedBlocks = pdlReadSavedBlockState();
 
 const pdlBlockState = {
-  szakasz: _savedBlocks?.szakasz || "alapszakasz", // "alapszakasz" | "rajatszas"
-  ag: _savedBlocks?.ag || "", // "" | "felso" | "also"
+  szakasz: _savedBlocks?.szakasz || "alapszakasz",
+  ag: _savedBlocks?.ag || "",
   fordulo: _savedBlocks?.fordulo || "1. Forduló",
   datum: _savedBlocks?.datum || new Date().toISOString().slice(0, 10),
   hazaiCsapat: _savedBlocks?.hazaiCsapat || "",
@@ -188,11 +188,13 @@ function pdlIsMissingPlayer(name) {
 }
 
 function pdlNormalizePlayer(rawName, teamCode) {
-  if (pdlIsMissingPlayer(rawName)) return "???";
+  const trimmed = String(rawName || "").trim();
+  if (!trimmed) return "";
+  if (trimmed === "???" || trimmed.toLowerCase() === "hiányzó" || trimmed.toLowerCase() === "hianyzo") return "???";
   if (typeof cachedContext !== "undefined" && typeof cachedContext.resolver === "function") {
-    return cachedContext.resolver(rawName, teamCode) || (typeof normName === "function" ? normName(rawName) : String(rawName || "").trim());
+    return cachedContext.resolver(trimmed, teamCode) || (typeof normName === "function" ? normName(trimmed) : trimmed);
   }
-  return typeof normName === "function" ? normName(rawName) : String(rawName || "").trim();
+  return typeof normName === "function" ? normName(trimmed) : trimmed;
 }
 
 function pdlGetTeamRoster(teamCode) {
@@ -223,32 +225,32 @@ function pdlIsPositionLockedAtBlock(side, blockNum, posNum) {
   return true;
 }
 
-// Kezdő névsor (1. blokk) beállítása, amely továbböröklődik a 2. és 3. blokkra csere hiányában
 function pdlSetStartingLineup(side, pos1, pos2, pos3) {
-  pdlSaveCurrentLineupSnapshot();
   const s = side === "vendeg" ? "vendeg" : "hazai";
   const teamCode = s === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat;
   const p1 = pdlNormalizePlayer(pos1, teamCode);
   const p2 = pdlNormalizePlayer(pos2, teamCode);
   const p3 = pdlNormalizePlayer(pos3, teamCode);
 
-  pdlBlockState.lockedPositions[s] = { 1: false, 2: false, 3: false };
-  for (const b of [1, 2, 3]) {
-    pdlBlockState.lineups[s][b] = { 1: p1, 2: p2, 3: p3 };
+  if (!pdlBlockState.lineups) pdlBlockState.lineups = pdlCreateEmptyLineups();
+  if (!pdlBlockState.lineups[s]) pdlBlockState.lineups[s] = { 1: { 1: "", 2: "", 3: "" }, 2: { 1: "", 2: "", 3: "" }, 3: { 1: "", 2: "", 3: "" } };
+
+  pdlBlockState.lineups[s][1] = { 1: p1, 2: p2, 3: p3 };
+
+  for (const b of [2, 3]) {
+    const prevBlock = pdlBlockState.lineups[s][b] || { 1: "", 2: "", 3: "" };
+    pdlBlockState.lineups[s][b] = {
+      1: pdlBlockState.lockedPositions?.[s]?.[1] && prevBlock[1] ? prevBlock[1] : p1,
+      2: pdlBlockState.lockedPositions?.[s]?.[2] && prevBlock[2] ? prevBlock[2] : p2,
+      3: pdlBlockState.lockedPositions?.[s]?.[3] && prevBlock[3] ? prevBlock[3] : p3
+    };
   }
 
-  if (!pdlRestoreLineupSnapshotIfExists()) {
-    pdlBlockState.slots = {};
-    pdlRefreshPendingSlots();
-  } else {
-    pdlRefreshPendingSlots();
-  }
+  pdlRefreshPendingSlots();
   pdlPersistBlockState();
   if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
 }
 
-// Csere a 2. (5–8.) és 3. (9–12.) blokkban az adott pozíciószámra (1, 2 vagy 3).
-// Ha a 2. blokkban lecseréltek egy pozíciót, a 3. blokkban már fixen marad (zárolva van).
 function pdlSwapPlayerAtBlock(side, blockNum, posNum, newPlayerName) {
   pdlSaveCurrentLineupSnapshot();
   const s = side === "vendeg" ? "vendeg" : "hazai";
@@ -302,7 +304,7 @@ function pdlBuildSlotMatchup(slotNum) {
   const hPos = pdlBlockState.lineups.hazai[blockNum] || { 1: "???", 2: "???", 3: "???" };
   const vPos = pdlBlockState.lineups.vendeg[blockNum] || { 1: "???", 2: "???", 3: "???" };
 
-  const f = p => pdlNormalizePlayer(p, "");
+  const f = p => pdlNormalizePlayer(p, "") || "???";
   const pairStr = (a, b) => `${f(a)} & ${f(b)}`;
 
   switch (n) {
@@ -357,7 +359,7 @@ function pdlGetSlot(slotNum) {
       block: spec.block,
       type: spec.type,
       board: pdlBlockState.activeBoard,
-      status: "pending", // "pending" | "in_progress" | "completed" | "forfeit_missing"
+      status: "pending",
       hazai: spec.hazai,
       vendeg: spec.vendeg,
       hPlayers: [...spec.hPlayers],
