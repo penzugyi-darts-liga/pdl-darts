@@ -9,8 +9,8 @@ const PDL_UI_CFG = Object.freeze({
   uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1"
 });
 
-const PDL_PLAYER_PICK_CACHE = new Map();
-let PDL_PICK_SEQ = 0;
+const PDL_UI_PICK_CACHE = new Map();
+let pdlUiPickSeq = 0;
 
 function pdlUiLoadUploadedJsons() {
   try {
@@ -357,8 +357,8 @@ function pdlUiRenderLineupAndSwaps() {
               : false;
             const disabled = (blockNum > 1 && (!canSwap || isLocked));
             const curVal = posMap[pos] || "";
-            const pickId = `pdl12_pick_${++PDL_PICK_SEQ}`;
-            PDL_PLAYER_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, roster: [...roster] });
+            const pickId = `pdl12_pick_${++pdlUiPickSeq}`;
+            PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, roster: [...roster] });
             return `
               <div style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;min-width:0;">
                 <span>${pos}. játékos${isLocked ? " (fix — már cserélve)" : ""}</span>
@@ -581,7 +581,7 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
         </button>
       </div>
 
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
+      <div style="display:flex;flex-wrap:wrap:gap:8px;align-items:center;margin-top:12px;">
         <input id="pdl12-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Új PIN (4–8 számjegy)"
           value="${pdlUiEsc(pdlUiState.newPinInput)}"
           style="box-sizing:border-box;max-width:100%;padding:7px 10px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
@@ -688,7 +688,7 @@ function pdlUiBindEventsOnce(containerId) {
     const pickPlayerBtn = ev.target.closest("[data-pdl12-pick-id]");
     if (pickPlayerBtn && !pickPlayerBtn.disabled) {
       const pickId = pickPlayerBtn.getAttribute("data-pdl12-pick-id");
-      const meta = PDL_PLAYER_PICK_CACHE.get(pickId);
+      const meta = PDL_UI_PICK_CACHE.get(pickId);
       if (!meta) return;
       const { side, bNum, pNum, roster } = meta;
       const opts = ["", ...roster].map(n => ({ value: n, label: n || "— Válassz —" }));
@@ -837,7 +837,7 @@ function pdlUiBindEventsOnce(containerId) {
 }
 
 function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
-  PDL_PLAYER_PICK_CACHE.clear();
+  PDL_UI_PICK_CACHE.clear();
   pdlUiState.containerId = containerId;
   pdlUiBindEventsOnce(containerId);
   const host = document.getElementById(containerId);
