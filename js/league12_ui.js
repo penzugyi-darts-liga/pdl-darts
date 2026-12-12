@@ -17,6 +17,7 @@ const pdlUiState = {
   statusMsg: "",
   mergedPreview: null,
   loadedSlotJsons: [],
+  openBlocks: { 1: true, 2: false, 3: false },
   _bound: false
 };
 
@@ -96,6 +97,67 @@ function pdlUiCollectSavedSlotJsons() {
     }
   }
   return Array.from(bySlot.values()).sort((a, b) => (Number(a.reszmeccs_sorszam) || 99) - (Number(b.reszmeccs_sorszam) || 99));
+}
+
+function pdlUiSyncToLegacyScorer(slotNum) {
+  const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
+  if (!rec) return;
+
+  const boardLabel = pdlBlockState.activeBoard || "1-es tábla";
+  rec.board = boardLabel;
+
+  const hTeam = pdlBlockState.hazaiCsapat || "";
+  const vTeam = pdlBlockState.vendegCsapat || "";
+  const hPlayer = rec.hazai || "";
+  const vPlayer = rec.vendeg || "";
+
+  if (typeof window.scorerState === "object" && window.scorerState) {
+    if (hTeam) window.scorerState.homeTeam = hTeam;
+    if (vTeam) window.scorerState.awayTeam = vTeam;
+    if (hPlayer) window.scorerState.homePlayer = hPlayer;
+    if (vPlayer) window.scorerState.awayPlayer = vPlayer;
+    window.scorerState.board = boardLabel;
+    window.scorerState.leagueSlot = Number(slotNum);
+    window.scorerState.leagueBlock = rec.block;
+    window.scorerState.leagueMatchType = rec.type;
+  }
+
+  const setSelectValue = (selectors, val) => {
+    if (!val) return;
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (!el || el.tagName !== "SELECT") continue;
+      const match = Array.from(el.options).find(opt =>
+        opt.value.toLowerCase() === String(val).toLowerCase() ||
+        opt.textContent.trim().toLowerCase() === String(val).toLowerCase()
+      );
+      if (match) {
+        el.value = match.value;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+  };
+
+  setSelectValue(["#scorer-home-team", "[data-scorer-home-team]", "#home-team-select"], hTeam);
+  setSelectValue(["#scorer-away-team", "[data-scorer-away-team]", "#away-team-select"], vTeam);
+  setSelectValue(["#scorer-home-player", "[data-scorer-home-player]", "#home-player-select"], hPlayer);
+  setSelectValue(["#scorer-away-player", "[data-scorer-away-player]", "#away-player-select"], vPlayer);
+  setSelectValue(["#scorer-board", "[data-scorer-board]", "#board-select"], boardLabel);
+
+  const root = document.getElementById(pdlUiState.containerId);
+  const legacyOut = document.getElementById("scorer-out");
+  if (root) root.style.display = "none";
+  if (legacyOut) legacyOut.style.display = "block";
+
+  if (typeof window.pdlOnLeague12SlotSelected === "function") {
+    window.pdlOnLeague12SlotSelected(Number(slotNum), rec, {
+      hazaiCsapat: hTeam,
+      vendegCsapat: vTeam,
+      board: boardLabel
+    });
+  } else if (typeof window.renderScorer === "function") {
+    window.renderScorer();
+  }
 }
 
 function pdlUiRenderLockScreen() {
@@ -218,19 +280,32 @@ function pdlUiRenderLineupAndSwaps() {
 
         <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
           <span>Tábla</span>
-          <input id="pdl12-board" type="text" value="${pdlUiEsc(stRef.activeBoard)}"
-            style="padding:7px;width:120px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+          <select id="pdl12-board" style="padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+            <option value="1-es tábla" ${stRef.activeBoard === "1-es tábla" ? "selected" : ""}>1-es tábla</option>
+            <option value="2-es tábla" ${stRef.activeBoard === "2-es tábla" ? "selected" : ""}>2-es tábla</option>
+          </select>
         </label>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
-        ${PDL_BLOCKS_CFG.blocks.map(blk => `
-          <div style="padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
-            <div style="font-weight:700;font-size:0.9rem;margin-bottom:8px;">${pdlUiEsc(blk.label)}</div>
-            ${renderPosStack("hazai", blk.id, blk.canSwap)}
-            ${renderPosStack("vendeg", blk.id, blk.canSwap)}
-          </div>
-        `).join("")}
+        ${PDL_BLOCKS_CFG.blocks.map(blk => {
+          const isOpen = Boolean(pdlUiState.openBlocks[blk.id]);
+          return `
+            <div style="padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
+              <button type="button" data-pdl12-toggle-block="${blk.id}"
+                style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;">
+                <span>${pdlUiEsc(blk.label)}</span>
+                <span>${isOpen ? "▾" : "▸"}</span>
+              </button>
+              ${isOpen ? `
+                <div style="margin-top:8px;">
+                  ${renderPosStack("hazai", blk.id, blk.canSwap)}
+                  ${renderPosStack("vendeg", blk.id, blk.canSwap)}
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("")}
       </div>
     </div>
   `;
@@ -242,7 +317,7 @@ function pdlUiRender12Grid() {
     <div style="padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <strong>12 részmeccs (3 zárt blokk: 1–4, 5–8, 9–12)</strong>
-        <span style="font-size:0.82rem;color:var(--muted,#aaa);">Kattints egy részmeccsre a kiválasztáshoz, vagy zárd le 2:0-ra hiányzó (???) játékos esetén</span>
+        <span style="font-size:0.82rem;color:var(--muted,#aaa);">„Kiválaszt”: beállítja a táblát és átugrik a Darts Számlálóra · „??? → 2:0”: játék nélküli lezárás</span>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
@@ -376,6 +451,14 @@ function pdlUiBindEventsOnce(containerId) {
     const root = document.getElementById(pdlUiState.containerId || containerId);
     if (!root || !root.contains(ev.target)) return;
 
+    const toggleBlkEl = ev.target.closest("[data-pdl12-toggle-block]");
+    if (toggleBlkEl) {
+      const bId = Number(toggleBlkEl.getAttribute("data-pdl12-toggle-block")) || 1;
+      pdlUiState.openBlocks[bId] = !pdlUiState.openBlocks[bId];
+      pdlRenderLeague12UI(pdlUiState.containerId);
+      return;
+    }
+
     const actionEl = ev.target.closest("[data-pdl12-action]");
     if (actionEl) {
       const act = actionEl.getAttribute("data-pdl12-action");
@@ -430,9 +513,10 @@ function pdlUiBindEventsOnce(containerId) {
 
     const selSlotEl = ev.target.closest("[data-pdl12-select-slot]");
     if (selSlotEl) {
-      pdlBlockState.activeSlot = Number(selSlotEl.getAttribute("data-pdl12-select-slot")) || 1;
+      const sNum = Number(selSlotEl.getAttribute("data-pdl12-select-slot")) || 1;
+      pdlBlockState.activeSlot = sNum;
       if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      pdlRenderLeague12UI(pdlUiState.containerId);
+      pdlUiSyncToLegacyScorer(sNum);
       return;
     }
 
