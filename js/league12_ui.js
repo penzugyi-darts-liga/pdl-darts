@@ -1,4 +1,4 @@
-// js/league12_ui.js
+code = """// js/league12_ui.js
 // Önáló UI-réteg a 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), blokkhatári cserés,
 // "???" hiányzó játékos (2:0), PIN-zárolós és JSON-összefűzős funkciókhoz.
 // Visszafelé kompatibilis: nem írja felül a meglévő nézeteket és adatbetöltést.
@@ -22,7 +22,6 @@ const pdlUiState = {
   _bound: false
 };
 
-// Külső bekötő (ha a scorer.js-ből átadsz egy { setMatchup, render } objektumot)
 window.pdlRegisterScorerBridge = function pdlRegisterScorerBridge(bridgeObj) {
   pdlUiState.scorerBridge = bridgeObj && typeof bridgeObj === "object" ? bridgeObj : null;
 };
@@ -67,7 +66,7 @@ function pdlUiGetAvailableRounds() {
   const seen = new Set();
   if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound) {
     for (const key of cachedContext.calendarByRound.keys()) {
-      const label = key.replace(/\b\w/g, ch => ch.toLocaleUpperCase("hu"));
+      const label = key.replace(/\\b\\w/g, ch => ch.toLocaleUpperCase("hu"));
       if (!seen.has(label.toLowerCase())) {
         seen.add(label.toLowerCase());
         list.push(label);
@@ -121,10 +120,12 @@ function pdlUiSyncToLegacyScorer(slotNum) {
     vPlayers: [...(rec.vPlayers || [])]
   };
 
-  if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.setMatchup === "function") {
+  if (typeof window.applyLeague12MatchupToScorer === "function") {
+    window.applyLeague12MatchupToScorer(payload);
+  } else if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.setMatchup === "function") {
     pdlUiState.scorerBridge.setMatchup(payload);
   } else {
-    const candidates = [window.scorerState, window.scorer, window.scState].filter(x => x && typeof x === "object");
+    const candidates = [window.scorerState, window.scorer, window.scState, window.sc].filter(x => x && typeof x === "object");
     for (const target of candidates) {
       if ("hazaiCsapat" in target) target.hazaiCsapat = payload.hazaiCsapat;
       if ("homeTeam" in target) target.homeTeam = payload.hazaiCsapat;
@@ -134,12 +135,6 @@ function pdlUiSyncToLegacyScorer(slotNum) {
       if ("homePlayer" in target) target.homePlayer = payload.hazaiJatekos;
       if ("vendeg" in target) target.vendeg = payload.vendegJatekos;
       if ("awayPlayer" in target) target.awayPlayer = payload.vendegJatekos;
-      if ("leg1" in target) target.leg1 = 501;
-      if ("leg2" in target) target.leg2 = 501;
-      if ("pts1" in target) target.pts1 = 501;
-      if ("pts2" in target) target.pts2 = 501;
-      if ("score1" in target) target.score1 = 501;
-      if ("score2" in target) target.score2 = 501;
     }
   }
 
@@ -148,12 +143,14 @@ function pdlUiSyncToLegacyScorer(slotNum) {
   if (root) root.style.display = "none";
   if (legacyOut) legacyOut.style.display = "block";
 
+  if (typeof window.setView === "function" && typeof st !== "undefined" && st.view !== "scorer") {
+    window.setView("scorer");
+  }
+
   if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.render === "function") {
     pdlUiState.scorerBridge.render();
   } else if (typeof window.renderScorer === "function") {
     window.renderScorer();
-  } else if (typeof window.recomputeAndRenderAll === "function") {
-    window.recomputeAndRenderAll();
   }
 }
 
@@ -636,3 +633,7 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
     </div>
   `;
 }
+"""
+with open("league12_ui.js", "w", encoding="utf-8") as f:
+    f.write(code)
+print("Saved league12_ui.js, lines:", len(code.splitlines()))
