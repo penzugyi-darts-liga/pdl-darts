@@ -176,8 +176,65 @@ const sc = {
   starterSelected: false,
   isDoubles: false,
   chartZoom: 1,
-  lastCompletedMatchJson: null
+  lastCompletedMatchJson: null,
+  leagueSlotNum: null
 };
+
+function saveCompletedMatchToLeague12Slot() {
+  const slotNum = Number(sc.leagueSlotNum);
+  if (!slotNum || typeof pdlGetSlot !== "function") return;
+  const rec = pdlGetSlot(slotNum);
+  if (!rec) return;
+
+  const hAvg = Number(calcPlayerAvg(sc.p1).toFixed(2));
+  const vAvg = Number(calcPlayerAvg(sc.p2).toFixed(2));
+  const hTeam = normTeam(sc.p1.teamName || pdlBlockState?.hazaiCsapat || "");
+  const vTeam = normTeam(sc.p2.teamName || pdlBlockState?.vendegCsapat || "");
+
+  rec.status = "completed";
+  rec.eredmeny = `${sc.p1.legsWon}:${sc.p2.legsWon}`;
+  rec.h_atlag = hAvg;
+  rec.v_atlag = vAvg;
+  rec.h_max_kiszallo = Number(sc.p1.highestCheckout) || 0;
+  rec.v_max_kiszallo = Number(sc.p2.highestCheckout) || 0;
+
+  const nextStats = { ...(rec.playerStats || {}) };
+  const addStatsForSide = (playerObj, namesArr, teamCode) => {
+    const cleanT = normTeam(teamCode);
+    const list = (namesArr || []).filter(n => n && n !== "???");
+    const targetName = list[0] || getActiveThrowerFullName(playerObj, sc.isDoubles) || normName(playerObj.fullName);
+    if (!targetName || targetName === "???") return;
+    const key = `${cleanT}|${targetName}`.toLowerCase();
+    const d170 = Number(playerObj.count170Plus) || 0;
+    const d140 = Number(playerObj.count140Plus) || 0;
+    const do100 = Number(playerObj.countDO100Plus) || 0;
+    const co70 = Number(playerObj.countDO70Plus) || 0;
+    nextStats[key] = {
+      nev: targetName,
+      csapat: cleanT,
+      d_170: d170,
+      d_140: d140,
+      do_100: do100,
+      co_70: co70,
+      extra_pont: (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1)
+    };
+  };
+
+  addStatsForSide(sc.p1, rec.hPlayers, hTeam);
+  addStatsForSide(sc.p2, rec.vPlayers, vTeam);
+  rec.playerStats = nextStats;
+
+  if (typeof pdlBuildSlotJson === "function") {
+    const jsonObj = pdlBuildSlotJson(rec);
+    if (typeof pdlSaveSlotJsonLocally === "function") pdlSaveSlotJsonLocally(jsonObj);
+  }
+  if (typeof pdlTouchActivity === "function" && typeof pdlBlockState !== "undefined") {
+    pdlTouchActivity(pdlBlockState);
+  }
+  if (typeof window.pdlRenderLeague12UI === "function" && typeof pdlUiState !== "undefined") {
+    window.pdlRenderLeague12UI(pdlUiState.containerId);
+  }
+}
 
 function applyLeague12MatchupToScorer(payload) {
   if (!payload || typeof payload !== "object") return;
@@ -196,6 +253,7 @@ function applyLeague12MatchupToScorer(payload) {
   const base1 = sc.p1.baseScore || 501;
   const base2 = sc.p2.baseScore || 501;
 
+  sc.leagueSlotNum = payload.slot ? Number(payload.slot) : null;
   sc.isDoubles = isDoubles;
   sc.p1 = {
     ...makeEmptyPlayer(hTeam, base1),
@@ -415,6 +473,7 @@ function scorerProcessCheckout(dartsUsed) {
     sc.matchWinner = clonePlayer(finalPlayer);
     sc.chartZoom = 1;
     sc.lastCompletedMatchJson = JSON.stringify(buildScorerMatchPayload(), null, 2);
+    saveCompletedMatchToLeague12Slot();
   } else if (isSetWon) {
     sc.setWinner = clonePlayer(finalPlayer);
   } else {
@@ -574,6 +633,7 @@ function scorerResolveSuddenDeath() {
     sc.matchWinner = clonePlayer(finalState);
     sc.chartZoom = 1;
     sc.lastCompletedMatchJson = JSON.stringify(buildScorerMatchPayload(), null, 2);
+    saveCompletedMatchToLeague12Slot();
   } else if (isSetWon) {
     sc.setWinner = clonePlayer(finalState);
   } else {
@@ -1171,6 +1231,7 @@ function renderScorerOverlays() {
     const p2N = getPlayerDisplayName(sc.p2, sc.isDoubles, true);
     const legBounds = Array.from(new Set([...(sc.p1.legBoundaryRounds || []), ...(sc.p2.legBoundaryRounds || [])])).sort((a, b) => a - b);
     const setBounds = Array.from(new Set([...(sc.p1.setBoundaryRounds || []), ...(sc.p2.setBoundaryRounds || [])])).sort((a, b) => a - b);
+    const savedToSlot = Boolean(sc.leagueSlotNum);
 
     host.innerHTML = `
       <div class="sc-overlay-backdrop">
@@ -1180,6 +1241,7 @@ function renderScorerOverlays() {
             <div class="muted">A mérkőzést nyerte:</div>
             <div style="font-size:0.78rem;font-weight:800;margin-top:2px;">${esc(sc.matchWinner.teamName || "")}</div>
             <div style="font-size:1.35rem;font-weight:900;">${esc(getPlayerDisplayName(sc.matchWinner, sc.isDoubles, true))}</div>
+            ${savedToSlot ? `<div style="font-size:0.76rem;color:var(--accent);font-weight:700;margin-top:4px;">Mentve a #${sc.leagueSlotNum}. részmeccsbe</div>` : ""}
           </div>
           <div class="sc-summary-box">
             <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.8rem;padding-bottom:6px;border-bottom:1px solid var(--menu-border);">
@@ -1256,6 +1318,7 @@ function renderScorerOverlays() {
       sc.legStarter = 1;
       sc.history = [];
       sc.matchWinner = null;
+      sc.leagueSlotNum = null;
       sc.isStarterLocked = false;
       sc.starterSelected = false;
       renderScorer();
