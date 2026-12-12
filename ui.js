@@ -1,971 +1,978 @@
-// js/league12_ui.js
-// Önáló UI-réteg a 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), blokkhatári cserés,
-// "???" hiányzó játékos (2:0), PIN-zárolós és JSON-összefűzős funkciókhoz.
-// Visszafelé kompatibilis: nem írja felül a meglévő nézeteket és adatbetöltést.
+const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 
-const PDL_UI_CFG = Object.freeze({
-  defaultContainerId: "pdl-league12-root",
-  mergedStorageKey: "pdl_merged_12_latest_v1",
-  uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1"
-});
+const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
+const fmtOneDec = n => Number(n || 0).toFixed(1).replace(".", ",");
+const fmtDiff = n => n > 0 ? `+${n}` : `${n}`;
+const medal = r => r === 1 ? `<span class="medal">🥇</span>` : r === 2 ? `<span class="medal">🥈</span>` : r === 3 ? `<span class="medal">🥉</span>` : `${r}.`;
 
-const PDL_PLAYER_PICK_CACHE = new Map();
-let PDL_PICK_SEQ = 0;
+const trendHtml = t => {
+  if (t > 0) return `<div class="trend-box trend-up"><span>▲</span><span>+${t}</span></div>`;
+  if (t < 0) return `<div class="trend-box trend-down"><span>▼</span><span>${t}</span></div>`;
+  return `<div class="trend-box"><span>−</span><span>0</span></div>`;
+};
 
-function pdlUiLoadUploadedJsons() {
+function hasCompletedOnboarding() {
   try {
-    const raw = localStorage.getItem(PDL_UI_CFG.uploadedSlotsKey);
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
+    return localStorage.getItem(ONBOARDING_DONE_KEY) === "1";
   } catch {
-    return [];
+    return true;
   }
 }
 
-function pdlUiSaveUploadedJsons(list) {
+function markOnboardingCompleted() {
   try {
-    localStorage.setItem(PDL_UI_CFG.uploadedSlotsKey, JSON.stringify(list || []));
+    localStorage.setItem(ONBOARDING_DONE_KEY, "1");
   } catch {}
 }
 
-function pdlUiLoadSavedMergedPreview() {
+function parseNonNegInt(raw) {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
+function loadShowScorerPref() {
   try {
-    const raw = localStorage.getItem(PDL_UI_CFG.mergedStorageKey);
-    return raw ? JSON.parse(raw) : null;
+    const raw = localStorage.getItem("pdl_web_show_scorer_v1");
+    return raw === null ? true : raw === "1";
   } catch {
-    return null;
+    return true;
   }
 }
 
-const pdlUiState = {
-  containerId: PDL_UI_CFG.defaultContainerId,
-  pinInput: "",
-  pinError: "",
-  newPinInput: "",
-  newPinMsg: "",
-  statusMsg: "",
-  mergedPreview: pdlUiLoadSavedMergedPreview(),
-  loadedSlotJsons: pdlUiLoadUploadedJsons(),
-  openBlocks: { 1: true, 2: false, 3: false },
-  scorerBridge: null,
-  _bound: false
-};
-
-window.pdlRegisterScorerBridge = function pdlRegisterScorerBridge(bridgeObj) {
-  pdlUiState.scorerBridge = bridgeObj && typeof bridgeObj === "object" ? bridgeObj : null;
-};
-
-function pdlUiEsc(val) {
-  if (typeof esc === "function") return esc(val);
-  return String(val || "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[c]));
+function saveShowScorerPref(val) {
+  try {
+    localStorage.setItem("pdl_web_show_scorer_v1", val ? "1" : "0");
+  } catch {}
 }
 
-function pdlUiIsUnlocked() {
-  if (typeof pdlPinState !== "undefined") return Boolean(pdlPinState.unlocked);
-  return true;
+if (typeof st.showScorerBtn === "undefined") {
+  st.showScorerBtn = loadShowScorerPref();
 }
 
-function pdlUiSetStatus(msg) {
-  pdlUiState.statusMsg = String(msg || "");
-  pdlRenderLeague12UI(pdlUiState.containerId);
+function syncResetPlayoffMenuItem() {
+  const resetBtn = document.querySelector('.gear-item[data-gaction="reset-playoff"]');
+  if (!resetBtn) return;
+  resetBtn.classList.toggle("hidden-item", Boolean(st.playoffCleared));
 }
 
-function pdlUiRemoveCustomPicker() {
-  const existing = document.getElementById("pdl12-custom-picker");
-  if (existing) existing.remove();
-  document.documentElement.style.overflow = "";
-  document.body.style.overflow = "";
+function hasPlayoffRoundsInMatches() {
+  const d = st.data;
+  if (!d || !Array.isArray(d.rawMatches)) return false;
+  return d.rawMatches.some(m =>
+    /rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz|\br\s*\d+/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`)
+  );
 }
 
-function pdlUiOpenPicker(title, items, currentValue, onSelect) {
-  pdlUiRemoveCustomPicker();
-  document.documentElement.style.overflow = "hidden";
-  document.body.style.overflow = "hidden";
+function isRegularSeasonFinished() {
+  const d = st.data;
+  if (!d || !d.teamStandings) return false;
 
-  const overlay = document.createElement("div");
-  overlay.id = "pdl12-custom-picker";
-  overlay.style.cssText = [
-    "position:fixed",
-    "inset:0",
-    "z-index:2147483647",
-    "background:rgba(0,0,0,0.55)",
-    "display:flex",
-    "align-items:center",
-    "justify-content:center",
-    "padding:14px",
-    "box-sizing:border-box",
-    "touch-action:none"
-  ].join(";");
+  const baseRows = d.teamStandings.baseRows || [];
+  if (!baseRows.length) return false;
 
-  const box = document.createElement("div");
-  box.style.cssText = [
-    "width:100%",
-    "max-width:420px",
-    "max-height:82vh",
-    "background:var(--card,#fbf7ee)",
-    "color:var(--text,#241c15)",
-    "border:1px solid var(--menu-border,var(--border,#d8ceb8))",
-    "border-radius:14px",
-    "padding:14px",
-    "box-sizing:border-box",
-    "display:flex",
-    "flex-direction:column",
-    "gap:10px",
-    "box-shadow:0 12px 32px rgba(0,0,0,0.35)",
-    "touch-action:auto"
-  ].join(";");
+  if (st.playoffCleared) return true;
 
-  const header = document.createElement("div");
-  header.style.cssText = "font-weight:800;font-size:1rem;padding-bottom:6px;border-bottom:1px solid var(--menu-border,rgba(0,0,0,0.12));";
-  header.textContent = title;
+  if (hasPlayoffRoundsInMatches() && !d.teamStandings.hasPlayoff) {
+    return true;
+  }
 
-  const listWrap = document.createElement("div");
-  listWrap.style.cssText = [
-    "flex:1",
-    "min-height:0",
-    "overflow-y:auto",
-    "-webkit-overflow-scrolling:touch",
-    "touch-action:pan-y",
-    "display:flex",
-    "flex-direction:column",
-    "gap:4px"
-  ].join(";");
+  const targetRounds = parseNonNegInt(st.leagueRounds);
+  const maxPlayed = Math.max(0, ...baseRows.map(t => Number(t.m || 0)));
+  if (targetRounds > 0 && maxPlayed >= targetRounds) {
+    return !d.teamStandings.hasPlayoff;
+  }
 
-  items.forEach(it => {
-    const val = typeof it === "string" ? it : it.value;
-    const lbl = typeof it === "string" ? it : it.label;
-    const isSel = String(val) === String(currentValue);
+  const baseRoundNames = new Set(
+    (d.rawMatches || [])
+      .filter(m => !/rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz|\br\s*\d+/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`))
+      .map(m => normName(m.forduloNev || ""))
+      .filter(Boolean)
+  );
+  return baseRoundNames.size >= 13 && !d.teamStandings.hasPlayoff;
+}
 
-    const rowBtn = document.createElement("button");
-    rowBtn.type = "button";
-    rowBtn.style.cssText = [
-      "width:100%",
-      "display:flex",
-      "justify-content:space-between",
-      "align-items:center",
-      "padding:10px 12px",
-      "border-radius:8px",
-      "border:none",
-      "border-bottom:1px solid rgba(128,128,128,0.14)",
-      isSel ? "background:rgba(120,90,50,0.16);font-weight:800;" : "background:transparent;font-weight:600;",
-      "color:inherit",
-      "font-size:0.92rem",
-      "text-align:left",
-      "cursor:pointer",
-      "box-sizing:border-box",
-      "touch-action:manipulation"
-    ].join(";");
+function getPlayoffModeDescription(chosenMode) {
+  if (chosenMode === PLAYOFF_MODES.POINTS_ONLY) {
+    return "A csapatok megtartják az alapszakaszban szerzett pontjaikat, viszont a szett- és legarányok, valamint a mérkőzésszámok nullázódnak.";
+  }
+  if (chosenMode === PLAYOFF_MODES.BONUS) {
+    return "A rájátszást minden csapat 0 pontról és 0-s arányokkal kezdi, kivéve az alapszakasz dobogósait: az 1. helyezett 3 bónuszpontot, a 2. helyezett 2 bónuszpontot, a 3. helyezett pedig 1 bónuszpontot kap indulásként jutalmul.";
+  }
+  if (chosenMode === PLAYOFF_MODES.CLEAN_SLATE) {
+    return "A Felsőház és az Alsóház minden csapata egyaránt 0 pontról, 0-s szett- és legaránnyal kezdi meg a rájátszást, így mindenki azonos esélyekkel indul a saját ágán.";
+  }
+  return "A csapatok minden eddig megszerzett bajnoki pontját, győzelmét, valamint a teljes szett- és legkülönbségét magukkal viszik.";
+}
 
-    const leftSpan = document.createElement("span");
-    leftSpan.textContent = lbl;
-    const rightSpan = document.createElement("span");
-    rightSpan.textContent = isSel ? "✓" : "";
+function applyChosenPlayoffMode(chosenMode) {
+  st.playoffMode = chosenMode;
+  st.playoffCleared = false;
+  st.showBaseArchive = false;
+  savePrefs();
+  syncResetPlayoffMenuItem();
+  recomputeAndRenderAll();
 
-    rowBtn.appendChild(leftSpan);
-    rowBtn.appendChild(rightSpan);
+  const ts = st.data?.teamStandings || {};
+  const upperCount = (ts.playoffUpper || []).length;
+  const lowerCount = (ts.playoffLower || []).length;
+  const relText = ts.relegatedTeam || "Nincs";
 
-    let startY = 0;
-    let dragged = false;
+  openModal(
+    `<span>🔔</span><span>Értesítés</span>`,
+    `
+      <div style="font-size:0.86rem;line-height:1.45;">
+        <div style="font-weight:800;margin-bottom:6px;">Kezdődik a rájátszás!</div>
+        <div style="margin-bottom:10px;white-space:pre-line;">${esc(getPlayoffModeDescription(chosenMode))}</div>
+        <div>Felső ág: ${upperCount} csapat</div>
+        <div>Alsó ág: ${lowerCount} csapat</div>
+        <div>Kiesők: ${esc(relText)}</div>
+      </div>
+    `,
+    `<button type="button" class="btn-primary" id="playoff-info-ok-btn">OK</button>`
+  );
 
-    rowBtn.addEventListener("pointerdown", e => {
-      startY = e.clientY;
-      dragged = false;
-    });
-
-    rowBtn.addEventListener("pointermove", e => {
-      if (Math.abs(e.clientY - startY) > 10) dragged = true;
-    });
-
-    rowBtn.addEventListener("pointerup", e => {
-      if (dragged) return;
-      e.preventDefault();
-      e.stopPropagation();
-      pdlUiRemoveCustomPicker();
-      onSelect(val);
-    });
-
-    listWrap.appendChild(rowBtn);
+  document.getElementById("playoff-info-ok-btn")?.addEventListener("click", () => {
+    closeModal();
+    switchView("standings");
   });
-
-  const footer = document.createElement("div");
-  footer.style.cssText = "display:flex;justify-content:flex-end;padding-top:4px;";
-
-  const closeBtn = document.createElement("button");
-  closeBtn.type = "button";
-  closeBtn.textContent = "Bezár";
-  closeBtn.style.cssText = [
-    "padding:8px 16px",
-    "border-radius:8px",
-    "border:1px solid var(--menu-border,rgba(0,0,0,0.2))",
-    "background:var(--surface-elevated,#f2ead8)",
-    "color:inherit",
-    "font-weight:700",
-    "cursor:pointer",
-    "touch-action:manipulation"
-  ].join(";");
-  closeBtn.addEventListener("click", e => {
-    e.preventDefault();
-    e.stopPropagation();
-    pdlUiRemoveCustomPicker();
-  });
-
-  footer.appendChild(closeBtn);
-  box.appendChild(header);
-  box.appendChild(listWrap);
-  box.appendChild(footer);
-  overlay.appendChild(box);
-
-  overlay.addEventListener("click", e => {
-    if (e.target === overlay) {
-      pdlUiRemoveCustomPicker();
-    }
-  });
-
-  document.body.appendChild(overlay);
 }
 
-function pdlUiGetAvailableTeams() {
-  const set = new Set();
-  if (typeof cachedContext !== "undefined" && cachedContext.teamRosterMap) {
-    for (const k of cachedContext.teamRosterMap.keys()) {
-      const clean = typeof normTeam === "function" ? normTeam(k) : String(k || "").toUpperCase();
-      if (clean) set.add(clean);
+function triggerStartPlayoff() {
+  openModal(
+    "Rájátszás indítása",
+    `
+      <div class="muted" style="margin-bottom:10px;line-height:1.42;">
+        Az alapszakasz lezárul. Az utolsó csapat kiesik, a többiek két ágra kerülnek. Válaszd ki a rájátszás feltételeit!
+      </div>
+      <div class="dash-stack" style="gap:7px;">
+        <button type="button" class="btn-primary" id="pmode-full" style="width:100%;padding:10px;">Összes pontátvitel (szett/leg is)</button>
+        <button type="button" class="btn-primary" id="pmode-pts" style="width:100%;padding:10px;">Csak pontátvitel</button>
+        <button type="button" class="btn-primary" id="pmode-bonus" style="width:100%;padding:10px;">Bónusz pontrendszer</button>
+        <button type="button" class="btn-secondary" id="pmode-clean" style="width:100%;padding:9px;font-weight:800;">Tisztán lappal</button>
+      </div>
+    `,
+    `<button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>`
+  );
+
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.getElementById("pmode-full")?.addEventListener("click", () => applyChosenPlayoffMode(PLAYOFF_MODES.FULL_CARRY));
+  document.getElementById("pmode-pts")?.addEventListener("click", () => applyChosenPlayoffMode(PLAYOFF_MODES.POINTS_ONLY));
+  document.getElementById("pmode-bonus")?.addEventListener("click", () => applyChosenPlayoffMode(PLAYOFF_MODES.BONUS));
+  document.getElementById("pmode-clean")?.addEventListener("click", () => applyChosenPlayoffMode(PLAYOFF_MODES.CLEAN_SLATE));
+}
+
+function getKnownNameSuggestions() {
+  const d = st.data;
+  const teamItems = [];
+  const playerItems = [];
+  const seenTeams = new Set();
+  const seenPlayers = new Set();
+
+  const teams = new Set([
+    ...(d?.teamStandings?.baseRows || []).map(x => x.team),
+    ...(d?.players || []).map(x => x.team)
+  ]);
+
+  for (const t of teams) {
+    if (t && !seenTeams.has(t.toLowerCase())) {
+      seenTeams.add(t.toLowerCase());
+      teamItems.push({ value: t, sub: "Csapat", isTeam: true });
     }
   }
-  if (typeof FULL_TEAM_DISPLAY_MAP !== "undefined") {
-    for (const k of Object.keys(FULL_TEAM_DISPLAY_MAP)) set.add(k);
-  }
-  if (typeof pdlBlockState !== "undefined") {
-    if (pdlBlockState.hazaiCsapat) set.add(pdlBlockState.hazaiCsapat);
-    if (pdlBlockState.vendegCsapat) set.add(pdlBlockState.vendegCsapat);
-  }
-  return Array.from(set).sort((a, b) => a.localeCompare(b, "hu"));
-}
 
-function pdlUiGetAvailableRounds() {
-  const list = [];
-  const seen = new Set();
-  if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound) {
-    for (const key of cachedContext.calendarByRound.keys()) {
-      const label = key.replace(/\b\w/g, ch => ch.toLocaleUpperCase("hu"));
-      if (!seen.has(label.toLowerCase())) {
-        seen.add(label.toLowerCase());
-        list.push(label);
+  if (d?.players) {
+    for (const p of d.players) {
+      const pk = makePlayerKey(p.name, p.team);
+      if (p.name && !seenPlayers.has(pk)) {
+        seenPlayers.add(pk);
+        playerItems.push({ value: p.name, sub: p.team || "Játékos", isTeam: false });
       }
     }
   }
-  for (let i = 1; i <= 13; i++) {
-    const def = `${i}. Forduló`;
-    if (!seen.has(def.toLowerCase())) {
-      seen.add(def.toLowerCase());
-      list.push(def);
-    }
-  }
-  return list;
+
+  teamItems.sort((a, b) => a.value.localeCompare(b, "hu"));
+  playerItems.sort((a, b) => a.value.localeCompare(b.value, "hu"));
+
+  return [...teamItems, ...playerItems];
 }
 
-function pdlUiCollectSavedSlotJsons() {
-  const bySlot = new Map();
-  for (const item of pdlUiState.loadedSlotJsons) {
-    if (item && item.reszmeccs_sorszam) {
-      bySlot.set(Number(item.reszmeccs_sorszam), item);
+function bindNameAutocomplete(inputEl, listEl) {
+  if (!inputEl || !listEl) return;
+  const allItems = getKnownNameSuggestions();
+
+  const updateList = () => {
+    const q = inputEl.value.trim().toLowerCase();
+    if (!q) {
+      listEl.classList.remove("open");
+      listEl.innerHTML = "";
+      return;
     }
-  }
-  if (typeof pdlBlockState !== "undefined" && pdlBlockState.slots) {
-    for (let s = 1; s <= 12; s++) {
-      const rec = pdlBlockState.slots[s];
-      if (!rec) continue;
-      if (rec.status === "completed" || rec.status === "forfeit_missing") {
-        if (typeof pdlBuildSlotJson === "function") {
-          bySlot.set(s, pdlBuildSlotJson(rec));
-        }
-      }
+    const matches = allItems
+      .filter(it => it.value.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q))
+      .slice(0, 10);
+
+    if (!matches.length) {
+      listEl.classList.remove("open");
+      listEl.innerHTML = "";
+      return;
     }
-  }
-  return Array.from(bySlot.values()).sort((a, b) => (Number(a.reszmeccs_sorszam) || 99) - (Number(b.reszmeccs_sorszam) || 99));
-}
 
-function pdlUiDownloadMergedJson(mergedObj) {
-  if (!mergedObj) return;
-  const hPart = (typeof pdlSlugFilePart === "function" ? pdlSlugFilePart(mergedObj.hazai_csapat) : mergedObj.hazai_csapat) || "HAZAI";
-  const vPart = (typeof pdlSlugFilePart === "function" ? pdlSlugFilePart(mergedObj.vendeg_csapat) : mergedObj.vendeg_csapat) || "VENDEG";
-  const fileName = `Osszefuzott_12_${hPart}_vs_${vPart}.json`;
-  const blob = new Blob([JSON.stringify(mergedObj, null, 2)], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+    listEl.innerHTML = matches.map(m => `
+      <button type="button" class="suggest-item" data-pick-val="${esc(m.value)}">
+        <span>${esc(m.value)}</span>
+        <span class="suggest-sub">${esc(m.sub)}</span>
+      </button>
+    `).join("");
+    listEl.classList.add("open");
 
-// Ideiglenes tesztsegéd: automatikusan kitölti és menti mind a 12 részmeccset a gyors teszteléshez
-function pdlUiSeedAll12TestMatches() {
-  const teams = pdlUiGetAvailableTeams();
-  if (!pdlBlockState.hazaiCsapat && teams.length) pdlBlockState.hazaiCsapat = teams[0];
-  if (!pdlBlockState.vendegCsapat && teams.length > 1) pdlBlockState.vendegCsapat = teams[1] || teams[0];
-
-  const hRoster = (typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(pdlBlockState.hazaiCsapat) : []).filter(x => x && x !== "???");
-  const vRoster = (typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(pdlBlockState.vendegCsapat) : []).filter(x => x && x !== "???");
-
-  const h1 = hRoster[0] || "Hazai 1";
-  const h2 = hRoster[1] || h1;
-  const h3 = hRoster[2] || h1;
-  const v1 = vRoster[0] || "Vendég 1";
-  const v2 = vRoster[1] || v1;
-  const v3 = vRoster[2] || v1;
-
-  if (typeof pdlSetStartingLineup === "function") {
-    pdlSetStartingLineup("hazai", h1, h2, h3);
-    pdlSetStartingLineup("vendeg", v1, v2, v3);
-  }
-
-  for (let s = 1; s <= 12; s++) {
-    const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(s) : null;
-    if (!rec) continue;
-    const hWin = s % 2 === 1;
-    rec.status = "completed";
-    rec.eredmeny = hWin ? "2:0" : "0:2";
-    rec.h_atlag = 62.5 + (s % 5);
-    rec.v_atlag = 59.0 + (s % 4);
-    rec.h_max_kiszallo = hWin ? 80 : 0;
-    rec.v_max_kiszallo = hWin ? 0 : 72;
-
-    const hTeam = typeof normTeam === "function" ? normTeam(pdlBlockState.hazaiCsapat) : pdlBlockState.hazaiCsapat;
-    const vTeam = typeof normTeam === "function" ? normTeam(pdlBlockState.vendegCsapat) : pdlBlockState.vendegCsapat;
-    const statsMap = {};
-    for (const pName of (rec.hPlayers || []).filter(n => n && n !== "???")) {
-      statsMap[`${hTeam}|${pName}`.toLowerCase()] = {
-        nev: pName, csapat: hTeam, d_170: 0, d_140: s % 2 === 0 ? 1 : 0, do_100: 0, co_70: hWin ? 1 : 0, extra_pont: (s % 2 === 0 ? 1 : 0) + (hWin ? 1 : 0)
-      };
-    }
-    for (const pName of (rec.vPlayers || []).filter(n => n && n !== "???")) {
-      statsMap[`${vTeam}|${pName}`.toLowerCase()] = {
-        nev: pName, csapat: vTeam, d_170: 0, d_140: s % 3 === 0 ? 1 : 0, do_100: 0, co_70: !hWin ? 1 : 0, extra_pont: (s % 3 === 0 ? 1 : 0) + (!hWin ? 1 : 0)
-      };
-    }
-    rec.playerStats = statsMap;
-
-    if (typeof pdlBuildSlotJson === "function" && typeof pdlSaveSlotJsonLocally === "function") {
-      pdlSaveSlotJsonLocally(pdlBuildSlotJson(rec));
-    }
-  }
-
-  if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-  pdlUiSetStatus("Tesztadatok betöltve mind a 12 részmeccsre (1–12 kész).");
-}
-
-function pdlUiSyncToLegacyScorer(slotNum) {
-  const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
-  if (!rec) return;
-
-  const payload = {
-    slot: Number(slotNum),
-    block: rec.block,
-    type: rec.type,
-    hazaiCsapat: pdlBlockState.hazaiCsapat || "",
-    vendegCsapat: pdlBlockState.vendegCsapat || "",
-    hazaiJatekos: rec.hazai || "",
-    vendegJatekos: rec.vendeg || "",
-    hPlayers: [...(rec.hPlayers || [])],
-    vPlayers: [...(rec.vPlayers || [])]
+    listEl.querySelectorAll(".suggest-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        inputEl.value = btn.dataset.pickVal || "";
+        listEl.classList.remove("open");
+        inputEl.focus();
+      });
+    });
   };
 
-  if (typeof window.applyLeague12MatchupToScorer === "function") {
-    window.applyLeague12MatchupToScorer(payload);
-  } else if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.setMatchup === "function") {
-    pdlUiState.scorerBridge.setMatchup(payload);
-  } else {
-    const candidates = [window.scorerState, window.scorer, window.scState, window.sc].filter(x => x && typeof x === "object");
-    for (const target of candidates) {
-      if ("hazaiCsapat" in target) target.hazaiCsapat = payload.hazaiCsapat;
-      if ("homeTeam" in target) target.homeTeam = payload.hazaiCsapat;
-      if ("vendegCsapat" in target) target.vendegCsapat = payload.vendegCsapat;
-      if ("awayTeam" in target) target.awayTeam = payload.vendegCsapat;
-      if ("hazai" in target) target.hazai = payload.hazaiJatekos;
-      if ("homePlayer" in target) target.homePlayer = payload.hazaiJatekos;
-      if ("vendeg" in target) target.vendeg = payload.vendegJatekos;
-      if ("awayPlayer" in target) target.awayPlayer = payload.vendegJatekos;
-    }
-  }
-
-  const root = document.getElementById(pdlUiState.containerId);
-  const legacyOut = document.getElementById("scorer-out");
-  if (root) root.style.display = "none";
-  if (legacyOut) {
-    legacyOut.style.display = "block";
-    if (!legacyOut.innerHTML.trim() && typeof window.renderScorer === "function") {
-      window.renderScorer();
-    }
-  }
-
-  if (typeof window.setView === "function" && typeof st !== "undefined" && st.view !== "scorer") {
-    window.setView("scorer");
-  }
-
-  if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.render === "function") {
-    requestAnimationFrame(() => pdlUiState.scorerBridge.render());
-  } else if (typeof window.renderScorer === "function") {
-    requestAnimationFrame(() => window.renderScorer());
-  }
+  inputEl.addEventListener("input", updateList);
+  inputEl.addEventListener("focus", updateList);
 }
 
-function pdlUiRenderLockScreen() {
-  const remainingSec = typeof pdlPinState !== "undefined"
-    ? Math.max(0, Math.ceil((PDL_PIN_CFG.idleTimeoutMs - (Date.now() - pdlPinState.lastActivityAt)) / 1000))
-    : 0;
+function updateRankingSearchSuggestions() {
+  const qInput = document.getElementById("q-input");
+  const qSuggest = document.getElementById("q-suggest");
+  const qClear = document.getElementById("q-clear-btn");
+  if (!qInput || !qSuggest) return;
 
-  return `
-    <div class="pdl12-lock-box" style="box-sizing:border-box;max-width:100%;padding:20px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin:12px auto;">
-      <h3 style="margin-top:0;">12 meccses ligamód — PIN-zárolva</h3>
-      <p style="color:var(--muted,#aaa);font-size:0.92rem;">
-        Nyilvános helyen a véletlen vagy illetéktelen módosítás megelőzése érdekében a rögzítő zárolva van.
-        ${remainingSec > 0 ? `<br><span>Legutóbbi aktivitás óta eltelt idő védett.</span>` : ""}
-      </p>
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <input id="pdl12-pin-input" type="password" inputmode="numeric" maxlength="8"
-          placeholder="PIN-kód (alap: 1234)" value="${pdlUiEsc(pdlUiState.pinInput)}"
-          style="box-sizing:border-box;flex:1;min-width:140px;padding:10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
-        <button type="button" data-pdl12-action="unlock"
-          style="padding:10px 16px;border-radius:8px;border:none;background:var(--accent,#2196f3);color:#fff;font-weight:600;cursor:pointer;">
-          Feloldás
-        </button>
-      </div>
-      ${pdlUiState.pinError ? `<div style="color:#ef5350;margin-top:8px;font-size:0.88rem;">${pdlUiEsc(pdlUiState.pinError)}</div>` : ""}
-    </div>
-  `;
-}
+  const raw = qInput.value;
+  const q = raw.trim().toLowerCase();
+  if (qClear) qClear.classList.toggle("visible", raw.length > 0);
 
-function pdlUiRenderLineupAndSwaps() {
-  const stRef = pdlBlockState;
-  const hRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(stRef.hazaiCsapat) : ["???"];
-  const vRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(stRef.vendegCsapat) : ["???"];
-  const alreadyCompleted = typeof pdlIsCurrentTeamMatchupCompleted === "function"
-    ? pdlIsCurrentTeamMatchupCompleted()
-    : false;
-
-  const pickerBtnStyle = "box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#555));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;font-weight:700;cursor:pointer;text-align:left;";
-
-  const renderPosStack = (side, blockNum, canSwap) => {
-    const roster = side === "hazai" ? hRoster : vRoster;
-    const posMap = stRef.lineups[side][blockNum] || { 1: "", 2: "", 3: "" };
-    const sideLabel = side === "hazai" ? `Hazai (${stRef.hazaiCsapat || "—"})` : `Vendég (${stRef.vendegCsapat || "—"})`;
-    const hintText = blockNum === 1
-      ? "Kezdő (1–4. meccs, csere nélkül)"
-      : blockNum === 2
-        ? "2. blokk (5–8.) — csere ezen a sorszámon"
-        : "3. blokk (9–12.) — a már cserélt pozíció fix";
-
-    return `
-      <div style="margin-bottom:12px;max-width:100%;">
-        <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;overflow-wrap:anywhere;">${pdlUiEsc(sideLabel)} — <span style="font-weight:400;color:var(--muted,#aaa);">${pdlUiEsc(hintText)}</span></div>
-        <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;">
-          ${[1, 2, 3].map(pos => {
-            const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
-              ? pdlIsPositionLockedAtBlock(side, 3, pos)
-              : false;
-            const disabled = (blockNum > 1 && (!canSwap || isLocked));
-            const curVal = posMap[pos] || "";
-            const pickId = `pdl12_pick_${++PDL_PICK_SEQ}`;
-            PDL_PLAYER_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, roster: [...roster] });
-            return `
-              <div style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;min-width:0;">
-                <span>${pos}. játékos${isLocked ? " (fix — már cserélve)" : ""}</span>
-                <button type="button"
-                  data-pdl12-pick-id="${pickId}"
-                  ${disabled ? "disabled" : ""}
-                  style="${pickerBtnStyle}opacity:${disabled ? "0.6" : "1"};cursor:${disabled ? "default" : "pointer"};">
-                  <span>${pdlUiEsc(curVal || "— Válassz —")}</span>
-                  <span>▾</span>
-                </button>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      </div>
-    `;
-  };
-
-  const agLabel = stRef.ag === "also" ? "Alsó ág" : "Felső ág";
-
-  return `
-    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-bottom:12px;">
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
-          <span>Szakasz</span>
-          <button type="button" id="pdl12-szakasz-btn" style="${pickerBtnStyle}">
-            <span>${stRef.szakasz === "rajatszas" ? "Rájátszás" : "Alapszakasz"}</span>
-            <span>▾</span>
-          </button>
-        </div>
-
-        ${stRef.szakasz === "rajatszas" ? `
-          <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
-            <span>Ág</span>
-            <button type="button" id="pdl12-ag-btn" style="${pickerBtnStyle}">
-              <span>${pdlUiEsc(agLabel)}</span>
-              <span>▾</span>
-            </button>
-          </div>
-        ` : ""}
-
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
-          <span>Forduló</span>
-          <button type="button" id="pdl12-fordulo-btn" style="${pickerBtnStyle}">
-            <span>${pdlUiEsc(stRef.fordulo)}</span>
-            <span>▾</span>
-          </button>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
-          <span>Hazai csapat</span>
-          <button type="button" id="pdl12-hazai-btn" style="${pickerBtnStyle}">
-            <span>${pdlUiEsc(stRef.hazaiCsapat || "— Válassz —")}</span>
-            <span>▾</span>
-          </button>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
-          <span>Vendég csapat</span>
-          <button type="button" id="pdl12-vendeg-btn" style="${pickerBtnStyle}">
-            <span>${pdlUiEsc(stRef.vendegCsapat || "— Válassz —")}</span>
-            <span>▾</span>
-          </button>
-        </div>
-      </div>
-
-      ${alreadyCompleted ? `
-        <div style="padding:10px 12px;border-radius:8px;border:1px solid var(--accent,#2196f3);background:var(--surface-elevated,#262626);font-size:0.84rem;color:var(--text,#fff);">
-          Ez a csapat-összeállítás (${pdlUiEsc(stRef.hazaiCsapat)} vs ${pdlUiEsc(stRef.vendegCsapat)}, ${pdlUiEsc(stRef.fordulo)}) már lejátszott — az újabb blokkbeállítás már nem szükséges.
-        </div>
-      ` : `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
-          ${PDL_BLOCKS_CFG.blocks.map(blk => {
-            const isOpen = Boolean(pdlUiState.openBlocks[blk.id]);
-            return `
-              <div style="box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
-                <button type="button" data-pdl12-toggle-block="${blk.id}"
-                  style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;">
-                  <span>${pdlUiEsc(blk.label)}</span>
-                  <span>${isOpen ? "▾" : "▸"}</span>
-                </button>
-                ${isOpen ? `
-                  <div style="margin-top:8px;">
-                    ${renderPosStack("hazai", blk.id, blk.canSwap)}
-                    ${renderPosStack("vendeg", blk.id, blk.canSwap)}
-                  </div>
-                ` : ""}
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `}
-    </div>
-  `;
-}
-
-function pdlUiRender12Grid() {
-  const stRef = pdlBlockState;
-  return `
-    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <strong>12 részmeccs (3 zárt blokk: 1–4, 5–8, 9–12)</strong>
-        <button type="button" data-pdl12-action="seed-test-12" title="Ideiglenes teszt: 12 meccs betöltése"
-          style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.78rem;font-weight:700;cursor:pointer;">
-          <span>📤</span>
-          <span>Teszt: 12 meccs</span>
-        </button>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
-        ${Array.from({ length: 12 }, (_, idx) => idx + 1).map(slotNum => {
-          const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
-          if (!rec) return "";
-          const isSelected = Number(stRef.activeSlot) === slotNum;
-          const isDone = rec.status === "completed" || rec.status === "forfeit_missing";
-          const hasMissing = (rec.hPlayers || []).some(pdlIsMissingPlayer) || (rec.vPlayers || []).some(pdlIsMissingPlayer);
-          const statusBadge = rec.status === "forfeit_missing"
-            ? `Játék nélkül (${rec.eredmeny})`
-            : rec.status === "completed"
-              ? `Kész (${rec.eredmeny})`
-              : rec.status === "in_progress"
-                ? `Folyamatban (${rec.eredmeny})`
-                : "Várakozik";
-
-          return `
-            <div style="box-sizing:border-box;min-width:0;padding:10px;border-radius:8px;border:1px solid ${isSelected ? "var(--accent,#2196f3)" : "var(--border,#444)"};background:var(--surface-elevated,#262626);display:flex;flex-direction:column;gap:6px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:6px;">
-                <strong>#${slotNum} · ${rec.type === "paros" ? "PÁROS" : "EGYES"} (B${rec.block})</strong>
-                <span>${pdlUiEsc(statusBadge)}</span>
-              </div>
-              <div style="font-size:0.88rem;line-height:1.35;overflow-wrap:anywhere;">
-                <div><strong>H:</strong> ${pdlUiEsc(rec.hazai)}</div>
-                <div><strong>V:</strong> ${pdlUiEsc(rec.vendeg)}</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-                ${isDone ? `
-                  <button type="button" disabled
-                    style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.75;cursor:default;">
-                    Lejátszott
-                  </button>
-                ` : `
-                  <button type="button" data-pdl12-select-slot="${slotNum}"
-                    style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);font-size:0.78rem;cursor:pointer;">
-                    Kiválaszt
-                  </button>
-                `}
-                <button type="button" data-pdl12-save-slot="${slotNum}"
-                  style="padding:5px 9px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.78rem;cursor:pointer;">
-                  JSON mentés
-                </button>
-                ${hasMissing && !isDone ? `
-                  <button type="button" data-pdl12-forfeit-slot="${slotNum}"
-                    style="padding:5px 9px;border-radius:6px;border:none;background:#e65100;color:#fff;font-size:0.78rem;cursor:pointer;">
-                    ??? → 2:0
-                  </button>
-                ` : ""}
-              </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    </div>
-  `;
-}
-
-function pdlUiRenderActiveSlotExtrasAndMerge() {
-  const activeSlot = Number(pdlBlockState.activeSlot) || 1;
-  const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(activeSlot) : null;
-  const participants = [
-    ...((rec?.hPlayers || []).map(nev => ({ nev, csapat: pdlBlockState.hazaiCsapat, side: "H" }))),
-    ...((rec?.vPlayers || []).map(nev => ({ nev, csapat: pdlBlockState.vendegCsapat, side: "V" })))
-  ].filter(x => x.nev && !pdlIsMissingPlayer(x.nev));
-
-  const savedList = pdlUiCollectSavedSlotJsons();
-  const slotSummary = savedList.map(j => `#${j.reszmeccs_sorszam}: ${j.meccs?.eredmeny || "0:0"}`).join(", ");
-
-  return `
-    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
-      <h4 style="margin:0 0 8px 0;">Aktív részmeccs (#${activeSlot}) — egyéni extrák (párosban is játékosonként)</h4>
-      ${participants.length ? `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
-          ${participants.map(p => {
-            const cleanTeam = typeof normTeam === "function" ? normTeam(p.csapat) : String(p.csapat || "").toUpperCase();
-            const key = `${cleanTeam}|${p.nev}`.toLowerCase();
-            const stObj = rec?.playerStats?.[key] || { d_170: 0, d_140: 0, do_100: 0, co_70: 0, extra_pont: 0 };
-            return `
-              <div style="box-sizing:border-box;min-width:0;padding:9px;border-radius:8px;border:1px solid var(--border,#444);background:var(--surface-elevated,#262626);font-size:0.82rem;">
-                <div style="font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;">[${p.side}] ${pdlUiEsc(p.nev)} <span style="font-weight:400;color:var(--muted,#aaa);">(${pdlUiEsc(cleanTeam)})</span></div>
-                <div style="display:flex;flex-wrap:wrap;gap:5px;">
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_170">+170+ (${stObj.d_170})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_140">+140+ (${stObj.d_140})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="do_100">+DO100 (${stObj.do_100})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="co_70">+CO70 (${stObj.co_70})</button>
-                </div>
-                <div style="margin-top:6px;color:var(--muted,#aaa);">Extra pont: <strong>${stObj.extra_pont}</strong></div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      ` : `<div style="color:var(--muted,#aaa);font-size:0.85rem;margin-bottom:12px;">Válassz csapatokat és játékosokat az extrák rögzítéséhez.</div>`}
-
-      <hr style="border:none;border-top:1px solid var(--border,#444);margin:12px 0;" />
-
-      <h4 style="margin:0 0 6px 0;">Mentett részmeccsek gyűjtője (${savedList.length} / 12 részmeccs)</h4>
-      <div style="font-size:0.8rem;color:var(--muted,#aaa);margin-bottom:10px;overflow-wrap:anywhere;">
-        ${savedList.length ? `Mentett: ${pdlUiEsc(slotSummary)}` : "Még nincs lezárt vagy feltöltött részmeccs-JSON a gyűjtőben."}
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <button type="button" data-pdl12-action="merge-now"
-          style="padding:8px 14px;border-radius:8px;border:none;background:var(--accent,#2196f3);color:#fff;font-weight:600;cursor:pointer;">
-          Összefűzés (1–12)
-        </button>
-        <label style="padding:7px 12px;border-radius:8px;border:1px solid var(--border,#666);cursor:pointer;font-size:0.85rem;">
-          JSON fájlok feltöltése
-          <input id="pdl12-json-upload" type="file" accept=".json,application/json" multiple style="display:none;" />
-        </label>
-        <button type="button" data-pdl12-action="lock-now"
-          style="padding:8px 12px;border-radius:8px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);cursor:pointer;">
-          PIN-zárolás most
-        </button>
-      </div>
-
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
-        <input id="pdl12-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Új PIN (4–8 számjegy)"
-          value="${pdlUiEsc(pdlUiState.newPinInput)}"
-          style="box-sizing:border-box;max-width:100%;padding:7px 10px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
-        <button type="button" data-pdl12-action="save-pin"
-          style="padding:7px 12px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);cursor:pointer;">
-          PIN mentése
-        </button>
-        ${pdlUiState.newPinMsg ? `<span style="font-size:0.82rem;color:var(--muted,#aaa);">${pdlUiEsc(pdlUiState.newPinMsg)}</span>` : ""}
-      </div>
-
-      ${pdlUiState.statusMsg ? `<div style="margin-top:10px;font-size:0.85rem;color:var(--accent,#2196f3);">${pdlUiEsc(pdlUiState.statusMsg)}</div>` : ""}
-
-      ${pdlUiState.mergedPreview ? `
-        <div style="margin-top:12px;padding:10px;border-radius:8px;background:var(--surface-elevated,#262626);font-size:0.82rem;">
-          <div><strong>Összefűzött csapatmeccs:</strong> ${pdlUiEsc(pdlUiState.mergedPreview.hazai_csapat)} vs ${pdlUiEsc(pdlUiState.mergedPreview.vendeg_csapat)} · Végeredmény: <strong>${pdlUiEsc(pdlUiState.mergedPreview.papir_vegeredmeny)}</strong> · Részmeccsek: <strong>${pdlUiState.mergedPreview.reszmeccsek_szama} db</strong> · Statisztikában szereplő játékosok: <strong>${pdlUiState.mergedPreview.statisztikak.length} fő</strong></div>
-        </div>
-      ` : ""}
-    </div>
-  `;
-}
-
-function pdlUiBindEventsOnce(containerId) {
-  if (pdlUiState._bound) return;
-  pdlUiState._bound = true;
-
-  document.addEventListener("click", ev => {
-    const root = document.getElementById(pdlUiState.containerId || containerId);
-    if (!root || !root.contains(ev.target)) return;
-
-    const toggleBlkEl = ev.target.closest("[data-pdl12-toggle-block]");
-    if (toggleBlkEl) {
-      const bId = Number(toggleBlkEl.getAttribute("data-pdl12-toggle-block")) || 1;
-      pdlUiState.openBlocks[bId] = !pdlUiState.openBlocks[bId];
-      pdlRenderLeague12UI(pdlUiState.containerId);
-      return;
-    }
-
-    if (ev.target.closest("#pdl12-szakasz-btn")) {
-      pdlUiOpenPicker("Szakasz választása", [
-        { value: "alapszakasz", label: "Alapszakasz" },
-        { value: "rajatszas", label: "Rájátszás" }
-      ], pdlBlockState.szakasz, picked => {
-        if (!picked) return;
-        pdlBlockState.szakasz = picked === "rajatszas" ? "rajatszas" : "alapszakasz";
-        if (pdlBlockState.szakasz === "rajatszas" && !pdlBlockState.ag) pdlBlockState.ag = "felso";
-        if (pdlBlockState.szakasz === "alapszakasz") pdlBlockState.ag = "";
-        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-        pdlRenderLeague12UI(pdlUiState.containerId);
-      });
-      return;
-    }
-
-    if (ev.target.closest("#pdl12-ag-btn")) {
-      pdlUiOpenPicker("Ág választása", [
-        { value: "felso", label: "Felső ág" },
-        { value: "also", label: "Alsó ág" }
-      ], pdlBlockState.ag || "felso", picked => {
-        if (!picked) return;
-        pdlBlockState.ag = picked === "also" ? "also" : "felso";
-        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-        pdlRenderLeague12UI(pdlUiState.containerId);
-      });
-      return;
-    }
-
-    if (ev.target.closest("#pdl12-fordulo-btn")) {
-      pdlUiOpenPicker("Forduló választása", pdlUiGetAvailableRounds(), pdlBlockState.fordulo, picked => {
-        if (!picked) return;
-        pdlBlockState.fordulo = picked;
-        if (typeof pdlOnTeamOrRoundChanged === "function") pdlOnTeamOrRoundChanged(null, null);
-        pdlRenderLeague12UI(pdlUiState.containerId);
-      });
-      return;
-    }
-
-    if (ev.target.closest("#pdl12-hazai-btn")) {
-      const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
-      pdlUiOpenPicker("Hazai csapat választása", opts, pdlBlockState.hazaiCsapat, picked => {
-        if (typeof pdlOnTeamOrRoundChanged === "function") {
-          pdlOnTeamOrRoundChanged("hazai", picked);
-        } else {
-          pdlBlockState.hazaiCsapat = picked;
-        }
-        pdlRenderLeague12UI(pdlUiState.containerId);
-      });
-      return;
-    }
-
-    if (ev.target.closest("#pdl12-vendeg-btn")) {
-      const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
-      pdlUiOpenPicker("Vendég csapat választása", opts, pdlBlockState.vendegCsapat, picked => {
-        if (typeof pdlOnTeamOrRoundChanged === "function") {
-          pdlOnTeamOrRoundChanged("vendeg", picked);
-        } else {
-          pdlBlockState.vendegCsapat = picked;
-        }
-        pdlRenderLeague12UI(pdlUiState.containerId);
-      });
-      return;
-    }
-
-    const pickPlayerBtn = ev.target.closest("[data-pdl12-pick-id]");
-    if (pickPlayerBtn && !pickPlayerBtn.disabled) {
-      const pickId = pickPlayerBtn.getAttribute("data-pdl12-pick-id");
-      const meta = PDL_PLAYER_PICK_CACHE.get(pickId);
-      if (!meta) return;
-      const { side, bNum, pNum, roster } = meta;
-      const opts = ["", ...roster].map(n => ({ value: n, label: n || "— Válassz —" }));
-      const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
-
-      pdlUiOpenPicker(`${pNum}. játékos választása`, opts, curVal, picked => {
-        if (bNum === 1 && typeof pdlSetStartingLineup === "function") {
-          const cur = pdlBlockState.lineups[side][1];
-          pdlSetStartingLineup(
-            side,
-            pNum === 1 ? picked : cur[1],
-            pNum === 2 ? picked : cur[2],
-            pNum === 3 ? picked : cur[3]
-          );
-        } else if (typeof pdlSwapPlayerAtBlock === "function") {
-          pdlSwapPlayerAtBlock(side, bNum, pNum, picked);
-        }
-        pdlRenderLeague12UI(pdlUiState.containerId);
-      });
-      return;
-    }
-
-    const actionEl = ev.target.closest("[data-pdl12-action]");
-    if (actionEl) {
-      const act = actionEl.getAttribute("data-pdl12-action");
-      if (act === "seed-test-12") {
-        pdlUiSeedAll12TestMatches();
-        return;
-      }
-      if (act === "unlock") {
-        const inp = document.getElementById("pdl12-pin-input");
-        const attempt = inp ? inp.value : pdlUiState.pinInput;
-        pdlUiState.pinInput = attempt;
-        const ok = typeof pdlUnlock === "function"
-          ? pdlUnlock(attempt, () => pdlRenderLeague12UI(pdlUiState.containerId))
-          : true;
-        pdlUiState.pinError = ok ? "" : "Hibás PIN-kód.";
-        pdlRenderLeague12UI(pdlUiState.containerId);
-        return;
-      }
-      if (act === "lock-now") {
-        if (typeof pdlLockNow === "function") pdlLockNow();
-        pdlUiState.pinInput = "";
-        pdlUiState.pinError = "";
-        pdlRenderLeague12UI(pdlUiState.containerId);
-        return;
-      }
-      if (act === "save-pin") {
-        const inp = document.getElementById("pdl12-new-pin");
-        const val = inp ? inp.value : pdlUiState.newPinInput;
-        pdlUiState.newPinInput = val;
-        const ok = typeof pdlSetPin === "function" ? pdlSetPin(val) : false;
-        pdlUiState.newPinMsg = ok ? "PIN frissítve." : "4–8 számjegyű PIN szükséges.";
-        if (ok) pdlUiState.newPinInput = "";
-        pdlRenderLeague12UI(pdlUiState.containerId);
-        return;
-      }
-      if (act === "merge-now") {
-        const list = pdlUiCollectSavedSlotJsons();
-        if (!list.length) {
-          pdlUiSetStatus("Nincs összefűzhető részmeccs-JSON a gyűjtőben.");
-          return;
-        }
-        const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
-        if (res?.mergedMatch) {
-          pdlUiState.mergedPreview = res.mergedMatch;
-          try {
-            localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(res.mergedMatch));
-          } catch {}
-          if (typeof applyMergedLeagueMatchToCurrentData === "function") {
-            applyMergedLeagueMatchToCurrentData(res.mergedMatch);
-          }
-          pdlUiDownloadMergedJson(res.mergedMatch);
-          pdlUiSetStatus(`Összefűzve ${res.mergedMatch.reszmeccsek_szama} részmeccs (${res.mergedMatch.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`);
-        }
-        return;
-      }
-    }
-
-    const selSlotEl = ev.target.closest("[data-pdl12-select-slot]");
-    if (selSlotEl) {
-      const sNum = Number(selSlotEl.getAttribute("data-pdl12-select-slot")) || 1;
-      const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : null;
-      if (rec && (rec.status === "completed" || rec.status === "forfeit_missing")) return;
-      pdlBlockState.activeSlot = sNum;
-      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      pdlUiSyncToLegacyScorer(sNum);
-      return;
-    }
-
-    const saveSlotEl = ev.target.closest("[data-pdl12-save-slot]");
-    if (saveSlotEl) {
-      const sNum = Number(saveSlotEl.getAttribute("data-pdl12-save-slot")) || 1;
-      const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : null;
-      if (rec && typeof pdlBuildSlotJson === "function") {
-        const jsonObj = pdlBuildSlotJson(rec);
-        if (typeof pdlSaveSlotJsonLocally === "function") pdlSaveSlotJsonLocally(jsonObj);
-        if (typeof pdlDownloadSlotJson === "function") pdlDownloadSlotJson(jsonObj);
-        pdlUiSetStatus(`#${sNum}. részmeccs JSON mentve és letöltve.`);
-      }
-      return;
-    }
-
-    const forfeitSlotEl = ev.target.closest("[data-pdl12-forfeit-slot]");
-    if (forfeitSlotEl) {
-      const sNum = Number(forfeitSlotEl.getAttribute("data-pdl12-forfeit-slot")) || 1;
-      if (typeof pdlApplyMissingForfeit === "function") {
-        const r = pdlApplyMissingForfeit(sNum);
-        if (r.ok) {
-          const rec = pdlGetSlot(sNum);
-          const jsonObj = typeof pdlBuildSlotJson === "function" ? pdlBuildSlotJson(rec) : null;
-          if (jsonObj && typeof pdlSaveSlotJsonLocally === "function") pdlSaveSlotJsonLocally(jsonObj);
-          pdlUiSetStatus(`#${sNum}. részmeccs lezárva játék nélkül (${r.eredmeny}).`);
-        }
-      }
-      return;
-    }
-
-    const extraEl = ev.target.closest("[data-pdl12-extra-slot]");
-    if (extraEl && typeof pdlAddPlayerExtra === "function") {
-      const sNum = Number(extraEl.getAttribute("data-pdl12-extra-slot")) || 1;
-      const pName = extraEl.getAttribute("data-pdl12-extra-name") || "";
-      const pTeam = extraEl.getAttribute("data-pdl12-extra-team") || "";
-      const kind = extraEl.getAttribute("data-pdl12-extra-kind") || "";
-      pdlAddPlayerExtra(sNum, pName, pTeam, kind, 1);
-      pdlRenderLeague12UI(pdlUiState.containerId);
-    }
-  });
-
-  document.addEventListener("change", ev => {
-    const root = document.getElementById(pdlUiState.containerId || containerId);
-    if (!root || !root.contains(ev.target)) return;
-
-    if (ev.target.id === "pdl12-json-upload" && ev.target.files?.length) {
-      Promise.all(Array.from(ev.target.files).map(f => f.text().then(t => JSON.parse(t)).catch(() => null)))
-        .then(parsed => {
-          const valid = parsed.filter(Boolean);
-          const mergedUploads = [...pdlUiState.loadedSlotJsons, ...valid];
-          pdlUiState.loadedSlotJsons = mergedUploads;
-          pdlUiSaveUploadedJsons(mergedUploads);
-          pdlUiSetStatus(`Feltöltve ${valid.length} részmeccs-JSON a gyűjtőbe.`);
-        });
-    }
-  });
-}
-
-function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
-  PDL_PLAYER_PICK_CACHE.clear();
-  pdlUiState.containerId = containerId;
-  pdlUiBindEventsOnce(containerId);
-  const host = document.getElementById(containerId);
-  if (!host) return;
-
-  if (!pdlUiIsUnlocked()) {
-    host.innerHTML = pdlUiRenderLockScreen();
+  if (!q) {
+    qSuggest.classList.remove("open");
+    qSuggest.innerHTML = "";
     return;
   }
 
-  host.innerHTML = `
-    <div class="pdl12-wrapper" style="box-sizing:border-box;width:100%;max-width:100%;overflow-x:clip;">
-      ${pdlUiRenderLineupAndSwaps()}
-      ${pdlUiRender12Grid()}
-      ${pdlUiRenderActiveSlotExtrasAndMerge()}
+  const allItems = getKnownNameSuggestions();
+  const matches = allItems
+    .filter(it => it.value.toLowerCase().includes(q))
+    .slice(0, 12);
+
+  if (!matches.length) {
+    qSuggest.classList.remove("open");
+    qSuggest.innerHTML = "";
+    return;
+  }
+
+  qSuggest.innerHTML = matches.map(m => `
+    <button type="button" class="suggest-item" data-qpick="${esc(m.value)}">
+      <span>${esc(m.value)}</span>
+      <span class="suggest-sub">${esc(m.sub)}</span>
+    </button>
+  `).join("");
+  qSuggest.classList.add("open");
+
+  qSuggest.querySelectorAll(".suggest-item").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const picked = btn.dataset.qpick || "";
+      qInput.value = picked;
+      st.q = picked;
+      if (qClear) qClear.classList.toggle("visible", picked.length > 0);
+      qSuggest.classList.remove("open");
+      qSuggest.innerHTML = "";
+      renderRanglista();
+    });
+  });
+}
+
+function switchView(nextView) {
+  if (nextView !== "fixer" && nextView !== "scorer") st.prevView = nextView;
+  st.view = nextView;
+  document.body.classList.toggle("scorer-active", nextView === "scorer");
+  document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+  const target = document.getElementById(`view-${nextView}`);
+  if (target) target.classList.add("active");
+
+  document.querySelectorAll(".menu-tile").forEach(t => {
+    t.classList.toggle("active", t.dataset.view === nextView);
+  });
+
+  if (nextView === "scorer" && typeof renderScorer === "function") {
+    renderScorer();
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openModal(title, bodyHtml, footerHtml) {
+  document.getElementById("modal-title").innerHTML = title;
+  document.getElementById("modal-body").innerHTML = bodyHtml;
+  document.getElementById("modal-footer").innerHTML = footerHtml || `<button type="button" class="btn-primary" id="modal-ok-btn">OK</button>`;
+  document.getElementById("modal-backdrop").classList.add("open");
+  document.getElementById("modal-ok-btn")?.addEventListener("click", closeModal);
+}
+
+function closeModal() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+document.getElementById("modal-backdrop")?.addEventListener("click", e => {
+  if (e.target.id === "modal-backdrop") closeModal();
+});
+
+function openCompactDropdownModal(title, options, currentVal, onSelect) {
+  const html = options.map(opt => {
+    const val = typeof opt === "string" ? opt : opt.value;
+    const lbl = typeof opt === "string" ? opt : opt.label;
+    const active = String(val) === String(currentVal);
+    return `
+      <button type="button" class="compact-round-option ${active ? "active" : ""}" data-dd-val="${esc(val)}">
+        <span>${esc(lbl)}</span>
+        <span>${active ? "✓" : ""}</span>
+      </button>
+    `;
+  }).join("");
+
+  openModal(
+    esc(title),
+    `<div class="compact-round-scroll">${html || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
+    `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`
+  );
+
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.querySelectorAll("[data-dd-val]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const picked = btn.dataset.ddVal || "";
+      closeModal();
+      onSelect(picked);
+    });
+  });
+}
+
+function openWelcomeSetupModal() {
+  let pickedTheme = st.themeKey;
+  const themeListHtml = Object.entries(THEMES).map(([k, th]) => `
+    <div class="theme-option ${pickedTheme === k ? "selected" : ""}" data-setup-theme="${k}">
+      <span>${esc(th.name)}</span>
+      <div class="theme-swatches">
+        ${th.swatches.map(col => `<span class="swatch-box" style="background:${col};"></span>`).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  openModal(
+    "Első beállítások",
+    `
+      <div class="form-field">
+        <label>Felület / Téma</label>
+        <div>${themeListHtml}</div>
+      </div>
+      <div class="form-grid-3">
+        <div class="form-field">
+          <label>Csapatok</label>
+          <input type="number" id="init-teams" value="${st.leagueTeams}" min="0" max="32" />
+        </div>
+        <div class="form-field">
+          <label>Fordulók</label>
+          <input type="number" id="init-rounds" value="${st.leagueRounds}" min="0" max="50" />
+        </div>
+        <div class="form-field">
+          <label>Kiesők</label>
+          <input type="number" id="init-rel" value="${st.leagueRelegated}" min="0" max="10" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Kiemelt játékos / csapat</label>
+        <input type="text" id="init-fav" value="${esc(st.favoriteName)}" autocomplete="off" />
+        <div class="suggest-list" id="init-fav-suggest"></div>
+      </div>
+    `,
+    `<button type="button" class="btn-primary" id="init-save-btn">Indítás</button>`
+  );
+
+  bindNameAutocomplete(
+    document.getElementById("init-fav"),
+    document.getElementById("init-fav-suggest")
+  );
+
+  document.querySelectorAll("[data-setup-theme]").forEach(el => {
+    el.addEventListener("click", () => {
+      pickedTheme = el.dataset.setupTheme;
+      document.querySelectorAll("[data-setup-theme]").forEach(x => {
+        x.classList.toggle("selected", x.dataset.setupTheme === pickedTheme);
+      });
+      applyTheme(pickedTheme);
+    });
+  });
+
+  document.getElementById("init-save-btn")?.addEventListener("click", () => {
+    st.themeKey = pickedTheme;
+    st.leagueTeams = parseNonNegInt(document.getElementById("init-teams")?.value);
+    st.leagueRounds = parseNonNegInt(document.getElementById("init-rounds")?.value);
+    st.leagueRelegated = parseNonNegInt(document.getElementById("init-rel")?.value);
+    st.favoriteName = String(document.getElementById("init-fav")?.value || "").trim();
+    markOnboardingCompleted();
+    savePrefs();
+    applyTheme(st.themeKey);
+    closeModal();
+    recomputeAndRenderAll();
+  });
+}
+
+function handleGearAction(action) {
+  document.getElementById("gear-dropdown")?.classList.remove("open");
+
+  if (action === "refresh") {
+    const url = new URL(window.location.href);
+    url.searchParams.set("r", String(Date.now()));
+    window.location.href = url.toString();
+    return;
+  }
+
+  if (action === "season") {
+    const sHtml = ["2026", "2027"].map(ev => `
+      <div class="theme-option ${st.season === ev ? "selected" : ""}" data-pick-season="${ev}">
+        <span>${ev}. évi bajnokság</span>
+        <span>${st.season === ev ? "✓" : ""}</span>
+      </div>
+    `).join("");
+    openModal("Szezon váltása", sHtml, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
+    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+    document.querySelectorAll("[data-pick-season]").forEach(el => {
+      el.addEventListener("click", () => {
+        st.season = el.dataset.pickSeason;
+        syncHeaderBrandAndSeason();
+        closeModal();
+        refresh();
+      });
+    });
+    return;
+  }
+
+  if (action === "fixer") {
+    renderFixer();
+    switchView("fixer");
+    return;
+  }
+
+  if (action === "export") {
+    exportExcelData();
+    return;
+  }
+
+  if (action === "league-settings") {
+    openModal(
+      "Liga Beállítások",
+      `
+        <div class="form-grid-3">
+          <div class="form-field">
+            <label>Csapatok</label>
+            <input type="number" id="cfg-teams" value="${st.leagueTeams}" min="0" max="32" />
+          </div>
+          <div class="form-field">
+            <label>Fordulók</label>
+            <input type="number" id="cfg-rounds" value="${st.leagueRounds}" min="0" max="50" />
+          </div>
+          <div class="form-field">
+            <label>Kiesők</label>
+            <input type="number" id="cfg-rel" value="${st.leagueRelegated}" min="0" max="10" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Kiemelt játékos / csapat</label>
+          <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" autocomplete="off" />
+          <div class="suggest-list" id="cfg-fav-suggest"></div>
+        </div>
+      `,
+      `
+        <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+        <button type="button" class="btn-primary" id="cfg-save-btn">Mentés</button>
+      `
+    );
+    bindNameAutocomplete(
+      document.getElementById("cfg-fav"),
+      document.getElementById("cfg-fav-suggest")
+    );
+    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+    document.getElementById("cfg-save-btn")?.addEventListener("click", () => {
+      st.leagueTeams = parseNonNegInt(document.getElementById("cfg-teams")?.value);
+      st.leagueRounds = parseNonNegInt(document.getElementById("cfg-rounds")?.value);
+      st.leagueRelegated = parseNonNegInt(document.getElementById("cfg-rel")?.value);
+      st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
+      markOnboardingCompleted();
+      savePrefs();
+      closeModal();
+      recomputeAndRenderAll();
+    });
+    return;
+  }
+
+  if (action === "reset-playoff") {
+    openModal(
+      "Rájátszás törlése",
+      `<div style="font-size:0.84rem;">Biztosan törlöd a rájátszást és visszaállítod az alapszakaszt?</div>`,
+      `
+        <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+        <button type="button" class="btn-primary" id="confirm-reset-btn" style="background:#c62828;">Törlés</button>
+      `
+    );
+    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+    document.getElementById("confirm-reset-btn")?.addEventListener("click", () => {
+      st.playoffCleared = true;
+      st.showBaseArchive = false;
+      savePrefs();
+      syncResetPlayoffMenuItem();
+      closeModal();
+      recomputeAndRenderAll();
+      openModal("Értesítés", `<div style="font-size:0.84rem;">Rájátszás törölve, alapszakasz visszaállítva!</div>`);
+    });
+    return;
+  }
+
+  if (action === "theme") {
+    let pickedTheme = st.themeKey;
+    let pickedScorerShow = Boolean(st.showScorerBtn);
+    let pickedThreeDartAvg = isThreeDartAvgEnabled(st.season);
+
+    const html = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:8px;">
+        <span style="font-size:0.84rem;font-weight:800;">Darts számláló megjelenítése</span>
+        <button type="button" class="switch ${pickedScorerShow ? "on" : ""}" id="theme-scorer-switch" aria-pressed="${pickedScorerShow}"></button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:10px;">
+        <span style="font-size:0.84rem;font-weight:800;">3 nyilas átlag (${esc(st.season)})</span>
+        <button type="button" class="switch ${pickedThreeDartAvg ? "on" : ""}" id="theme-3dart-avg-switch" aria-pressed="${pickedThreeDartAvg}"></button>
+      </div>
+      <div class="muted" style="margin-bottom:6px;font-weight:800;">Téma választása:</div>
+      ${Object.entries(THEMES).map(([k, th]) => `
+        <div class="theme-option ${pickedTheme === k ? "selected" : ""}" data-pick-theme="${k}">
+          <span>${esc(th.name)}</span>
+          <div class="theme-swatches">
+            ${th.swatches.map(col => `<span class="swatch-box" style="background:${col};"></span>`).join("")}
+          </div>
+        </div>
+      `).join("")}
+    `;
+
+    openModal(
+      `<span>🎨</span><span>Felület Beállítások</span>`,
+      html,
+      `
+        <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+        <button type="button" class="btn-primary" id="theme-save-btn">Mentés</button>
+      `
+    );
+
+    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+    document.getElementById("theme-scorer-switch")?.addEventListener("click", e => {
+      pickedScorerShow = !pickedScorerShow;
+      e.currentTarget.classList.toggle("on", pickedScorerShow);
+      e.currentTarget.setAttribute("aria-pressed", String(pickedScorerShow));
+    });
+    document.getElementById("theme-3dart-avg-switch")?.addEventListener("click", e => {
+      pickedThreeDartAvg = !pickedThreeDartAvg;
+      e.currentTarget.classList.toggle("on", pickedThreeDartAvg);
+      e.currentTarget.setAttribute("aria-pressed", String(pickedThreeDartAvg));
+    });
+    document.querySelectorAll("[data-pick-theme]").forEach(el => {
+      el.addEventListener("click", () => {
+        pickedTheme = el.dataset.pickTheme;
+        document.querySelectorAll("[data-pick-theme]").forEach(x => {
+          x.classList.toggle("selected", x.dataset.pickTheme === pickedTheme);
+        });
+      });
+    });
+    document.getElementById("theme-save-btn")?.addEventListener("click", () => {
+      st.showScorerBtn = pickedScorerShow;
+      saveShowScorerPref(st.showScorerBtn);
+      setThreeDartAvgEnabled(pickedThreeDartAvg, st.season);
+      applyTheme(pickedTheme);
+      closeModal();
+      fillRecordSelectors(st.data ? st.data.players : []);
+      renderHome();
+      renderRanglista();
+      renderRekord();
+      renderVs();
+    });
+    return;
+  }
+
+  if (action === "help") {
+    openHelpModal();
+    return;
+  }
+
+  if (action === "about") {
+    openModal(
+      "Névjegy",
+      `
+        <div style="text-align:center;padding:6px 0;">
+          <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
+          <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
+          <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet m</div>
+        </div>
+      `
+    );
+  }
+}
+
+function calcRealTeamAvg(teamName, rawMatches) {
+  let sum = 0;
+  let cnt = 0;
+  const target = normTeam(teamName).toLowerCase();
+  for (const m of (rawMatches || [])) {
+    const ht = normTeam(m.hazai_csapat).toLowerCase();
+    const vt = normTeam(m.vendeg_csapat).toLowerCase();
+    if (ht !== target && vt !== target) continue;
+    for (const g of (m.meccsek || [])) {
+      if (!g || isPairName(g.hazai) || isPairName(g.vendeg)) continue;
+      if (ht === target) {
+        const ha = Number(g.h_atlag || 0);
+        if (ha > 0) { sum += ha; cnt += 1; }
+      } else if (vt === target) {
+        const va = Number(g.v_atlag || 0);
+        if (va > 0) { sum += va; cnt += 1; }
+      }
+    }
+  }
+  return cnt > 0 ? sum / cnt : 0;
+}
+
+function renderRankSvg(points) {
+  if (!points || !points.length) return "";
+  const best = Math.min(...points.map(p => p.rank));
+  const worst = Math.max(best, ...points.map(p => p.rank));
+  const w = 320;
+  const h = 132;
+  const padL = 24;
+  const padR = 10;
+  const padT = 10;
+  const padB = 26;
+  const uw = Math.max(1, w - padL - padR);
+  const uh = Math.max(1, h - padT - padB);
+  const n = points.length;
+
+  const getX = i => n <= 1 ? padL + uw / 2 : padL + (uw / (n - 1)) * i;
+  const getY = r => worst === best ? padT + uh / 2 : padT + ((r - best) / (worst - best)) * uh;
+
+  const yTicks = Array.from(new Set([best, Math.round((best + worst) / 2), worst])).sort((a, b) => a - b);
+
+  let pathD = "";
+  points.forEach((pt, i) => {
+    const x = getX(i);
+    const y = getY(pt.rank);
+    if (i === 0) pathD += `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+    else {
+      const px = getX(i - 1);
+      const py = getY(points[i - 1].rank);
+      const mx = ((px + x) / 2).toFixed(1);
+      pathD += ` C ${mx} ${py.toFixed(1)}, ${mx} ${y.toFixed(1)}, ${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+  });
+
+  const gridLines = yTicks.map(r => {
+    const y = getY(r).toFixed(1);
+    return `
+      <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(107,118,136,0.22)" stroke-width="1" />
+      <text x="${padL - 4}" y="${Number(y) + 3}" text-anchor="end" font-size="8.5" font-weight="700" fill="#6b7688">${r}.</text>
+    `;
+  }).join("");
+
+  const vLines = points.map((_, i) => {
+    const x = getX(i).toFixed(1);
+    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${h - padB}" stroke="rgba(107,118,136,0.16)" stroke-width="1" />`;
+  }).join("");
+
+  const dotsAndLabels = points.map((pt, i) => {
+    const x = getX(i).toFixed(1);
+    const y = getY(pt.rank).toFixed(1);
+    const color = pt.missed ? "#e53935" : "#5c4b3b";
+    const inner = pt.missed ? "#e53935" : "#ffffff";
+    return `
+      <circle cx="${x}" cy="${y}" r="3.4" fill="${color}" />
+      <circle cx="${x}" cy="${y}" r="1.4" fill="${inner}" />
+      <text x="${x}" y="${h - 12}" text-anchor="middle" font-size="7.2" font-weight="700" fill="#6b7688">${esc(pt.label)}</text>
+      ${pt.missed ? `<circle cx="${x}" cy="${h - 5}" r="2.2" fill="#e53935" />` : ""}
+    `;
+  }).join("");
+
+  return `
+    <div class="chart-box">
+      <div class="chart-title">Helyezés alakulása fordulónként</div>
+      <svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;overflow:visible;">
+        ${gridLines}
+        ${vLines}
+        ${points.length >= 2 ? `<path d="${pathD}" fill="none" stroke="#5c4b3b" stroke-width="2.2" stroke-linecap="round" />` : ""}
+        ${dotsAndLabels}
+      </svg>
+      <div class="chart-legend"><span class="legend-dot"></span><span>nem játszott a fordulóban</span></div>
     </div>
   `;
 }
+
+let cachedAllTeams = [];
+
+function fillTeams(players) {
+  st.team = "";
+  const list = Array.from(new Set(players.map(p => p.team).filter(Boolean))).sort((a, b) => a.localeCompare(b, "hu"));
+
+  const allTeams = Array.from(new Set([
+    ...(st.data?.teamStandings?.baseRows || []).map(x => x.team),
+    ...list
+  ])).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu"));
+  cachedAllTeams = allTeams;
+
+  const hLbl = document.getElementById("vs-home-label");
+  const aLbl = document.getElementById("vs-away-label");
+  if (hLbl) hLbl.textContent = st.vsHome || "Hazai Csapat";
+  if (aLbl) aLbl.textContent = st.vsAway || "Vendég Csapat";
+}
+
+function formatShortRoundHeader(rName) {
+  const s = String(rName || "").trim();
+  const m = s.match(/rájátszás\s*(\d+)/i);
+  if (m) return `Rájátszás ${m[1]}.`;
+  return s;
+}
+
+function syncHeaderBrandAndSeason() {
+  const brandEl = document.querySelector(".brand");
+  const activeSeason = String(st.season || "2026");
+
+  if (brandEl) {
+    brandEl.innerHTML = `<span class="brand-title-part">Pénzügyi Darts Liga</span><span class="brand-season">${esc(activeSeason)}</span>`;
+  }
+}
+
+async function refresh() {
+  syncHeaderBrandAndSeason();
+  st.expandedName = null;
+  st.expandedTeam = null;
+  st.expandedMatchKey = null;
+  st.expandedRecordKey = null;
+  st.data = await loadSeason(st.season);
+  syncResetPlayoffMenuItem();
+  fillTeams(st.data ? st.data.players : []);
+  fillRecordSelectors(st.data ? st.data.players : []);
+  renderHome();
+  renderRanglista();
+  renderCsapat();
+  renderMatches();
+  renderSchedule();
+  renderRekord();
+  renderVs();
+  renderFixer();
+  syncHeaderBrandAndSeason();
+}
+
+applyTheme(st.themeKey);
+syncHeaderBrandAndSeason();
+syncResetPlayoffMenuItem();
+
+document.getElementById("brand-home")?.addEventListener("click", () => switchView("home"));
+document.getElementById("home-btn")?.addEventListener("click", e => {
+  e.stopPropagation();
+  switchView("home");
+});
+
+const gearBtn = document.getElementById("gear-btn");
+const gearDropdown = document.getElementById("gear-dropdown");
+gearBtn?.addEventListener("click", e => {
+  e.stopPropagation();
+  gearDropdown?.classList.toggle("open");
+});
+document.addEventListener("click", e => {
+  if (!gearDropdown?.contains(e.target) && e.target !== gearBtn) {
+    gearDropdown?.classList.remove("open");
+  }
+});
+
+document.querySelectorAll(".gear-item").forEach(btn => {
+  btn.addEventListener("click", () => handleGearAction(btn.dataset.gaction));
+});
+
+document.getElementById("scorer-back-btn")?.addEventListener("click", () => switchView(st.prevView || "home"));
+
+document.getElementById("fixer-export-btn")?.addEventListener("click", exportManualFixesToExcel);
+document.getElementById("fixer-back-btn")?.addEventListener("click", () => switchView(st.prevView || "home"));
+document.getElementById("fixer-round-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  const d = st.data;
+  if (!d) return;
+  const rounds = Array.from(new Set(d.rawMatches.map(m => m.forduloNev || "").filter(Boolean)))
+    .sort((a, b) => getRoundSortKey(a) - getRoundSortKey(b));
+  openCompactDropdownModal("Forduló választása", rounds.map(r => ({ value: r, label: r })), st.fixerRound, picked => {
+    st.fixerRound = picked;
+    st.fixerExpandedGroup = null;
+    renderFixer();
+  });
+});
+
+document.querySelectorAll(".m-chip[data-mbranch]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".m-chip[data-mbranch]").forEach(x => x.classList.remove("active"));
+    btn.classList.add("active");
+    st.matchBranch = btn.dataset.mbranch;
+    st.matchRound = "";
+    st.expandedMatchKey = null;
+    renderMatches();
+  });
+});
+
+const roundBtn = document.getElementById("matches-round-btn");
+if (roundBtn) {
+  roundBtn.addEventListener("click", e => {
+    e.preventDefault();
+    openCompactRoundModal();
+  });
+}
+
+document.querySelectorAll(".menu-tile").forEach(tile => tile.addEventListener("click", () => {
+  switchView(tile.dataset.view);
+}));
+
+document.querySelectorAll(".tab-btn[data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab-btn[data-tab]").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  st.tab = b.dataset.tab;
+  st.expandedName = null;
+  renderRanglista();
+}));
+
+const recSearchInp = document.getElementById("rec-player-search");
+const recSuggest = document.getElementById("rec-player-suggest");
+const recClearBtn = document.getElementById("rec-player-clear-btn");
+
+document.querySelectorAll(".tab-btn[data-rtab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab-btn[data-rtab]").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  st.recTab = b.dataset.rtab;
+  st.recSelectedPlayer = "";
+  st.recPlayerQuery = "";
+  st.expandedRecordKey = null;
+  if (recSearchInp) recSearchInp.value = "";
+  recClearBtn?.classList.remove("visible");
+  recSuggest?.classList.remove("open");
+  if (recSuggest) recSuggest.innerHTML = "";
+  fillRecordSelectors(st.data ? st.data.players : []);
+  renderRekord();
+}));
+
+document.getElementById("rec-type-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  openCompactDropdownModal("Rekord típusa", cachedRecordTypeOptions, st.recType, picked => {
+    st.recType = picked;
+    st.expandedRecordKey = null;
+    fillRecordSelectors(st.data ? st.data.players : []);
+    renderRekord();
+  });
+});
+
+recSearchInp?.addEventListener("input", e => {
+  st.recPlayerQuery = e.target.value;
+  updateRecordPlayerSuggestions();
+});
+
+recSearchInp?.addEventListener("focus", () => {
+  updateRecordPlayerSuggestions();
+});
+
+recClearBtn?.addEventListener("click", () => {
+  if (recSearchInp) recSearchInp.value = "";
+  st.recPlayerQuery = "";
+  st.recSelectedPlayer = "";
+  st.expandedRecordKey = null;
+  recClearBtn.classList.remove("visible");
+  recSuggest?.classList.remove("open");
+  if (recSuggest) recSuggest.innerHTML = "";
+  renderRekord();
+  recSearchInp?.focus();
+});
+
+document.addEventListener("click", e => {
+  if (recSuggest && !recSuggest.contains(e.target) && e.target !== recSearchInp) {
+    recSuggest.classList.remove("open");
+  }
+});
+
+document.getElementById("vs-home-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  openCompactDropdownModal("Hazai csapat", cachedAllTeams.map(t => ({ value: t, label: t })), st.vsHome, picked => {
+    st.vsHome = picked;
+    fillTeams(st.data ? st.data.players : []);
+    renderVs();
+  });
+});
+
+document.getElementById("vs-away-btn")?.addEventListener("click", e => {
+  e.preventDefault();
+  openCompactDropdownModal("Vendég csapat", cachedAllTeams.map(t => ({ value: t, label: t })), st.vsAway, picked => {
+    st.vsAway = picked;
+    fillTeams(st.data ? st.data.players : []);
+    renderVs();
+  });
+});
+
+const extBtn = document.getElementById("ext-btn");
+const extLbl = document.getElementById("ext-label");
+extBtn.addEventListener("click", () => {
+  st.showMatchesInCard = !st.showMatchesInCard;
+  extBtn.classList.toggle("on", st.showMatchesInCard);
+  extBtn.setAttribute("aria-pressed", String(st.showMatchesInCard));
+  extLbl.textContent = st.showMatchesInCard ? "Meccsek" : "Extrák";
+  renderRanglista();
+});
+
+const teamViewBtn = document.getElementById("team-view-btn");
+const teamViewLbl = document.getElementById("team-view-label");
+teamViewBtn.addEventListener("click", () => {
+  st.teamDetailed = !st.teamDetailed;
+  teamViewBtn.classList.toggle("on", st.teamDetailed);
+  teamViewBtn.setAttribute("aria-pressed", String(st.teamDetailed));
+  teamViewLbl.textContent = st.teamDetailed ? "Részletes" : "Alap";
+  renderCsapat();
+});
+
+const playoffModeBtn = document.getElementById("playoff-mode-btn");
+playoffModeBtn.addEventListener("click", () => {
+  st.showBaseArchive = !st.showBaseArchive;
+  renderCsapat();
+});
+
+const qInput = document.getElementById("q-input");
+const qSuggest = document.getElementById("q-suggest");
+const qClear = document.getElementById("q-clear-btn");
+
+qInput?.addEventListener("input", e => {
+  st.q = e.target.value;
+  updateRankingSearchSuggestions();
+  renderRanglista();
+});
+
+qInput?.addEventListener("focus", () => {
+  updateRankingSearchSuggestions();
+});
+
+qClear?.addEventListener("click", () => {
+  if (qInput) qInput.value = "";
+  st.q = "";
+  qClear.classList.remove("visible");
+  qSuggest?.classList.remove("open");
+  if (qSuggest) qSuggest.innerHTML = "";
+  renderRanglista();
+  qInput?.focus();
+});
+
+document.addEventListener("click", e => {
+  if (qSuggest && !qSuggest.contains(e.target) && e.target !== qInput) {
+    qSuggest.classList.remove("open");
+  }
+});
+
+refresh().then(() => {
+  if (!hasCompletedOnboarding()) {
+    openWelcomeSetupModal();
+  }
+});
