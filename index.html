@@ -24,6 +24,10 @@
       const jsFiles = [
         "data.js",
         "scorer.js",
+        "js/league12_pin.js",
+        "js/league12_blocks.js",
+        "js/league12_merge.js",
+        "js/league12_ui.js",
         "js/export.js",
         "js/help.js",
         "js/records.js",
@@ -342,8 +346,12 @@
       <section class="section neu-card" style="padding:6px;">
         <div class="scorer-head-bar">
           <h2 class="scorer-head-title">Darts Számláló</h2>
-          <button type="button" class="scorer-exit-btn" id="scorer-back-btn">Kilépés</button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="btn-secondary" id="toggle-league12-btn">12 meccses liga</button>
+            <button type="button" class="scorer-exit-btn" id="scorer-back-btn">Kilépés</button>
+          </div>
         </div>
+        <div id="pdl-league12-root" style="display:none;margin-top:8px;"></div>
         <div id="scorer-out"></div>
       </section>
     </div>
@@ -376,5 +384,21 @@
       <div class="modal-footer" id="modal-footer"></div>
     </div>
   </div>
+
+  <script>
+    document.addEventListener("click", function (ev) {
+      const btn = ev.target.closest("#toggle-league12-btn");
+      if (!btn) return;
+      const root = document.getElementById("pdl-league12-root");
+      const legacyOut = document.getElementById("scorer-out");
+      if (!root) return;
+      const openNow = root.style.display === "none";
+      root.style.display = openNow ? "block" : "none";
+      if (legacyOut) legacyOut.style.display = openNow ? "none" : "block";
+      if (openNow && typeof pdlRenderLeague12UI === "function") {
+        pdlRenderLeague12UI("pdl-league12-root");
+      }
+    });
+  </script>
 </body>
 </html>
