@@ -179,6 +179,60 @@ const sc = {
   lastCompletedMatchJson: null
 };
 
+function applyLeague12MatchupToScorer(payload) {
+  if (!payload || typeof payload !== "object") return;
+  const isDoubles = payload.type === "paros";
+  const hTeam = normTeam(payload.hazaiCsapat || sc.p1.teamName || "");
+  const vTeam = normTeam(payload.vendegCsapat || sc.p2.teamName || "");
+
+  const hList = Array.isArray(payload.hPlayers)
+    ? payload.hPlayers.filter(x => x && x !== "???")
+    : String(payload.hazaiJatekos || "").split("&").map(x => x.trim()).filter(x => x && x !== "???");
+
+  const vList = Array.isArray(payload.vPlayers)
+    ? payload.vPlayers.filter(x => x && x !== "???")
+    : String(payload.vendegJatekos || "").split("&").map(x => x.trim()).filter(x => x && x !== "???");
+
+  const base1 = sc.p1.baseScore || 501;
+  const base2 = sc.p2.baseScore || 501;
+
+  sc.isDoubles = isDoubles;
+  sc.p1 = {
+    ...makeEmptyPlayer(hTeam, base1),
+    fullName: hList[0] ? normName(hList[0]) : "",
+    fullName2: isDoubles && hList[1] ? normName(hList[1]) : "",
+    activeThrower: 1
+  };
+  sc.p2 = {
+    ...makeEmptyPlayer(vTeam, base2),
+    fullName: vList[0] ? normName(vList[0]) : "",
+    fullName2: isDoubles && vList[1] ? normName(vList[1]) : "",
+    activeThrower: 1
+  };
+  sc.activePlayer = 1;
+  sc.matchStarter = 1;
+  sc.legStarter = 1;
+  sc.isStarterLocked = false;
+  sc.starterSelected = true;
+  sc.inputBuffer = "";
+  sc.history = [];
+  sc.matchWinner = null;
+  sc.legWinner = null;
+  sc.setWinner = null;
+  sc.showCheckoutModal = false;
+  sc.showSuddenDeath = false;
+  sc.celebrationScore = null;
+
+  renderScorer();
+}
+
+if (typeof window.pdlRegisterScorerBridge === "function") {
+  window.pdlRegisterScorerBridge({
+    setMatchup: applyLeague12MatchupToScorer,
+    render: renderScorer
+  });
+}
+
 function scorerIsStarted() {
   return (sc.p1.totalDartsThrown > 0 || sc.p2.totalDartsThrown > 0);
 }
@@ -983,7 +1037,7 @@ function renderScorerPlayerColumn(idx, p, started) {
     : lastFiveThrows.map(v => `<div class="sc-throw-item">${v}</div>`).join("");
 
   return `
-    <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};">
+    <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};min-width:0;box-sizing:border-box;">
       <button type="button" class="sc-team-btn" data-sc-team="${idx}" ${started ? "disabled" : ""}>
         ${esc(p.teamName || "Válassz csapatot")}
       </button>
@@ -1462,12 +1516,16 @@ function renderScorer() {
   const out = document.getElementById("scorer-out");
   if (!out) return;
 
+  out.style.maxWidth = "100%";
+  out.style.overflowX = "clip";
+  out.style.boxSizing = "border-box";
+
   const started = scorerIsStarted();
 
   out.innerHTML = `
-    <div class="sc-shell neu-card">
-      <div class="sc-board-wrap">
-        <div class="sc-cols">
+    <div class="sc-shell neu-card" style="max-width:100%;overflow-x:clip;box-sizing:border-box;">
+      <div class="sc-board-wrap" style="max-width:100%;min-width:0;box-sizing:border-box;">
+        <div class="sc-cols" style="max-width:100%;min-width:0;">
           ${renderScorerPlayerColumn(1, sc.p1, started)}
           <div class="sc-center-divider"></div>
           ${renderScorerPlayerColumn(2, sc.p2, started)}
