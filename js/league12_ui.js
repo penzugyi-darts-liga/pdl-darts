@@ -48,7 +48,6 @@ const pdlUiState = {
   loadedSlotJsons: pdlUiLoadUploadedJsons(),
   openBlocks: { 1: true, 2: false, 3: false },
   scorerBridge: null,
-  _activePicker: null,
   _bound: false
 };
 
@@ -73,30 +72,14 @@ function pdlUiSetStatus(msg) {
   pdlRenderLeague12UI(pdlUiState.containerId);
 }
 
-function pdlUiCloseActivePicker() {
-  pdlUiState._activePicker = null;
-  const backdrop = document.getElementById("modal-backdrop");
-  if (backdrop) {
-    backdrop.style.touchAction = "";
-    backdrop.classList.remove("open", "active", "show");
-    backdrop.style.display = "none";
-  }
-  if (typeof closeModal === "function") {
-    try { closeModal(); } catch {}
-  }
-}
-
 function pdlUiOpenPicker(title, items, currentValue, onSelect) {
-  pdlUiState._activePicker = { items, onSelect };
-
   if (typeof openModal === "function") {
     const optionsHtml = items.map((it, idx) => {
       const val = typeof it === "string" ? it : it.value;
       const lbl = typeof it === "string" ? it : it.label;
       const isSel = String(val) === String(currentValue);
       return `
-        <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-pdl12-pick-idx="${idx}"
-          style="position:relative;z-index:2;touch-action:manipulation;user-select:none;">
+        <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-pdl12-pick-idx="${idx}">
           <span>${pdlUiEsc(lbl)}</span>
           <span>${isSel ? "✓" : ""}</span>
         </button>
@@ -105,73 +88,28 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
 
     openModal(
       pdlUiEsc(title),
-      `<div class="compact-round-scroll" style="max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
-      `<button type="button" class="btn-secondary" data-pdl12-pick-close="1" style="position:relative;z-index:2;touch-action:manipulation;">Bezár</button>`
+      `<div class="compact-round-scroll">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
+      `<button type="button" class="btn-secondary" id="pdl12-modal-close">Bezár</button>`
     );
 
-    const backdrop = document.getElementById("modal-backdrop");
-    if (backdrop) {
-      backdrop.style.display = "flex";
-      backdrop.style.zIndex = "9999";
-      backdrop.style.touchAction = "none";
-    }
-    const modalBox = document.getElementById("modal-box");
-    if (modalBox) {
-      modalBox.style.position = "relative";
-      modalBox.style.zIndex = "10000";
-      modalBox.style.touchAction = "auto";
+    const closeBtn = document.getElementById("pdl12-modal-close");
+    if (closeBtn && typeof closeModal === "function") {
+      closeBtn.addEventListener("click", () => closeModal());
     }
 
-    const modalRoot = modalBox || document;
-    let touchStartY = 0;
-    let movedDuringTouch = false;
-
-    modalRoot.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
-      const applyChoice = ev => {
-        if (movedDuringTouch) return;
-        ev.preventDefault();
-        ev.stopPropagation();
+    document.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
         const idx = Number(btn.getAttribute("data-pdl12-pick-idx"));
-        const active = pdlUiState._activePicker;
-        if (!active) return;
-        const chosen = active.items[idx];
+        const chosen = items[idx];
         const pickedVal = typeof chosen === "string" ? chosen : (chosen?.value ?? "");
-        const cb = active.onSelect;
-        pdlUiCloseActivePicker();
-        if (typeof cb === "function") cb(pickedVal);
-      };
-
-      btn.addEventListener("touchstart", ev => {
-        movedDuringTouch = false;
-        touchStartY = ev.touches?.[0]?.clientY || 0;
-      }, { passive: true });
-
-      btn.addEventListener("touchmove", ev => {
-        const y = ev.touches?.[0]?.clientY || 0;
-        if (Math.abs(y - touchStartY) > 10) {
-          movedDuringTouch = true;
-        }
-      }, { passive: true });
-
-      btn.addEventListener("touchend", applyChoice, { passive: false });
-      btn.addEventListener("click", applyChoice);
+        if (typeof closeModal === "function") closeModal();
+        onSelect(pickedVal);
+      });
     });
-
-    modalRoot.querySelectorAll("[data-pdl12-pick-close]").forEach(closeBtn => {
-      const doClose = ev => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        pdlUiCloseActivePicker();
-      };
-      closeBtn.addEventListener("touchend", doClose, { passive: false });
-      closeBtn.addEventListener("click", doClose);
-    });
-
     return;
   }
 
   const fallback = prompt(`${title}\n${items.map(i => (typeof i === "string" ? i : i.label)).join(", ")}`, currentValue || "");
-  pdlUiState._activePicker = null;
   if (fallback !== null) onSelect(fallback);
 }
 
