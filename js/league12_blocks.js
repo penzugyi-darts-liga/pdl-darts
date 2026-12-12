@@ -4,6 +4,7 @@
 // Visszafelé kompatibilis: önálló modul, a meglévő nézeteket és adatfeldolgozást nem írja felül.
 
 const PDL_BLOCKS_CFG = Object.freeze({
+  storageKey: "pdl_league12_blocks_state_v1",
   blocks: [
     { id: 1, label: "1. blokk (1–4.)", slots: [1, 2, 3, 4], pairsSlot: 4, canSwap: false },
     { id: 2, label: "2. blokk (5–8.)", slots: [5, 6, 7, 8], pairsSlot: 8, canSwap: true },
@@ -33,19 +34,36 @@ function pdlCreateEmptyLockedPositions() {
   };
 }
 
+function pdlReadSavedBlockState() {
+  try {
+    const raw = localStorage.getItem(PDL_BLOCKS_CFG.storageKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+const _savedBlocks = pdlReadSavedBlockState();
+
 const pdlBlockState = {
-  szakasz: "alapszakasz", // "alapszakasz" | "rajatszas"
-  ag: "", // "" | "felso" | "also"
-  fordulo: "1. Forduló",
-  datum: new Date().toISOString().slice(0, 10),
-  hazaiCsapat: "",
-  vendegCsapat: "",
-  activeSlot: 1,
-  activeBoard: "1-es tábla",
-  lineups: pdlCreateEmptyLineups(),
-  lockedPositions: pdlCreateEmptyLockedPositions(),
-  slots: {}
+  szakasz: _savedBlocks?.szakasz || "alapszakasz", // "alapszakasz" | "rajatszas"
+  ag: _savedBlocks?.ag || "", // "" | "felso" | "also"
+  fordulo: _savedBlocks?.fordulo || "1. Forduló",
+  datum: _savedBlocks?.datum || new Date().toISOString().slice(0, 10),
+  hazaiCsapat: _savedBlocks?.hazaiCsapat || "",
+  vendegCsapat: _savedBlocks?.vendegCsapat || "",
+  activeSlot: Number(_savedBlocks?.activeSlot) || 1,
+  activeBoard: _savedBlocks?.activeBoard || "1-es tábla",
+  lineups: _savedBlocks?.lineups || pdlCreateEmptyLineups(),
+  lockedPositions: _savedBlocks?.lockedPositions || pdlCreateEmptyLockedPositions(),
+  slots: _savedBlocks?.slots || {}
 };
+
+function pdlPersistBlockState() {
+  try {
+    localStorage.setItem(PDL_BLOCKS_CFG.storageKey, JSON.stringify(pdlBlockState));
+  } catch {}
+}
 
 function pdlGetBlockForSlot(slotNum) {
   const n = Number(slotNum);
@@ -109,6 +127,7 @@ function pdlSetStartingLineup(side, pos1, pos2, pos3) {
     pdlBlockState.lineups[s][b] = { 1: p1, 2: p2, 3: p3 };
   }
   pdlRefreshPendingSlots();
+  pdlPersistBlockState();
   if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
 }
 
@@ -155,6 +174,7 @@ function pdlSwapPlayerAtBlock(side, blockNum, posNum, newPlayerName) {
   }
 
   pdlRefreshPendingSlots();
+  pdlPersistBlockState();
   if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
   return { ok: true };
 }
@@ -233,6 +253,7 @@ function pdlGetSlot(slotNum) {
       playerStats: {}
     };
     pdlEnsureSlotPlayerStats(pdlBlockState.slots[n]);
+    pdlPersistBlockState();
   }
   return pdlBlockState.slots[n];
 }
@@ -250,6 +271,7 @@ function pdlRefreshPendingSlots() {
     rec.vPlayers = [...spec.vPlayers];
     pdlEnsureSlotPlayerStats(rec);
   }
+  pdlPersistBlockState();
 }
 
 function pdlAddPlayerExtra(slotNum, playerName, teamCode, kind, delta = 1) {
@@ -277,6 +299,7 @@ function pdlAddPlayerExtra(slotNum, playerName, teamCode, kind, delta = 1) {
   if (kind === "co_70") stObj.co_70 = Math.max(0, stObj.co_70 + step);
   stObj.extra_pont = (stObj.d_170 * 2) + (stObj.do_100 * 2) + (stObj.d_140 * 1) + (stObj.co_70 * 1);
   if (rec.status === "pending") rec.status = "in_progress";
+  pdlPersistBlockState();
   if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
 }
 
@@ -299,6 +322,7 @@ function pdlApplyMissingForfeit(slotNum) {
   rec.h_max_kiszallo = 0;
   rec.v_max_kiszallo = 0;
   rec.playerStats = {};
+  pdlPersistBlockState();
   if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
   return { ok: true, eredmeny: score };
 }
