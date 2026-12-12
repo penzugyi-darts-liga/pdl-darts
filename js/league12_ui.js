@@ -336,8 +336,6 @@ function pdlUiRenderLockScreen() {
 
 function pdlUiRenderLineupAndSwaps() {
   const stRef = pdlBlockState;
-  const hRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(stRef.hazaiCsapat) : ["???"];
-  const vRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(stRef.vendegCsapat) : ["???"];
   const alreadyCompleted = typeof pdlIsCurrentTeamMatchupCompleted === "function"
     ? pdlIsCurrentTeamMatchupCompleted()
     : false;
@@ -345,7 +343,6 @@ function pdlUiRenderLineupAndSwaps() {
   const pickerBtnStyle = "box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#555));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;font-weight:700;cursor:pointer;text-align:left;";
 
   const renderPosStack = (side, blockNum, canSwap) => {
-    const roster = side === "hazai" ? hRoster : vRoster;
     const posMap = stRef.lineups[side][blockNum] || { 1: "", 2: "", 3: "" };
     const sideLabel = side === "hazai" ? `Hazai (${stRef.hazaiCsapat || "—"})` : `Vendég (${stRef.vendegCsapat || "—"})`;
     const hintText = blockNum === 1
@@ -364,6 +361,9 @@ function pdlUiRenderLineupAndSwaps() {
               : false;
             const disabled = (blockNum > 1 && (!canSwap || isLocked));
             const curVal = posMap[pos] || "";
+            const roster = typeof pdlGetAvailablePlayersForSlot === "function"
+              ? pdlGetAvailablePlayersForSlot(side, blockNum, pos)
+              : (typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(side === "hazai" ? stRef.hazaiCsapat : stRef.vendegCsapat) : ["???"]);
             const pickId = `pdl12_pick_${++pdlUiPickSeq}`;
             PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, roster: [...roster] });
             return `
@@ -712,9 +712,6 @@ function pdlUiBindEventsOnce(containerId) {
           } else {
             pdlBlockState.lineups[side][1] = { 1: next1, 2: next2, 3: next3 };
           }
-          pdlBlockState.lineups[side][1][pNum] = typeof pdlNormalizePlayer === "function"
-            ? pdlNormalizePlayer(picked, side === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat)
-            : picked;
           if (typeof pdlRefreshPendingSlots === "function") pdlRefreshPendingSlots();
           if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
         } else if (typeof pdlSwapPlayerAtBlock === "function") {
