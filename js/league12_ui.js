@@ -48,6 +48,7 @@ const pdlUiState = {
   loadedSlotJsons: pdlUiLoadUploadedJsons(),
   openBlocks: { 1: true, 2: false, 3: false },
   scorerBridge: null,
+  _activePicker: null,
   _bound: false
 };
 
@@ -73,6 +74,8 @@ function pdlUiSetStatus(msg) {
 }
 
 function pdlUiOpenPicker(title, items, currentValue, onSelect) {
+  pdlUiState._activePicker = { items, onSelect };
+
   if (typeof openModal === "function") {
     const optionsHtml = items.map((it, idx) => {
       const val = typeof it === "string" ? it : it.value;
@@ -89,37 +92,13 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
     openModal(
       pdlUiEsc(title),
       `<div class="compact-round-scroll">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
-      `<button type="button" class="btn-secondary" id="pdl12-pick-close-btn">Bezár</button>`
+      `<button type="button" class="btn-secondary" data-pdl12-pick-close="1">Bezár</button>`
     );
-
-    const backdrop = document.getElementById("modal-backdrop") || document.body;
-    const onCaptureClick = ev => {
-      const pickBtn = ev.target.closest("[data-pdl12-pick-idx]");
-      if (pickBtn) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        ev.stopImmediatePropagation();
-        const idx = Number(pickBtn.getAttribute("data-pdl12-pick-idx"));
-        const chosen = items[idx];
-        const pickedVal = typeof chosen === "string" ? chosen : (chosen?.value ?? "");
-        backdrop.removeEventListener("click", onCaptureClick, true);
-        if (typeof closeModal === "function") closeModal();
-        onSelect(pickedVal);
-        return;
-      }
-      if (ev.target.closest("#pdl12-pick-close-btn")) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        ev.stopImmediatePropagation();
-        backdrop.removeEventListener("click", onCaptureClick, true);
-        if (typeof closeModal === "function") closeModal();
-      }
-    };
-    backdrop.addEventListener("click", onCaptureClick, true);
     return;
   }
 
   const fallback = prompt(`${title}\n${items.map(i => (typeof i === "string" ? i : i.label)).join(", ")}`, currentValue || "");
+  pdlUiState._activePicker = null;
   if (fallback !== null) onSelect(fallback);
 }
 
@@ -618,6 +597,32 @@ function pdlUiBindEventsOnce(containerId) {
   pdlUiState._bound = true;
 
   document.addEventListener("click", ev => {
+    const activePicker = pdlUiState._activePicker;
+    if (activePicker) {
+      const pickBtn = ev.target.closest("[data-pdl12-pick-idx]");
+      if (pickBtn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        const idx = Number(pickBtn.getAttribute("data-pdl12-pick-idx"));
+        const chosen = activePicker.items[idx];
+        const pickedVal = typeof chosen === "string" ? chosen : (chosen?.value ?? "");
+        const cb = activePicker.onSelect;
+        pdlUiState._activePicker = null;
+        if (typeof closeModal === "function") closeModal();
+        if (typeof cb === "function") cb(pickedVal);
+        return;
+      }
+      if (ev.target.closest("[data-pdl12-pick-close]")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        pdlUiState._activePicker = null;
+        if (typeof closeModal === "function") closeModal();
+        return;
+      }
+    }
+
     const root = document.getElementById(pdlUiState.containerId || containerId);
     if (!root || !root.contains(ev.target)) return;
 
@@ -827,7 +832,7 @@ function pdlUiBindEventsOnce(containerId) {
       pdlAddPlayerExtra(sNum, pName, pTeam, kind, 1);
       pdlRenderLeague12UI(pdlUiState.containerId);
     }
-  });
+  }, true);
 
   document.addEventListener("change", ev => {
     const root = document.getElementById(pdlUiState.containerId || containerId);
