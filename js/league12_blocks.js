@@ -1,6 +1,6 @@
 // js/league12_blocks.js
 // 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), pozíciószámos (1., 2., 3.) és cserés logika,
-// valamint "???" hiányzó játékos miatti 2:0-s játék nélküli lezárás és 4 fős páros statisztika.
+// valamint "???" hiányzó játékos (2:0), PIN-zárolós és JSON-összefűzős funkciókhoz.
 // Párosítás-alapú (csapatok + forduló + játékosok) állapottárolással és visszatöltéssel.
 
 const PDL_BLOCKS_CFG = Object.freeze({
@@ -197,6 +197,51 @@ function pdlNormalizePlayer(rawName, teamCode) {
   return typeof normName === "function" ? normName(trimmed) : trimmed;
 }
 
+function pdlSamePlayerName(a, b) {
+  const sa = String(a || "").trim().toLowerCase();
+  const sb = String(b || "").trim().toLowerCase();
+  if (!sa || !sb || sa === "???" || sb === "???") return false;
+  return sa === sb;
+}
+
+// Megnézi, hogy az adott játékos az 1. blokkban melyik pozícióban (1, 2 vagy 3) szerepel
+function pdlGetBlock1AssignedPosition(side, playerName) {
+  const s = side === "vendeg" ? "vendeg" : "hazai";
+  const b1 = pdlBlockState.lineups?.[s]?.[1] || {};
+  for (const p of [1, 2, 3]) {
+    if (pdlSamePlayerName(b1[p], playerName)) return p;
+  }
+  return null;
+}
+
+// Ellenőrzi, hogy egy adott (side, blockNum, posNum) helyre beírható-e a playerName:
+// 1. Ugyanabban a blokkban más pozícióban nem szerepelhet ugyanaz a név.
+// 2. Ha a játékos már szerepel az 1. blokkban egy másik pozícióban, a későbbi blokkokban sem kerülhet más helyre.
+function pdlCanPlacePlayerAt(side, blockNum, posNum, playerName) {
+  const s = side === "vendeg" ? "vendeg" : "hazai";
+  const b = Number(blockNum);
+  const p = Number(posNum);
+  const clean = pdlNormalizePlayer(playerName, s === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat);
+  if (!clean || clean === "???") return true;
+
+  const curBlock = pdlBlockState.lineups?.[s]?.[b] || {};
+  for (const otherPos of [1, 2, 3]) {
+    if (otherPos === p) continue;
+    if (pdlSamePlayerName(curBlock[otherPos], clean)) {
+      return false;
+    }
+  }
+
+  if (b > 1) {
+    const b1Pos = pdlGetBlock1AssignedPosition(s, clean);
+    if (b1Pos !== null && b1Pos !== p) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 function pdlGetTeamRoster(teamCode) {
   const cleanTeam = typeof normTeam === "function" ? normTeam(teamCode) : String(teamCode || "").trim().toUpperCase();
   const options = new Set(["???"]);
@@ -210,6 +255,24 @@ function pdlGetTeamRoster(teamCode) {
     if (a === "???") return 1;
     if (b === "???") return -1;
     return a.localeCompare(b, "hu");
+  });
+}
+
+// Az adott pozícióhoz választható nevek szűrése:
+// - ugyanazon blokkban már foglalt nevek kizárva
+// - ha 2. vagy 3. blokkban vagyunk, az 1. blokkban más pozícióhoz rögzített nevek kizárva
+function pdlGetAvailablePlayersForSlot(side, blockNum, posNum) {
+  const s = side === "vendeg" ? "vendeg" : "hazai";
+  const b = Number(blockNum);
+  const p = Number(posNum);
+  const teamCode = s === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat;
+  const roster = pdlGetTeamRoster(teamCode);
+  const curVal = pdlBlockState.lineups?.[s]?.[b]?.[p] || "";
+
+  return roster.filter(name => {
+    if (name === "???") return true;
+    if (pdlSamePlayerName(name, curVal)) return true;
+    return pdlCanPlacePlayerAt(s, b, p, name);
   });
 }
 
@@ -228,9 +291,24 @@ function pdlIsPositionLockedAtBlock(side, blockNum, posNum) {
 function pdlSetStartingLineup(side, pos1, pos2, pos3) {
   const s = side === "vendeg" ? "vendeg" : "hazai";
   const teamCode = s === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat;
-  const p1 = pdlNormalizePlayer(pos1, teamCode);
-  const p2 = pdlNormalizePlayer(pos2, teamCode);
-  const p3 = pdlNormalizePlayer(pos3, teamCode);
+
+  const rawList = [
+    pdlNormalizePlayer(pos1, teamCode),
+    pdlNormalizePlayer(pos2, teamCode),
+    pdlNormalizePlayer(pos3, teamCode)
+  ];
+
+  // Egy blokkon belül ugyanaz a név ("???" kivételével) ne szerepelhessen kétszer
+  const seenInB1 = new Set();
+  const deduped = rawList.map(nm => {
+    if (!nm || nm === "???") return nm;
+    const key = nm.toLowerCase();
+    if (seenInB1.has(key)) return "";
+    seenInB1.add(key);
+    return nm;
+  });
+
+  const [p1, p2, p3] = deduped;
 
   if (!pdlBlockState.lineups) pdlBlockState.lineups = pdlCreateEmptyLineups();
   if (!pdlBlockState.lineups[s]) pdlBlockState.lineups[s] = { 1: { 1: "", 2: "", 3: "" }, 2: { 1: "", 2: "", 3: "" }, 3: { 1: "", 2: "", 3: "" } };
@@ -239,11 +317,24 @@ function pdlSetStartingLineup(side, pos1, pos2, pos3) {
 
   for (const b of [2, 3]) {
     const prevBlock = pdlBlockState.lineups[s][b] || { 1: "", 2: "", 3: "" };
-    pdlBlockState.lineups[s][b] = {
+    const nextB = {
       1: pdlBlockState.lockedPositions?.[s]?.[1] && prevBlock[1] ? prevBlock[1] : p1,
       2: pdlBlockState.lockedPositions?.[s]?.[2] && prevBlock[2] ? prevBlock[2] : p2,
       3: pdlBlockState.lockedPositions?.[s]?.[3] && prevBlock[3] ? prevBlock[3] : p3
     };
+
+    // Ha egy játékos az 1. blokkban fix pozícióban (pl. 2. helyen) van, a későbbi blokkban más helyen ne maradjon bent
+    for (const checkPos of [1, 2, 3]) {
+      const candidate = nextB[checkPos];
+      if (candidate && candidate !== "???") {
+        const b1FixedPos = pdlGetBlock1AssignedPosition(s, candidate);
+        if (b1FixedPos !== null && b1FixedPos !== checkPos) {
+          nextB[checkPos] = pdlBlockState.lineups[s][1][checkPos] || "";
+        }
+      }
+    }
+
+    pdlBlockState.lineups[s][b] = nextB;
   }
 
   pdlRefreshPendingSlots();
@@ -269,6 +360,11 @@ function pdlSwapPlayerAtBlock(side, blockNum, posNum, newPlayerName) {
 
   const teamCode = s === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat;
   const cleanName = pdlNormalizePlayer(newPlayerName, teamCode);
+
+  if (!pdlCanPlacePlayerAt(s, b, p, cleanName)) {
+    return { ok: false, reason: "Ez a játékos már szerepel ebben a blokkban vagy más pozícióhoz van kötve." };
+  }
+
   const prevAtBlock = pdlBlockState.lineups[s][b][p];
   const block1Player = pdlBlockState.lineups[s][1][p];
 
