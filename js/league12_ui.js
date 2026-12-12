@@ -18,7 +18,13 @@ const pdlUiState = {
   mergedPreview: null,
   loadedSlotJsons: [],
   openBlocks: { 1: true, 2: false, 3: false },
+  scorerBridge: null,
   _bound: false
+};
+
+// Külső bekötő (ha a scorer.js-ből átadsz egy { setMatchup, render } objektumot)
+window.pdlRegisterScorerBridge = function pdlRegisterScorerBridge(bridgeObj) {
+  pdlUiState.scorerBridge = bridgeObj && typeof bridgeObj === "object" ? bridgeObj : null;
 };
 
 function pdlUiEsc(val) {
@@ -103,60 +109,51 @@ function pdlUiSyncToLegacyScorer(slotNum) {
   const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
   if (!rec) return;
 
-  const boardLabel = pdlBlockState.activeBoard || "1-es tábla";
-  rec.board = boardLabel;
-
-  const hTeam = pdlBlockState.hazaiCsapat || "";
-  const vTeam = pdlBlockState.vendegCsapat || "";
-  const hPlayer = rec.hazai || "";
-  const vPlayer = rec.vendeg || "";
-
-  if (typeof window.scorerState === "object" && window.scorerState) {
-    if (hTeam) window.scorerState.homeTeam = hTeam;
-    if (vTeam) window.scorerState.awayTeam = vTeam;
-    if (hPlayer) window.scorerState.homePlayer = hPlayer;
-    if (vPlayer) window.scorerState.awayPlayer = vPlayer;
-    window.scorerState.board = boardLabel;
-    window.scorerState.leagueSlot = Number(slotNum);
-    window.scorerState.leagueBlock = rec.block;
-    window.scorerState.leagueMatchType = rec.type;
-  }
-
-  const setSelectValue = (selectors, val) => {
-    if (!val) return;
-    for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (!el || el.tagName !== "SELECT") continue;
-      const match = Array.from(el.options).find(opt =>
-        opt.value.toLowerCase() === String(val).toLowerCase() ||
-        opt.textContent.trim().toLowerCase() === String(val).toLowerCase()
-      );
-      if (match) {
-        el.value = match.value;
-        el.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    }
+  const payload = {
+    slot: Number(slotNum),
+    block: rec.block,
+    type: rec.type,
+    hazaiCsapat: pdlBlockState.hazaiCsapat || "",
+    vendegCsapat: pdlBlockState.vendegCsapat || "",
+    hazaiJatekos: rec.hazai || "",
+    vendegJatekos: rec.vendeg || "",
+    hPlayers: [...(rec.hPlayers || [])],
+    vPlayers: [...(rec.vPlayers || [])]
   };
 
-  setSelectValue(["#scorer-home-team", "[data-scorer-home-team]", "#home-team-select"], hTeam);
-  setSelectValue(["#scorer-away-team", "[data-scorer-away-team]", "#away-team-select"], vTeam);
-  setSelectValue(["#scorer-home-player", "[data-scorer-home-player]", "#home-player-select"], hPlayer);
-  setSelectValue(["#scorer-away-player", "[data-scorer-away-player]", "#away-player-select"], vPlayer);
-  setSelectValue(["#scorer-board", "[data-scorer-board]", "#board-select"], boardLabel);
+  if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.setMatchup === "function") {
+    pdlUiState.scorerBridge.setMatchup(payload);
+  } else {
+    const candidates = [window.scorerState, window.scorer, window.scState].filter(x => x && typeof x === "object");
+    for (const target of candidates) {
+      if ("hazaiCsapat" in target) target.hazaiCsapat = payload.hazaiCsapat;
+      if ("homeTeam" in target) target.homeTeam = payload.hazaiCsapat;
+      if ("vendegCsapat" in target) target.vendegCsapat = payload.vendegCsapat;
+      if ("awayTeam" in target) target.awayTeam = payload.vendegCsapat;
+      if ("hazai" in target) target.hazai = payload.hazaiJatekos;
+      if ("homePlayer" in target) target.homePlayer = payload.hazaiJatekos;
+      if ("vendeg" in target) target.vendeg = payload.vendegJatekos;
+      if ("awayPlayer" in target) target.awayPlayer = payload.vendegJatekos;
+      if ("leg1" in target) target.leg1 = 501;
+      if ("leg2" in target) target.leg2 = 501;
+      if ("pts1" in target) target.pts1 = 501;
+      if ("pts2" in target) target.pts2 = 501;
+      if ("score1" in target) target.score1 = 501;
+      if ("score2" in target) target.score2 = 501;
+    }
+  }
 
   const root = document.getElementById(pdlUiState.containerId);
   const legacyOut = document.getElementById("scorer-out");
   if (root) root.style.display = "none";
   if (legacyOut) legacyOut.style.display = "block";
 
-  if (typeof window.pdlOnLeague12SlotSelected === "function") {
-    window.pdlOnLeague12SlotSelected(Number(slotNum), rec, {
-      hazaiCsapat: hTeam,
-      vendegCsapat: vTeam,
-      board: boardLabel
-    });
+  if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.render === "function") {
+    pdlUiState.scorerBridge.render();
   } else if (typeof window.renderScorer === "function") {
     window.renderScorer();
+  } else if (typeof window.recomputeAndRenderAll === "function") {
+    window.recomputeAndRenderAll();
   }
 }
 
@@ -166,16 +163,16 @@ function pdlUiRenderLockScreen() {
     : 0;
 
   return `
-    <div class="pdl12-lock-box" style="padding:20px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);max-width:440px;margin:16px auto;">
+    <div class="pdl12-lock-box" style="box-sizing:border-box;max-width:100%;padding:20px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin:12px auto;">
       <h3 style="margin-top:0;">12 meccses ligamód — PIN-zárolva</h3>
       <p style="color:var(--muted,#aaa);font-size:0.92rem;">
         Nyilvános helyen a véletlen vagy illetéktelen módosítás megelőzése érdekében a rögzítő zárolva van.
         ${remainingSec > 0 ? `<br><span>Legutóbbi aktivitás óta eltelt idő védett.</span>` : ""}
       </p>
-      <div style="display:flex;gap:8px;margin-top:12px;">
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <input id="pdl12-pin-input" type="password" inputmode="numeric" maxlength="8"
           placeholder="PIN-kód (alap: 1234)" value="${pdlUiEsc(pdlUiState.pinInput)}"
-          style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+          style="box-sizing:border-box;flex:1;min-width:140px;padding:10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
         <button type="button" data-pdl12-action="unlock"
           style="padding:10px 16px;border-radius:8px;border:none;background:var(--accent,#2196f3);color:#fff;font-weight:600;cursor:pointer;">
           Feloldás
@@ -213,19 +210,19 @@ function pdlUiRenderLineupAndSwaps() {
         : "3. blokk (9–12.) — a már cserélt pozíció fix";
 
     return `
-      <div style="margin-bottom:12px;">
-        <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;">${pdlUiEsc(sideLabel)} — <span style="font-weight:400;color:var(--muted,#aaa);">${pdlUiEsc(hintText)}</span></div>
-        <div style="display:grid;grid-template-columns:1fr;gap:8px;">
+      <div style="margin-bottom:12px;max-width:100%;">
+        <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;overflow-wrap:anywhere;">${pdlUiEsc(sideLabel)} — <span style="font-weight:400;color:var(--muted,#aaa);">${pdlUiEsc(hintText)}</span></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;">
           ${[1, 2, 3].map(pos => {
             const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
               ? pdlIsPositionLockedAtBlock(side, 3, pos)
               : false;
             const disabledAttr = (blockNum > 1 && (!canSwap || isLocked)) ? "disabled" : "";
             return `
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;">
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;min-width:0;">
                 <span>${pos}. játékos${isLocked ? " (fix — már cserélve)" : ""}</span>
                 <select data-pdl12-lineup-side="${side}" data-pdl12-lineup-block="${blockNum}" data-pdl12-lineup-pos="${pos}" ${disabledAttr}
-                  style="width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+                  style="box-sizing:border-box;width:100%;max-width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
                   ${renderSelectOpts(roster, posMap[pos], true)}
                 </select>
               </label>
@@ -237,61 +234,53 @@ function pdlUiRenderLineupAndSwaps() {
   };
 
   return `
-    <div style="padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px;">
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
+    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-bottom:12px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Szakasz</span>
-          <select id="pdl12-szakasz" style="padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+          <select id="pdl12-szakasz" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
             <option value="alapszakasz" ${stRef.szakasz === "alapszakasz" ? "selected" : ""}>Alapszakasz</option>
             <option value="rajatszas" ${stRef.szakasz === "rajatszas" ? "selected" : ""}>Rájátszás</option>
           </select>
         </label>
 
         ${stRef.szakasz === "rajatszas" ? `
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
             <span>Ág</span>
-            <select id="pdl12-ag" style="padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+            <select id="pdl12-ag" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
               <option value="felso" ${stRef.ag === "felso" ? "selected" : ""}>Felső ág</option>
               <option value="also" ${stRef.ag === "also" ? "selected" : ""}>Alsó ág</option>
             </select>
           </label>
         ` : ""}
 
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Forduló</span>
-          <select id="pdl12-fordulo" style="padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+          <select id="pdl12-fordulo" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
             ${renderSelectOpts(rounds, stRef.fordulo, false)}
           </select>
         </label>
 
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Hazai csapat</span>
-          <select id="pdl12-hazai" style="padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+          <select id="pdl12-hazai" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
             ${renderSelectOpts(teams, stRef.hazaiCsapat, true)}
           </select>
         </label>
 
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Vendég csapat</span>
-          <select id="pdl12-vendeg" style="padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+          <select id="pdl12-vendeg" style="box-sizing:border-box;width:100%;padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
             ${renderSelectOpts(teams, stRef.vendegCsapat, true)}
-          </select>
-        </label>
-
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
-          <span>Tábla</span>
-          <select id="pdl12-board" style="padding:7px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-            <option value="1-es tábla" ${stRef.activeBoard === "1-es tábla" ? "selected" : ""}>1-es tábla</option>
-            <option value="2-es tábla" ${stRef.activeBoard === "2-es tábla" ? "selected" : ""}>2-es tábla</option>
           </select>
         </label>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         ${PDL_BLOCKS_CFG.blocks.map(blk => {
           const isOpen = Boolean(pdlUiState.openBlocks[blk.id]);
           return `
-            <div style="padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
+            <div style="box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
               <button type="button" data-pdl12-toggle-block="${blk.id}"
                 style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;">
                 <span>${pdlUiEsc(blk.label)}</span>
@@ -314,13 +303,13 @@ function pdlUiRenderLineupAndSwaps() {
 function pdlUiRender12Grid() {
   const stRef = pdlBlockState;
   return `
-    <div style="padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
+    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <strong>12 részmeccs (3 zárt blokk: 1–4, 5–8, 9–12)</strong>
-        <span style="font-size:0.82rem;color:var(--muted,#aaa);">„Kiválaszt”: beállítja a táblát és átugrik a Darts Számlálóra · „??? → 2:0”: játék nélküli lezárás</span>
+        <span style="font-size:0.82rem;color:var(--muted,#aaa);">„Kiválaszt”: betölti a számlálóba · „??? → 2:0”: játék nélküli lezárás</span>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
         ${Array.from({ length: 12 }, (_, idx) => idx + 1).map(slotNum => {
           const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
           if (!rec) return "";
@@ -335,12 +324,12 @@ function pdlUiRender12Grid() {
                 : "Várakozik";
 
           return `
-            <div style="padding:10px;border-radius:8px;border:1px solid ${isSelected ? "var(--accent,#2196f3)" : "var(--border,#444)"};background:var(--surface-elevated,#262626);display:flex;flex-direction:column;gap:6px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;">
+            <div style="box-sizing:border-box;min-width:0;padding:10px;border-radius:8px;border:1px solid ${isSelected ? "var(--accent,#2196f3)" : "var(--border,#444)"};background:var(--surface-elevated,#262626);display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:6px;">
                 <strong>#${slotNum} · ${rec.type === "paros" ? "PÁROS" : "EGYES"} (B${rec.block})</strong>
                 <span>${pdlUiEsc(statusBadge)}</span>
               </div>
-              <div style="font-size:0.88rem;line-height:1.35;">
+              <div style="font-size:0.88rem;line-height:1.35;overflow-wrap:anywhere;">
                 <div><strong>H:</strong> ${pdlUiEsc(rec.hazai)}</div>
                 <div><strong>V:</strong> ${pdlUiEsc(rec.vendeg)}</div>
               </div>
@@ -379,17 +368,17 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
   const savedList = pdlUiCollectSavedSlotJsons();
 
   return `
-    <div style="padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
+    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <h4 style="margin:0 0 8px 0;">Aktív részmeccs (#${activeSlot}) — egyéni extrák (párosban is játékosonként)</h4>
       ${participants.length ? `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
           ${participants.map(p => {
             const cleanTeam = typeof normTeam === "function" ? normTeam(p.csapat) : String(p.csapat || "").toUpperCase();
             const key = `${cleanTeam}|${p.nev}`.toLowerCase();
             const stObj = rec?.playerStats?.[key] || { d_170: 0, d_140: 0, do_100: 0, co_70: 0, extra_pont: 0 };
             return `
-              <div style="padding:9px;border-radius:8px;border:1px solid var(--border,#444);background:var(--surface-elevated,#262626);font-size:0.82rem;">
-                <div style="font-weight:700;margin-bottom:6px;">[${p.side}] ${pdlUiEsc(p.nev)} <span style="font-weight:400;color:var(--muted,#aaa);">(${pdlUiEsc(cleanTeam)})</span></div>
+              <div style="box-sizing:border-box;min-width:0;padding:9px;border-radius:8px;border:1px solid var(--border,#444);background:var(--surface-elevated,#262626);font-size:0.82rem;">
+                <div style="font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;">[${p.side}] ${pdlUiEsc(p.nev)} <span style="font-weight:400;color:var(--muted,#aaa);">(${pdlUiEsc(cleanTeam)})</span></div>
                 <div style="display:flex;flex-wrap:wrap;gap:5px;">
                   <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_170">+170+ (${stObj.d_170})</button>
                   <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_140">+140+ (${stObj.d_140})</button>
@@ -424,7 +413,7 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
         <input id="pdl12-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Új PIN (4–8 számjegy)"
           value="${pdlUiEsc(pdlUiState.newPinInput)}"
-          style="padding:7px 10px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+          style="box-sizing:border-box;max-width:100%;padding:7px 10px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
         <button type="button" data-pdl12-action="save-pin"
           style="padding:7px 12px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);cursor:pointer;">
           PIN mentése
@@ -595,11 +584,6 @@ function pdlUiBindEventsOnce(containerId) {
       pdlRenderLeague12UI(pdlUiState.containerId);
       return;
     }
-    if (ev.target.id === "pdl12-board") {
-      pdlBlockState.activeBoard = ev.target.value || "1-es tábla";
-      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      return;
-    }
 
     const lineupEl = ev.target.closest("[data-pdl12-lineup-side]");
     if (lineupEl) {
@@ -645,7 +629,7 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
   }
 
   host.innerHTML = `
-    <div class="pdl12-wrapper">
+    <div class="pdl12-wrapper" style="box-sizing:border-box;width:100%;max-width:100%;overflow-x:clip;">
       ${pdlUiRenderLineupAndSwaps()}
       ${pdlUiRender12Grid()}
       ${pdlUiRenderActiveSlotExtrasAndMerge()}
