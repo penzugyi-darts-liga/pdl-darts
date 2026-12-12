@@ -240,6 +240,9 @@ function pdlUiRenderLineupAndSwaps() {
   const stRef = pdlBlockState;
   const hRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(stRef.hazaiCsapat) : ["???"];
   const vRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(stRef.vendegCsapat) : ["???"];
+  const alreadyCompleted = typeof pdlIsCurrentTeamMatchupCompleted === "function"
+    ? pdlIsCurrentTeamMatchupCompleted()
+    : false;
 
   const pickerBtnStyle = "box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#555));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;font-weight:700;cursor:pointer;text-align:left;";
 
@@ -333,26 +336,32 @@ function pdlUiRenderLineupAndSwaps() {
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
-        ${PDL_BLOCKS_CFG.blocks.map(blk => {
-          const isOpen = Boolean(pdlUiState.openBlocks[blk.id]);
-          return `
-            <div style="box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
-              <button type="button" data-pdl12-toggle-block="${blk.id}"
-                style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;">
-                <span>${pdlUiEsc(blk.label)}</span>
-                <span>${isOpen ? "▾" : "▸"}</span>
-              </button>
-              ${isOpen ? `
-                <div style="margin-top:8px;">
-                  ${renderPosStack("hazai", blk.id, blk.canSwap)}
-                  ${renderPosStack("vendeg", blk.id, blk.canSwap)}
-                </div>
-              ` : ""}
-            </div>
-          `;
-        }).join("")}
-      </div>
+      ${alreadyCompleted ? `
+        <div style="padding:10px 12px;border-radius:8px;border:1px solid var(--accent,#2196f3);background:var(--surface-elevated,#262626);font-size:0.84rem;color:var(--text,#fff);">
+          Ez a csapat-összeállítás (${pdlUiEsc(stRef.hazaiCsapat)} vs ${pdlUiEsc(stRef.vendegCsapat)}, ${pdlUiEsc(stRef.fordulo)}) már lejátszott — az újabb blokkbeállítás már nem szükséges.
+        </div>
+      ` : `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+          ${PDL_BLOCKS_CFG.blocks.map(blk => {
+            const isOpen = Boolean(pdlUiState.openBlocks[blk.id]);
+            return `
+              <div style="box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
+                <button type="button" data-pdl12-toggle-block="${blk.id}"
+                  style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;">
+                  <span>${pdlUiEsc(blk.label)}</span>
+                  <span>${isOpen ? "▾" : "▸"}</span>
+                </button>
+                ${isOpen ? `
+                  <div style="margin-top:8px;">
+                    ${renderPosStack("hazai", blk.id, blk.canSwap)}
+                    ${renderPosStack("vendeg", blk.id, blk.canSwap)}
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `}
     </div>
   `;
 }
@@ -551,8 +560,7 @@ function pdlUiBindEventsOnce(containerId) {
       pdlUiOpenPicker("Forduló választása", pdlUiGetAvailableRounds(), pdlBlockState.fordulo, picked => {
         if (!picked) return;
         pdlBlockState.fordulo = picked;
-        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        if (typeof pdlOnTeamOrRoundChanged === "function") pdlOnTeamOrRoundChanged(null, null);
         pdlRenderLeague12UI(pdlUiState.containerId);
       });
       return;
@@ -561,9 +569,11 @@ function pdlUiBindEventsOnce(containerId) {
     if (ev.target.closest("#pdl12-hazai-btn")) {
       const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
       pdlUiOpenPicker("Hazai csapat választása", opts, pdlBlockState.hazaiCsapat, picked => {
-        pdlBlockState.hazaiCsapat = picked;
-        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        if (typeof pdlOnTeamOrRoundChanged === "function") {
+          pdlOnTeamOrRoundChanged("hazai", picked);
+        } else {
+          pdlBlockState.hazaiCsapat = picked;
+        }
         pdlRenderLeague12UI(pdlUiState.containerId);
       });
       return;
@@ -572,9 +582,11 @@ function pdlUiBindEventsOnce(containerId) {
     if (ev.target.closest("#pdl12-vendeg-btn")) {
       const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
       pdlUiOpenPicker("Vendég csapat választása", opts, pdlBlockState.vendegCsapat, picked => {
-        pdlBlockState.vendegCsapat = picked;
-        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        if (typeof pdlOnTeamOrRoundChanged === "function") {
+          pdlOnTeamOrRoundChanged("vendeg", picked);
+        } else {
+          pdlBlockState.vendegCsapat = picked;
+        }
         pdlRenderLeague12UI(pdlUiState.containerId);
       });
       return;
