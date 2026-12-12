@@ -702,16 +702,21 @@ function pdlUiBindEventsOnce(containerId) {
       const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
 
       pdlUiOpenPicker(`${pNum}. játékos választása`, opts, curVal, picked => {
+        const cur1 = pdlBlockState.lineups?.[side]?.[1] || { 1: "", 2: "", 3: "" };
         if (bNum === 1) {
-          const cur = pdlBlockState.lineups[side][1] || { 1: "", 2: "", 3: "" };
-          const next1 = pNum === 1 ? picked : cur[1];
-          const next2 = pNum === 2 ? picked : cur[2];
-          const next3 = pNum === 3 ? picked : cur[3];
+          const next1 = pNum === 1 ? picked : cur1[1];
+          const next2 = pNum === 2 ? picked : cur1[2];
+          const next3 = pNum === 3 ? picked : cur1[3];
           if (typeof pdlSetStartingLineup === "function") {
             pdlSetStartingLineup(side, next1, next2, next3);
           } else {
             pdlBlockState.lineups[side][1] = { 1: next1, 2: next2, 3: next3 };
           }
+          pdlBlockState.lineups[side][1][pNum] = typeof pdlNormalizePlayer === "function"
+            ? pdlNormalizePlayer(picked, side === "hazai" ? pdlBlockState.hazaiCsapat : pdlBlockState.vendegCsapat)
+            : picked;
+          if (typeof pdlRefreshPendingSlots === "function") pdlRefreshPendingSlots();
+          if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
         } else if (typeof pdlSwapPlayerAtBlock === "function") {
           pdlSwapPlayerAtBlock(side, bNum, pNum, picked);
         }
