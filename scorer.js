@@ -125,11 +125,14 @@ function extractShortPlayerPart(name) {
   return normName(parts.length > 1 ? parts[parts.length - 1] : s);
 }
 
-function getActiveThrowerFullName(p, isDoubles) {
-  if (!p) return "";
-  if (!isDoubles) return normName(p.fullName || "");
-  const picked = p.activeThrower === 2 ? p.fullName2 : p.fullName;
-  return normName(picked || p.fullName || p.fullName2 || "");
+function getAllSidePlayerNames(p, isDoubles) {
+  if (!p) return [];
+  if (!isDoubles) {
+    const n1 = normName(p.fullName || "");
+    return n1 && n1 !== "???" ? [n1] : [];
+  }
+  const list = [normName(p.fullName || ""), normName(p.fullName2 || "")].filter(n => n && n !== "???");
+  return Array.from(new Set(list));
 }
 
 function getPlayerDisplayName(p, isDoubles, started) {
@@ -315,6 +318,29 @@ function persistScorerLiveState() {
   saveCurrentMatchupSnapshot();
 }
 
+function buildSideExtraEntries(playerObj, fallbackNamesArr, teamCode) {
+  const cleanT = normTeam(teamCode);
+  const names = Array.from(new Set([
+    ...getAllSidePlayerNames(playerObj, sc.isDoubles),
+    ...((fallbackNamesArr || []).map(n => normName(n)).filter(n => n && n !== "???"))
+  ]));
+  const d170 = Number(playerObj.count170Plus) || 0;
+  const d140 = Number(playerObj.count140Plus) || 0;
+  const do100 = Number(playerObj.countDO100Plus) || 0;
+  const co70 = Number(playerObj.countDO70Plus) || 0;
+  const extraPont = (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1);
+
+  return names.map(nev => ({
+    nev,
+    csapat: cleanT,
+    d_170: d170,
+    d_140: d140,
+    do_100: do100,
+    co_70: co70,
+    extra_pont: extraPont
+  }));
+}
+
 function saveCompletedMatchToLeague12Slot() {
   const slotNum = Number(sc.leagueSlotNum);
   if (!slotNum || typeof pdlGetSlot !== "function") return;
@@ -334,29 +360,13 @@ function saveCompletedMatchToLeague12Slot() {
   rec.v_max_kiszallo = Number(sc.p2.highestCheckout) || 0;
 
   const nextStats = { ...(rec.playerStats || {}) };
-  const addStatsForSide = (playerObj, namesArr, teamCode) => {
-    const cleanT = normTeam(teamCode);
-    const list = (namesArr || []).filter(n => n && n !== "???");
-    const targetName = list[0] || getActiveThrowerFullName(playerObj, sc.isDoubles) || normName(playerObj.fullName);
-    if (!targetName || targetName === "???") return;
-    const key = `${cleanT}|${targetName}`.toLowerCase();
-    const d170 = Number(playerObj.count170Plus) || 0;
-    const d140 = Number(playerObj.count140Plus) || 0;
-    const do100 = Number(playerObj.countDO100Plus) || 0;
-    const co70 = Number(playerObj.countDO70Plus) || 0;
-    nextStats[key] = {
-      nev: targetName,
-      csapat: cleanT,
-      d_170: d170,
-      d_140: d140,
-      do_100: do100,
-      co_70: co70,
-      extra_pont: (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1)
-    };
-  };
-
-  addStatsForSide(sc.p1, rec.hPlayers, hTeam);
-  addStatsForSide(sc.p2, rec.vPlayers, vTeam);
+  for (const entry of [
+    ...buildSideExtraEntries(sc.p1, rec.hPlayers, hTeam),
+    ...buildSideExtraEntries(sc.p2, rec.vPlayers, vTeam)
+  ]) {
+    const key = `${entry.csapat}|${entry.nev}`.toLowerCase();
+    nextStats[key] = entry;
+  }
   rec.playerStats = nextStats;
 
   if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
@@ -494,31 +504,12 @@ function buildScorerMatchPayload() {
   const p1Avg = Number(calcPlayerAvg(sc.p1).toFixed(2));
   const p2Avg = Number(calcPlayerAvg(sc.p2).toFixed(2));
 
-  const extraStats = [];
-  const p1Ex = (sc.p1.count170Plus * 2) + (sc.p1.countDO100Plus * 2) + (sc.p1.count140Plus * 1) + (sc.p1.countDO70Plus * 1);
-  if (sc.p1.count170Plus > 0 || sc.p1.count140Plus > 0 || sc.p1.countDO100Plus > 0 || sc.p1.countDO70Plus > 0) {
-    extraStats.push({
-      nev: getActiveThrowerFullName(sc.p1, sc.isDoubles) || normName(sc.p1.fullName || p1Name),
-      csapat: normTeam(sc.p1.teamName),
-      d_170: sc.p1.count170Plus,
-      d_140: sc.p1.count140Plus,
-      do_100: sc.p1.countDO100Plus,
-      co_70: sc.p1.countDO70Plus,
-      extra_pont: p1Ex
-    });
-  }
-  const p2Ex = (sc.p2.count170Plus * 2) + (sc.p2.countDO100Plus * 2) + (sc.p2.count140Plus * 1) + (sc.p2.countDO70Plus * 1);
-  if (sc.p2.count170Plus > 0 || sc.p2.count140Plus > 0 || sc.p2.countDO100Plus > 0 || sc.p2.countDO70Plus > 0) {
-    extraStats.push({
-      nev: getActiveThrowerFullName(sc.p2, sc.isDoubles) || normName(sc.p2.fullName || p2Name),
-      csapat: normTeam(sc.p2.teamName),
-      d_170: sc.p2.count170Plus,
-      d_140: sc.p2.count140Plus,
-      do_100: sc.p2.countDO100Plus,
-      co_70: sc.p2.countDO70Plus,
-      extra_pont: p2Ex
-    });
-  }
+  const extraStats = [
+    ...buildSideExtraEntries(sc.p1, [], sc.p1.teamName),
+    ...buildSideExtraEntries(sc.p2, [], sc.p2.teamName)
+  ].filter(item =>
+    item.d_170 > 0 || item.d_140 > 0 || item.do_100 > 0 || item.co_70 > 0 || sc.isDoubles
+  );
 
   return {
     forras: "web_scorer_501",
