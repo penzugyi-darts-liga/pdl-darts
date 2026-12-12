@@ -22,7 +22,6 @@ const pdlUiState = {
   _bound: false
 };
 
-// Külső bekötő (ha a scorer.js-ből átadsz egy { setMatchup, render } objektumot)
 window.pdlRegisterScorerBridge = function pdlRegisterScorerBridge(bridgeObj) {
   pdlUiState.scorerBridge = bridgeObj && typeof bridgeObj === "object" ? bridgeObj : null;
 };
@@ -317,6 +316,7 @@ function pdlUiRender12Grid() {
           const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
           if (!rec) return "";
           const isSelected = Number(stRef.activeSlot) === slotNum;
+          const isDone = rec.status === "completed" || rec.status === "forfeit_missing";
           const hasMissing = (rec.hPlayers || []).some(pdlIsMissingPlayer) || (rec.vPlayers || []).some(pdlIsMissingPlayer);
           const statusBadge = rec.status === "forfeit_missing"
             ? `Játék nélkül (${rec.eredmeny})`
@@ -337,15 +337,22 @@ function pdlUiRender12Grid() {
                 <div><strong>V:</strong> ${pdlUiEsc(rec.vendeg)}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-                <button type="button" data-pdl12-select-slot="${slotNum}"
-                  style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);font-size:0.78rem;cursor:pointer;">
-                  Kiválaszt
-                </button>
+                ${isDone ? `
+                  <button type="button" disabled
+                    style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.75;cursor:default;">
+                    Lejátszott
+                  </button>
+                ` : `
+                  <button type="button" data-pdl12-select-slot="${slotNum}"
+                    style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);font-size:0.78rem;cursor:pointer;">
+                    Kiválaszt
+                  </button>
+                `}
                 <button type="button" data-pdl12-save-slot="${slotNum}"
                   style="padding:5px 9px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.78rem;cursor:pointer;">
                   JSON mentés
                 </button>
-                ${hasMissing && rec.status !== "forfeit_missing" ? `
+                ${hasMissing && !isDone ? `
                   <button type="button" data-pdl12-forfeit-slot="${slotNum}"
                     style="padding:5px 9px;border-radius:6px;border:none;background:#e65100;color:#fff;font-size:0.78rem;cursor:pointer;">
                     ??? → 2:0
@@ -506,7 +513,10 @@ function pdlUiBindEventsOnce(containerId) {
     const selSlotEl = ev.target.closest("[data-pdl12-select-slot]");
     if (selSlotEl) {
       const sNum = Number(selSlotEl.getAttribute("data-pdl12-select-slot")) || 1;
+      const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : null;
+      if (rec && (rec.status === "completed" || rec.status === "forfeit_missing")) return;
       pdlBlockState.activeSlot = sNum;
+      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
       if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
       pdlUiSyncToLegacyScorer(sNum);
       return;
@@ -559,30 +569,35 @@ function pdlUiBindEventsOnce(containerId) {
       pdlBlockState.szakasz = ev.target.value === "rajatszas" ? "rajatszas" : "alapszakasz";
       if (pdlBlockState.szakasz === "rajatszas" && !pdlBlockState.ag) pdlBlockState.ag = "felso";
       if (pdlBlockState.szakasz === "alapszakasz") pdlBlockState.ag = "";
+      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
       if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
       pdlRenderLeague12UI(pdlUiState.containerId);
       return;
     }
     if (ev.target.id === "pdl12-ag") {
       pdlBlockState.ag = ev.target.value === "also" ? "also" : "felso";
+      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
       if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
       pdlRenderLeague12UI(pdlUiState.containerId);
       return;
     }
     if (ev.target.id === "pdl12-fordulo") {
       pdlBlockState.fordulo = ev.target.value;
+      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
       if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
       pdlRenderLeague12UI(pdlUiState.containerId);
       return;
     }
     if (ev.target.id === "pdl12-hazai") {
       pdlBlockState.hazaiCsapat = ev.target.value;
+      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
       if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
       pdlRenderLeague12UI(pdlUiState.containerId);
       return;
     }
     if (ev.target.id === "pdl12-vendeg") {
       pdlBlockState.vendegCsapat = ev.target.value;
+      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
       if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
       pdlRenderLeague12UI(pdlUiState.containerId);
       return;
