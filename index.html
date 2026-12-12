@@ -12,15 +12,20 @@
       opacity: 0;
       pointer-events: none;
     }
+  <style>
+    body.app-booting {
+      opacity: 0;
+      pointer-events: none;
+    }
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    #view-scorer, #view-scorer * {
+      max-width: 100%;
+      box-sizing: border-box;
+    }
   </style>
-html, body {
-  max-width: 100%;
-  overflow-x: clip;
-}
-#view-scorer, #view-scorer * {
-  max-width: 100%;
-  box-sizing: border-box;
-}
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script>
     (function () {
