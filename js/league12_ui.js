@@ -1,4 +1,4 @@
-code = """// js/league12_ui.js
+// js/league12_ui.js
 // Önáló UI-réteg a 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), blokkhatári cserés,
 // "???" hiányzó játékos (2:0), PIN-zárolós és JSON-összefűzős funkciókhoz.
 // Visszafelé kompatibilis: nem írja felül a meglévő nézeteket és adatbetöltést.
@@ -22,6 +22,7 @@ const pdlUiState = {
   _bound: false
 };
 
+// Külső bekötő (ha a scorer.js-ből átadsz egy { setMatchup, render } objektumot)
 window.pdlRegisterScorerBridge = function pdlRegisterScorerBridge(bridgeObj) {
   pdlUiState.scorerBridge = bridgeObj && typeof bridgeObj === "object" ? bridgeObj : null;
 };
@@ -66,7 +67,7 @@ function pdlUiGetAvailableRounds() {
   const seen = new Set();
   if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound) {
     for (const key of cachedContext.calendarByRound.keys()) {
-      const label = key.replace(/\\b\\w/g, ch => ch.toLocaleUpperCase("hu"));
+      const label = key.replace(/\b\w/g, ch => ch.toLocaleUpperCase("hu"));
       if (!seen.has(label.toLowerCase())) {
         seen.add(label.toLowerCase());
         list.push(label);
@@ -141,16 +142,21 @@ function pdlUiSyncToLegacyScorer(slotNum) {
   const root = document.getElementById(pdlUiState.containerId);
   const legacyOut = document.getElementById("scorer-out");
   if (root) root.style.display = "none";
-  if (legacyOut) legacyOut.style.display = "block";
+  if (legacyOut) {
+    legacyOut.style.display = "block";
+    if (!legacyOut.innerHTML.trim() && typeof window.renderScorer === "function") {
+      window.renderScorer();
+    }
+  }
 
   if (typeof window.setView === "function" && typeof st !== "undefined" && st.view !== "scorer") {
     window.setView("scorer");
   }
 
   if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.render === "function") {
-    pdlUiState.scorerBridge.render();
+    requestAnimationFrame(() => pdlUiState.scorerBridge.render());
   } else if (typeof window.renderScorer === "function") {
-    window.renderScorer();
+    requestAnimationFrame(() => window.renderScorer());
   }
 }
 
@@ -633,7 +639,3 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
     </div>
   `;
 }
-"""
-with open("league12_ui.js", "w", encoding="utf-8") as f:
-    f.write(code)
-print("Saved league12_ui.js, lines:", len(code.splitlines()))
