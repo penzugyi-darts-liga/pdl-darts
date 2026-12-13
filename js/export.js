@@ -157,7 +157,9 @@ function formatXlsxTimestamp() {
 }
 
 function isInAppBrowser() {
-  const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent)
+    ? navigator.userAgent
+    : "";
   return /FBAN|FBAV|Messenger|Instagram|Line\/|wv\)/i.test(ua);
 }
 
@@ -174,35 +176,182 @@ function triggerDataUriDownload(dataUrl, fileName) {
   }, 1500);
 }
 
+function base64ToUint8Array(base64Str) {
+  const binaryStr = atob(base64Str);
+  const bytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    bytes[i] = binaryStr.charCodeAt(i);
+  }
+  return bytes;
+}
+
 function deliverXlsxWorkbook(wb, fileName) {
   const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const base64Str = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
   const dataUrl = `data:${mimeType};base64,${base64Str}`;
 
-  triggerDataUriDownload(dataUrl, fileName);
+  let shareFileObj = null;
+  let canShareFiles = false;
+
+  // Az Excel-fájl File objektumának létrehozása.
+  try {
+    if (typeof File !== "undefined") {
+      const bytes = base64ToUint8Array(base64Str);
+      const xlsxBlob = new Blob([bytes], { type: mimeType });
+      shareFileObj = new File([xlsxBlob], fileName, { type: mimeType });
+
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.canShare === "function"
+      ) {
+        canShareFiles = Boolean(navigator.canShare({ files: [shareFileObj] }));
+      }
+    }
+  } catch (err) {
+    console.error("Excel-megosztási fájl létrehozási hiba:", err);
+    shareFileObj = null;
+    canShareFiles = false;
+  }
+
+  const hasShareMethod =
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function";
+
+  const canUseShare = hasShareMethod && canShareFiles;
 
   const inAppHint = isInAppBrowser()
     ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(211,47,47,0.12);color:#c62828;font-size:0.8rem;">
-         Alkalmazáson belüli böngészőben a letöltés korlátozott lehet. Ha nem indul el, a <b>⋮ / …</b> menüben válaszd a <b>Megnyitás böngészőben</b> opciót!
+         Alkalmazáson belüli böngészőben a megosztás korlátozott lehet. Ha nem működik, a <b>⋮ / …</b> menüben válaszd a <b>Megnyitás böngészőben</b> lehetőséget!
        </div>`
     : "";
+
+  const shareUnavailableHint = !canUseShare
+    ? `<div style="margin-top:8px;font-size:0.78rem;color:#8a5a00;">
+         Ebben a böngészőben az Excel-fájl közvetlen megosztása nem támogatott. A fájlt a Letöltés gombbal tudod elmenteni, majd más alkalmazásból megosztani.
+       </div>`
+    : "";
+
+  // A letöltési lehetőség változatlanul megmarad.
+  triggerDataUriDownload(dataUrl, fileName);
 
   openModal(
     "Excel letöltés",
     `
       <div style="font-size:0.85rem;line-height:1.45;">
         <div>A fájl elkészült: <b>${esc(fileName)}</b></div>
-        <div class="muted" style="margin-top:4px;">Ha a letöltés nem indult el automatikusan, kattints az alábbi gombra:</div>
-        <div style="margin-top:12px;text-align:center;">
+        <div class="muted" style="margin-top:4px;">Ha a letöltés nem indult el automatikusan, válassz az alábbiak közül:</div>
+        <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
           <a href="${dataUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:9px 16px;">Letöltés</a>
+          ${canUseShare ? `<button type="button" class="btn-secondary" id="xlsx-share-btn" style="padding:9px 16px;font-weight:800;">Megosztás</button>` : ""}
         </div>
+        <div id="xlsx-share-status" class="muted" style="margin-top:8px;text-align:center;font-size:0.78rem;word-break:break-word;"></div>
+        ${shareUnavailableHint}
         ${inAppHint}
       </div>
     `,
     `<button type="button" class="btn-secondary" id="modal-ok-btn">Bezár</button>`
   );
-}
 
+  if (canUseShare) {
+    const shareBtn = document.getElementById("xlsx-share-btn");
+    const statusEl = document.getElementById("xlsx-share-status");
+
+    if (shareBtn) {
+      shareBtn.addEventListener("click", async ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+
+        if (!shareFileObj) {
+          if (statusEl) {
+            statusEl.textContent = "Hiba: Az Excel-fájl nem jött létre.";
+          }
+          return;
+        }
+
+        if (!window.isSecureContext) {
+          if (statusEl) {
+            statusEl.textContent = "A fájlmegosztáshoz biztonságos HTTPS-kapcsolat szükséges.";
+          }
+          return;
+        }
+
+        // Diagnosztikai adatok a böngészőkonzolhoz.
+        const isIframe = window.top !== window.self;
+        const policy = document.permissionsPolicy || document.featurePolicy;
+        let webShareAllowed = "nem ellenőrizhető";
+
+        try {
+          if (policy && typeof policy.allowsFeature === "function") {
+            webShareAllowed = String(policy.allowsFeature("web-share"));
+          }
+        } catch (policyError) {
+          console.warn("A web-share jogosultság nem kérdezhető le:", policyError);
+        }
+
+        console.log("Excel-megosztás diagnosztika:", {
+          secureContext: window.isSecureContext,
+          isIframe,
+          userActivation: navigator.userActivation
+            ? navigator.userActivation.isActive
+            : "nem támogatott",
+          canShareFiles,
+          webShareAllowed
+        });
+
+        try {
+          shareBtn.disabled = true;
+          shareBtn.textContent = "Megosztás...";
+
+          // Fontos: a navigator.share() közvetlenül a felhasználói kattintás
+          // eseménykezelőjében indul el, nem egy későbbi időzített műveletből.
+          const sharePromise = navigator.share({
+            files: [shareFileObj],
+            title: fileName
+          });
+
+          await sharePromise;
+
+          if (statusEl) {
+            statusEl.textContent = "A megosztás sikeresen elindult.";
+          }
+        } catch (err) {
+          console.error("Excel-megosztási hiba:", err);
+
+          if (err && err.name === "AbortError") {
+            if (statusEl) {
+              statusEl.textContent = "A megosztást megszakítottad.";
+            }
+          } else {
+            let reason = "";
+
+            if (err && err.name === "NotAllowedError") {
+              reason = "A böngésző vagy az oldal környezete megtagadta a megosztási engedélyt. ";
+              if (isIframe) {
+                reason += "Mivel az oldal iframe-ben fut, a beágyazó oldalnak engedélyeznie kell a web-share funkciót. ";
+              }
+              if (webShareAllowed === "false") {
+                reason += "A web-share jogosultsági szabályzat tiltja a megosztást. ";
+              }
+            } else if (err && err.name === "TypeError") {
+              reason = "A böngésző nem tudta feldolgozni a megosztandó fájlt. ";
+            }
+
+            if (statusEl) {
+              statusEl.textContent =
+                `Hiba (${err?.name || "Ismeretlen hiba"}): ` +
+                reason +
+                `${err?.message || String(err)}. ` +
+                "A fájl ettől függetlenül letölthető.";
+            }
+          }
+        } finally {
+          shareBtn.disabled = false;
+          shareBtn.textContent = "Megosztás";
+        }
+      });
+    }
+  }
+}
 async function exportExcelData() {
   const d = st.data;
   if (!d) {
