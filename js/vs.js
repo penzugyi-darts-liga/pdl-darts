@@ -14,10 +14,10 @@ function getTeamRecentCodes(teamName, rawMatches) {
 
 function getVsPlayerNameFontSize(name) {
   const len = String(name || "").trim().length;
-  if (len >= 25) return "0.72rem";
-  if (len >= 20) return "0.78rem";
-  if (len >= 16) return "0.84rem";
-  return "0.92rem";
+  if (len >= 24) return "0.70rem";
+  if (len >= 18) return "0.75rem";
+  if (len >= 14) return "0.79rem";
+  return "0.82rem";
 }
 
 function renderVs() {
@@ -57,16 +57,16 @@ function renderVs() {
     const nameFontSize = getVsPlayerNameFontSize(p.name);
     return `
       <div class="vs-p-card neu-card ${isFavoriteMatch(p.name, p.team) ? "fav-highlight" : ""}" style="min-width:0;box-sizing:border-box;">
-        <div class="vs-p-head" style="min-width:0;">
-          <span class="vs-p-rank">#${p.rank}</span>
-          <span class="vs-p-name" style="font-size:${nameFontSize};line-height:1.2;min-width:0;overflow-wrap:anywhere;">${esc(p.name)}</span>
+        <div class="vs-p-head" style="min-width:0;align-items:flex-start;">
+          <span class="vs-p-rank" style="font-size:0.72rem;flex-shrink:0;">#${p.rank}</span>
+          <span class="vs-p-name" style="font-size:${nameFontSize};line-height:1.22;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word;text-overflow:clip;">${esc(p.name)}</span>
         </div>
         <div class="vs-p-mini">
-          <div><div class="tds-lbl">PONT</div><div class="tds-val">${p.pts}</div></div>
+          <div><div class="tds-lbl" style="font-size:0.62rem;">PONT</div><div class="tds-val" style="font-size:0.84rem;">${p.pts}</div></div>
           ${showAvg
-            ? `<div><div class="tds-lbl">ÁTLAG</div><div class="tds-val">${fmtOneDec(p.avg)}</div></div>`
-            : `<div><div class="tds-lbl">GYŐZ</div><div class="tds-val">${p.wins}</div></div>`}
-          <div><div class="tds-lbl">L+/-</div><div class="tds-val">${fmtDiff(p.diff)}</div></div>
+            ? `<div><div class="tds-lbl" style="font-size:0.62rem;">ÁTLAG</div><div class="tds-val" style="font-size:0.84rem;">${fmtOneDec(p.avg)}</div></div>`
+            : `<div><div class="tds-lbl" style="font-size:0.62rem;">GYŐZ</div><div class="tds-val" style="font-size:0.84rem;">${p.wins}</div></div>`}
+          <div><div class="tds-lbl" style="font-size:0.62rem;">L+/-</div><div class="tds-val" style="font-size:0.84rem;">${fmtDiff(p.diff)}</div></div>
         </div>
       </div>
     `;
