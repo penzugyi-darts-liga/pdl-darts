@@ -74,9 +74,29 @@ function pdlUiSetStatus(msg) {
 
 function pdlUiGetPickerBtnStyle(hasSelection, extraCss = "") {
   const activeHighlight = hasSelection
-    ? "border-color:var(--accent,#2196f3);background:rgba(33,150,243,0.14);box-shadow:0 0 0 1px rgba(33,150,243,0.35);"
+    ? "border-color:var(--accent,#8b4513);background:rgba(139,69,19,0.12);"
     : "";
   return `box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#555));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;font-weight:700;cursor:pointer;text-align:left;${activeHighlight}${extraCss}`;
+}
+
+function pdlUiApplyListHighlight(btn) {
+  const list = btn.parentElement;
+  if (list) {
+    list.querySelectorAll(".compact-round-option").forEach(el => {
+      el.classList.remove("active");
+      el.style.background = "";
+      el.style.borderLeft = "";
+      el.style.fontWeight = "";
+      const mark = el.querySelector("[data-pdl12-mark]");
+      if (mark) mark.textContent = "";
+    });
+  }
+  btn.classList.add("active");
+  btn.style.background = "rgba(139,69,19,0.2)";
+  btn.style.borderLeft = "4px solid var(--accent,#8b4513)";
+  btn.style.fontWeight = "900";
+  const mark = btn.querySelector("[data-pdl12-mark]");
+  if (mark) mark.textContent = "✓ Kiválasztva";
 }
 
 function pdlUiOpenPicker(title, items, currentValue, onSelect) {
@@ -87,9 +107,9 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
       const isSel = String(val) === String(currentValue) && String(val) !== "";
       return `
         <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-pdl12-pick-idx="${idx}"
-          style="${isSel ? "background:rgba(33,150,243,0.18);border-left:4px solid var(--accent,#2196f3);font-weight:900;" : ""}">
+          style="${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent,#8b4513);font-weight:900;" : ""}">
           <span>${pdlUiEsc(lbl)}</span>
-          <span style="font-weight:900;color:var(--accent,#2196f3);">${isSel ? "✓ Kiválasztva" : ""}</span>
+          <span data-pdl12-mark="1" style="font-weight:900;color:var(--accent,#8b4513);">${isSel ? "✓ Kiválasztva" : ""}</span>
         </button>
       `;
     }).join("");
@@ -114,11 +134,14 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
       btn.onclick = ev => {
         ev.preventDefault();
         ev.stopPropagation();
+        pdlUiApplyListHighlight(btn);
         const idx = Number(btn.getAttribute("data-pdl12-pick-idx"));
         const chosen = items[idx];
         const pickedVal = typeof chosen === "string" ? chosen : (chosen?.value ?? "");
-        if (typeof closeModal === "function") closeModal();
-        onSelect(pickedVal);
+        setTimeout(() => {
+          if (typeof closeModal === "function") closeModal();
+          onSelect(pickedVal);
+        }, 120);
       };
     });
     return;
@@ -380,7 +403,7 @@ function pdlUiRenderLineupAndSwaps() {
                   data-pdl12-pick-id="${pickId}"
                   ${disabled ? "disabled" : ""}
                   style="${pdlUiGetPickerBtnStyle(hasVal, `opacity:${disabled ? "0.6" : "1"};cursor:${disabled ? "default" : "pointer"};`)}">
-                  <span>${hasVal ? `✓ ${pdlUiEsc(curVal)}` : "— Válassz —"}</span>
+                  <span>${pdlUiEsc(curVal || "— Válassz —")}</span>
                   <span>▾</span>
                 </button>
               </div>
@@ -399,7 +422,7 @@ function pdlUiRenderLineupAndSwaps() {
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Szakasz</span>
           <button type="button" id="pdl12-szakasz-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.szakasz))}">
-            <span>✓ ${stRef.szakasz === "rajatszas" ? "Rájátszás" : "Alapszakasz"}</span>
+            <span>${stRef.szakasz === "rajatszas" ? "Rájátszás" : "Alapszakasz"}</span>
             <span>▾</span>
           </button>
         </div>
@@ -408,7 +431,7 @@ function pdlUiRenderLineupAndSwaps() {
           <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
             <span>Ág</span>
             <button type="button" id="pdl12-ag-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.ag))}">
-              <span>✓ ${pdlUiEsc(agLabel)}</span>
+              <span>${pdlUiEsc(agLabel)}</span>
               <span>▾</span>
             </button>
           </div>
@@ -417,7 +440,7 @@ function pdlUiRenderLineupAndSwaps() {
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Forduló</span>
           <button type="button" id="pdl12-fordulo-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.fordulo))}">
-            <span>✓ ${pdlUiEsc(stRef.fordulo)}</span>
+            <span>${pdlUiEsc(stRef.fordulo)}</span>
             <span>▾</span>
           </button>
         </div>
@@ -425,7 +448,7 @@ function pdlUiRenderLineupAndSwaps() {
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Hazai csapat</span>
           <button type="button" id="pdl12-hazai-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.hazaiCsapat))}">
-            <span>${stRef.hazaiCsapat ? `✓ ${pdlUiEsc(stRef.hazaiCsapat)}` : "— Válassz —"}</span>
+            <span>${pdlUiEsc(stRef.hazaiCsapat || "— Válassz —")}</span>
             <span>▾</span>
           </button>
         </div>
@@ -433,7 +456,7 @@ function pdlUiRenderLineupAndSwaps() {
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Vendég csapat</span>
           <button type="button" id="pdl12-vendeg-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.vendegCsapat))}">
-            <span>${stRef.vendegCsapat ? `✓ ${pdlUiEsc(stRef.vendegCsapat)}` : "— Válassz —"}</span>
+            <span>${pdlUiEsc(stRef.vendegCsapat || "— Válassz —")}</span>
             <span>▾</span>
           </button>
         </div>
@@ -503,9 +526,9 @@ function pdlUiRender12Grid() {
                 <strong>#${slotNum} · ${rec.type === "paros" ? "PÁROS" : "EGYES"} (B${rec.block})</strong>
                 <span>${pdlUiEsc(statusBadge)}</span>
               </div>
-              <div style="font-size:0.88rem;line-height:1.45;overflow-wrap:anywhere;">
-                <div><strong>H:</strong> <span style="display:inline-block;padding:1px 6px;border-radius:5px;background:rgba(33,150,243,0.16);border:1px solid rgba(33,150,243,0.4);font-weight:700;">${pdlUiEsc(rec.hazai)}</span></div>
-                <div style="margin-top:3px;"><strong>V:</strong> <span style="display:inline-block;padding:1px 6px;border-radius:5px;background:rgba(33,150,243,0.16);border:1px solid rgba(33,150,243,0.4);font-weight:700;">${pdlUiEsc(rec.vendeg)}</span></div>
+              <div style="font-size:0.88rem;line-height:1.35;overflow-wrap:anywhere;">
+                <div><strong>H:</strong> ${pdlUiEsc(rec.hazai)}</div>
+                <div><strong>V:</strong> ${pdlUiEsc(rec.vendeg)}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
                 ${isDone ? `
