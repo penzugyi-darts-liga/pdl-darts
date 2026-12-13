@@ -221,8 +221,8 @@ function bindNameAutocomplete(inputEl, listEl) {
       const isPicked = inputEl.value.trim().toLowerCase() === m.value.toLowerCase();
       return `
         <button type="button" class="suggest-item ${isPicked ? "active" : ""}" data-pick-val="${esc(m.value)}"
-          style="${isPicked ? "background:rgba(139,69,19,0.18);border-left:4px solid var(--accent);font-weight:900;" : ""}">
-          <span>${isPicked ? `✓ ${esc(m.value)}` : esc(m.value)}</span>
+          style="${isPicked ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
+          <span>${esc(m.value)}</span>
           <span class="suggest-sub">${esc(m.sub)}</span>
         </button>
       `;
@@ -273,8 +273,8 @@ function updateRankingSearchSuggestions() {
     const isPicked = qInput.value.trim().toLowerCase() === m.value.toLowerCase();
     return `
       <button type="button" class="suggest-item ${isPicked ? "active" : ""}" data-qpick="${esc(m.value)}"
-        style="${isPicked ? "background:rgba(139,69,19,0.18);border-left:4px solid var(--accent);font-weight:900;" : ""}">
-        <span>${isPicked ? `✓ ${esc(m.value)}` : esc(m.value)}</span>
+        style="${isPicked ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
+        <span>${esc(m.value)}</span>
         <span class="suggest-sub">${esc(m.sub)}</span>
       </button>
     `;
@@ -338,7 +338,7 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
       <button type="button" class="compact-round-option ${active ? "active" : ""}" data-dd-val="${esc(val)}"
         style="${active ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
         <span>${esc(lbl)}</span>
-        <span style="font-weight:900;color:var(--accent);">${active ? "✓ Kiválasztva" : ""}</span>
+        <span data-dd-mark="1" style="font-weight:900;color:var(--accent);">${active ? "✓ Kiválasztva" : ""}</span>
       </button>
     `;
   }).join("");
@@ -352,30 +352,31 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
   document.querySelectorAll("[data-dd-val]").forEach(btn => {
     btn.addEventListener("click", () => {
+      const list = btn.parentElement;
+      if (list) {
+        list.querySelectorAll(".compact-round-option").forEach(el => {
+          el.classList.remove("active");
+          el.style.background = "";
+          el.style.borderLeft = "";
+          el.style.fontWeight = "";
+          const m = el.querySelector("[data-dd-mark]");
+          if (m) m.textContent = "";
+        });
+      }
+      btn.classList.add("active");
+      btn.style.background = "rgba(139,69,19,0.2)";
+      btn.style.borderLeft = "4px solid var(--accent)";
+      btn.style.fontWeight = "900";
+      const m = btn.querySelector("[data-dd-mark]");
+      if (m) m.textContent = "✓ Kiválasztva";
+
       const picked = btn.dataset.ddVal || "";
-      closeModal();
-      onSelect(picked);
+      setTimeout(() => {
+        closeModal();
+        onSelect(picked);
+      }, 120);
     });
   });
-}
-
-function syncPickerSelectionVisuals() {
-  const hBtn = document.getElementById("vs-home-btn");
-  const aBtn = document.getElementById("vs-away-btn");
-  const hLbl = document.getElementById("vs-home-label");
-  const aLbl = document.getElementById("vs-away-label");
-  if (hLbl) hLbl.textContent = st.vsHome ? `✓ ${st.vsHome}` : "Hazai Csapat";
-  if (aLbl) aLbl.textContent = st.vsAway ? `✓ ${st.vsAway}` : "Vendég Csapat";
-  if (hBtn) {
-    hBtn.style.borderColor = st.vsHome ? "var(--accent)" : "";
-    hBtn.style.background = st.vsHome ? "rgba(139,69,19,0.16)" : "";
-    hBtn.style.fontWeight = st.vsHome ? "900" : "";
-  }
-  if (aBtn) {
-    aBtn.style.borderColor = st.vsAway ? "var(--accent)" : "";
-    aBtn.style.background = st.vsAway ? "rgba(139,69,19,0.16)" : "";
-    aBtn.style.fontWeight = st.vsAway ? "900" : "";
-  }
 }
 
 function openWelcomeSetupModal() {
@@ -639,7 +640,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet ax</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet m</div>
         </div>
       `
     );
@@ -752,7 +753,10 @@ function fillTeams(players) {
   ])).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu"));
   cachedAllTeams = allTeams;
 
-  syncPickerSelectionVisuals();
+  const hLbl = document.getElementById("vs-home-label");
+  const aLbl = document.getElementById("vs-away-label");
+  if (hLbl) hLbl.textContent = st.vsHome || "Hazai Csapat";
+  if (aLbl) aLbl.textContent = st.vsAway || "Vendég Csapat";
 }
 
 function formatShortRoundHeader(rName) {
@@ -789,14 +793,12 @@ async function refresh() {
   renderRekord();
   renderVs();
   renderFixer();
-  syncPickerSelectionVisuals();
   syncHeaderBrandAndSeason();
 }
 
 applyTheme(st.themeKey);
 syncHeaderBrandAndSeason();
 syncResetPlayoffMenuItem();
-syncPickerSelectionVisuals();
 
 document.getElementById("brand-home")?.addEventListener("click", () => switchView("home"));
 document.getElementById("home-btn")?.addEventListener("click", e => {
@@ -929,7 +931,6 @@ document.getElementById("vs-home-btn")?.addEventListener("click", e => {
   openCompactDropdownModal("Hazai csapat", cachedAllTeams.map(t => ({ value: t, label: t })), st.vsHome, picked => {
     st.vsHome = picked;
     fillTeams(st.data ? st.data.players : []);
-    syncPickerSelectionVisuals();
     renderVs();
   });
 });
@@ -939,7 +940,6 @@ document.getElementById("vs-away-btn")?.addEventListener("click", e => {
   openCompactDropdownModal("Vendég csapat", cachedAllTeams.map(t => ({ value: t, label: t })), st.vsAway, picked => {
     st.vsAway = picked;
     fillTeams(st.data ? st.data.players : []);
-    syncPickerSelectionVisuals();
     renderVs();
   });
 });
