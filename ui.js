@@ -1,4 +1,5 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
+const UI_SELECTION_HOLD_MS = 500;
 
 const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
 const fmtOneDec = n => Number(n || 0).toFixed(1).replace(".", ",");
@@ -10,6 +11,21 @@ const trendHtml = t => {
   if (t < 0) return `<div class="trend-box trend-down"><span>▼</span><span>${t}</span></div>`;
   return `<div class="trend-box"><span>−</span><span>0</span></div>`;
 };
+
+function clearUiTextSelection() {
+  try {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
+  } catch {}
+}
+
+function applyNoSelectStyles() {
+  document.querySelectorAll(".round-picker-btn, .modal-backdrop, .modal-box, .compact-round-scroll, .compact-round-option, .suggest-list, .suggest-item").forEach(el => {
+    el.style.userSelect = "none";
+    el.style.webkitUserSelect = "none";
+    el.style.webkitTouchCallout = "none";
+  });
+}
 
 function hasCompletedOnboarding() {
   try {
@@ -310,15 +326,12 @@ function switchView(nextView) {
     renderScorer();
   }
 
+  applyNoSelectStyles();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function openModal(title, bodyHtml, footerHtml) {
-  try {
-    const sel = window.getSelection ? window.getSelection() : null;
-    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
-  } catch {}
-
+  clearUiTextSelection();
   document.getElementById("modal-title").innerHTML = title;
   document.getElementById("modal-body").innerHTML = bodyHtml;
   document.getElementById("modal-footer").innerHTML = footerHtml || `<button type="button" class="btn-primary" id="modal-ok-btn">OK</button>`;
@@ -329,19 +342,30 @@ function openModal(title, bodyHtml, footerHtml) {
     backdrop.style.webkitTouchCallout = "none";
     backdrop.classList.add("open");
   }
+  applyNoSelectStyles();
   document.getElementById("modal-ok-btn")?.addEventListener("click", closeModal);
 }
 
 function closeModal() {
-  try {
-    const sel = window.getSelection ? window.getSelection() : null;
-    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
-  } catch {}
+  clearUiTextSelection();
   document.getElementById("modal-backdrop").classList.remove("open");
 }
 
 document.getElementById("modal-backdrop")?.addEventListener("click", e => {
   if (e.target.id === "modal-backdrop") closeModal();
+});
+
+document.addEventListener("selectstart", ev => {
+  if (ev.target.closest(".round-picker-btn, .modal-backdrop, .modal-box, .compact-round-scroll, .compact-round-option, .suggest-list, .suggest-item")) {
+    ev.preventDefault();
+    clearUiTextSelection();
+  }
+});
+
+document.addEventListener("contextmenu", ev => {
+  if (ev.target.closest(".round-picker-btn, .modal-backdrop, .modal-box, .compact-round-scroll, .compact-round-option, .suggest-list, .suggest-item")) {
+    clearUiTextSelection();
+  }
 });
 
 function openCompactDropdownModal(title, options, currentVal, onSelect) {
@@ -367,9 +391,31 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
   document.querySelectorAll("[data-dd-val]").forEach(btn => {
     let committed = false;
+    let pointerStarted = false;
+    let startY = 0;
+    let moved = false;
+
+    const markPressed = ev => {
+      clearUiTextSelection();
+      pointerStarted = true;
+      moved = false;
+      startY = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
+    };
+
+    const trackMove = ev => {
+      if (!pointerStarted) return;
+      const y = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
+      if (Math.abs(y - startY) > 10) moved = true;
+    };
+
     const triggerSelect = ev => {
       if (committed) return;
+      if (pointerStarted && moved) {
+        pointerStarted = false;
+        return;
+      }
       committed = true;
+      pointerStarted = false;
       ev.preventDefault();
       ev.stopPropagation();
 
@@ -395,11 +441,16 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
       setTimeout(() => {
         closeModal();
         onSelect(picked);
-      }, 120);
+      }, UI_SELECTION_HOLD_MS);
     };
 
-    btn.addEventListener("pointerdown", triggerSelect);
-    btn.addEventListener("click", triggerSelect);
+    btn.addEventListener("pointerdown", markPressed);
+    btn.addEventListener("pointermove", trackMove);
+    btn.addEventListener("pointerup", triggerSelect);
+    btn.addEventListener("click", ev => {
+      if (pointerStarted) return;
+      triggerSelect(ev);
+    });
   });
 }
 
@@ -664,7 +715,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet m</div>
         </div>
       `
     );
@@ -817,12 +868,14 @@ async function refresh() {
   renderRekord();
   renderVs();
   renderFixer();
+  applyNoSelectStyles();
   syncHeaderBrandAndSeason();
 }
 
 applyTheme(st.themeKey);
 syncHeaderBrandAndSeason();
 syncResetPlayoffMenuItem();
+applyNoSelectStyles();
 
 document.getElementById("brand-home")?.addEventListener("click", () => switchView("home"));
 document.getElementById("home-btn")?.addEventListener("click", e => {
