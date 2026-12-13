@@ -182,17 +182,22 @@ function deliverXlsxWorkbook(wb, fileName) {
   triggerDataUriDownload(dataUrl, fileName);
 
   const outBuf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-  const bytes = new Uint8Array(outBuf);
-  let canShareFile = false;
+  const xlsxBlob = new Blob([outBuf], { type: mimeType });
   let shareFileObj = null;
+  let canShareFiles = false;
   try {
-    if (typeof File !== "undefined" && typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
-      shareFileObj = new File([bytes], fileName, { type: mimeType });
-      canShareFile = navigator.canShare({ files: [shareFileObj] });
+    if (typeof File !== "undefined") {
+      shareFileObj = new File([xlsxBlob], fileName, { type: mimeType });
+      if (typeof navigator !== "undefined" && typeof navigator.canShare === "function") {
+        canShareFiles = Boolean(navigator.canShare({ files: [shareFileObj] }));
+      }
     }
   } catch {
-    canShareFile = false;
+    shareFileObj = null;
+    canShareFiles = false;
   }
+
+  const hasShareMethod = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const inAppHint = isInAppBrowser()
     ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(211,47,47,0.12);color:#c62828;font-size:0.8rem;">
@@ -208,21 +213,34 @@ function deliverXlsxWorkbook(wb, fileName) {
         <div class="muted" style="margin-top:4px;">Ha a letöltés nem indult el automatikusan, válassz az alábbiak közül:</div>
         <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
           <a href="${dataUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:9px 16px;">Letöltés</a>
-          ${canShareFile ? `<button type="button" class="btn-secondary" id="xlsx-share-btn" style="padding:9px 16px;font-weight:800;">Megosztás</button>` : ""}
+          ${hasShareMethod ? `<button type="button" class="btn-secondary" id="xlsx-share-btn" style="padding:9px 16px;font-weight:800;">Megosztás</button>` : ""}
         </div>
+        <div id="xlsx-share-status" class="muted" style="margin-top:8px;text-align:center;font-size:0.78rem;"></div>
         ${inAppHint}
       </div>
     `,
     `<button type="button" class="btn-secondary" id="modal-ok-btn">Bezár</button>`
   );
 
-  if (canShareFile && shareFileObj) {
+  if (hasShareMethod) {
     const shareBtn = document.getElementById("xlsx-share-btn");
+    const statusEl = document.getElementById("xlsx-share-status");
     if (shareBtn) {
-      shareBtn.onclick = ev => {
+      shareBtn.onclick = async ev => {
         ev.preventDefault();
         ev.stopPropagation();
-        navigator.share({ files: [shareFileObj], title: fileName }).catch(() => {});
+        try {
+          if (canShareFiles && shareFileObj) {
+            await navigator.share({ files: [shareFileObj], title: fileName });
+            if (statusEl) statusEl.textContent = "Megosztás elindítva.";
+          } else {
+            await navigator.share({ title: fileName, text: fileName });
+            if (statusEl) statusEl.textContent = "A fájl a Letöltések mappából osztható meg ezen a böngészőn.";
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          if (statusEl) statusEl.textContent = "A böngésző nem engedte a közvetlen fájlmegosztást; a fájl le van töltve.";
+        }
       };
     }
   }
