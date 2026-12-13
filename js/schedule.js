@@ -1,8 +1,8 @@
 function getScheduleRoundGroupName(rawName, rawType) {
   const baseName = String(rawName || "Forduló").trim();
   const combined = `${rawType || ""} ${baseName}`.toLowerCase();
-  const isUpper = /felsőház|felsohaz|\bfelso\b|\bfelső\b|upper/i.test(combined);
-  const isLower = /alsóház|alsohaz|\balso\b|\balsó\b|lower/i.test(combined);
+  const isUpper = /felsőház|felsohaz|rajatszas_felso|\bfelso\b|\bfelső\b|upper/i.test(combined);
+  const isLower = /alsóház|alsohaz|rajatszas_also|\balso\b|\balsó\b|lower/i.test(combined);
   const hasBranchSuffix = /\((felsőház|felsohaz|alsóház|alsohaz)\)/i.test(baseName);
 
   if (!hasBranchSuffix && isUpper) {
@@ -18,10 +18,11 @@ function formatScheduleRoundTitle(rName) {
   const s = String(rName || "").trim();
   const branchMatch = s.match(/\(([^)]*(?:felsőház|felsohaz|alsóház|alsohaz)[^)]*)\)/i);
   const branchSuffix = branchMatch ? ` (${branchMatch[1]})` : "";
-  const baseTitle = typeof formatShortRoundHeader === "function"
-    ? formatShortRoundHeader(s.replace(/\s*\([^)]*\)\s*$/, ""))
-    : s;
-  return `${baseTitle}${branchSuffix}`;
+  const cleanBase = s.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const shortBase = typeof formatShortRoundHeader === "function"
+    ? formatShortRoundHeader(cleanBase)
+    : cleanBase;
+  return `${shortBase}${branchSuffix}`;
 }
 
 function renderSchedule() {
