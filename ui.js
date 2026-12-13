@@ -221,7 +221,7 @@ function bindNameAutocomplete(inputEl, listEl) {
       const isPicked = inputEl.value.trim().toLowerCase() === m.value.toLowerCase();
       return `
         <button type="button" class="suggest-item ${isPicked ? "active" : ""}" data-pick-val="${esc(m.value)}"
-          style="${isPicked ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
+          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${isPicked ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
           <span>${esc(m.value)}</span>
           <span class="suggest-sub">${esc(m.sub)}</span>
         </button>
@@ -273,7 +273,7 @@ function updateRankingSearchSuggestions() {
     const isPicked = qInput.value.trim().toLowerCase() === m.value.toLowerCase();
     return `
       <button type="button" class="suggest-item ${isPicked ? "active" : ""}" data-qpick="${esc(m.value)}"
-        style="${isPicked ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
+        style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${isPicked ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
         <span>${esc(m.value)}</span>
         <span class="suggest-sub">${esc(m.sub)}</span>
       </button>
@@ -314,14 +314,29 @@ function switchView(nextView) {
 }
 
 function openModal(title, bodyHtml, footerHtml) {
+  try {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
+  } catch {}
+
   document.getElementById("modal-title").innerHTML = title;
   document.getElementById("modal-body").innerHTML = bodyHtml;
   document.getElementById("modal-footer").innerHTML = footerHtml || `<button type="button" class="btn-primary" id="modal-ok-btn">OK</button>`;
-  document.getElementById("modal-backdrop").classList.add("open");
+  const backdrop = document.getElementById("modal-backdrop");
+  if (backdrop) {
+    backdrop.style.userSelect = "none";
+    backdrop.style.webkitUserSelect = "none";
+    backdrop.style.webkitTouchCallout = "none";
+    backdrop.classList.add("open");
+  }
   document.getElementById("modal-ok-btn")?.addEventListener("click", closeModal);
 }
 
 function closeModal() {
+  try {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
+  } catch {}
   document.getElementById("modal-backdrop").classList.remove("open");
 }
 
@@ -336,7 +351,7 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
     const active = String(val) === String(currentVal) && String(val) !== "";
     return `
       <button type="button" class="compact-round-option ${active ? "active" : ""}" data-dd-val="${esc(val)}"
-        style="${active ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
+        style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${active ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
         <span>${esc(lbl)}</span>
         <span data-dd-mark="1" style="font-weight:900;color:var(--accent);">${active ? "✓ Kiválasztva" : ""}</span>
       </button>
@@ -345,13 +360,19 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
 
   openModal(
     esc(title),
-    `<div class="compact-round-scroll">${html || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
-    `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`
+    `<div class="compact-round-scroll" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">${html || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
+    `<button type="button" class="btn-secondary" id="modal-cancel-btn" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">Bezár</button>`
   );
 
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
   document.querySelectorAll("[data-dd-val]").forEach(btn => {
-    btn.addEventListener("click", () => {
+    let committed = false;
+    const triggerSelect = ev => {
+      if (committed) return;
+      committed = true;
+      ev.preventDefault();
+      ev.stopPropagation();
+
       const list = btn.parentElement;
       if (list) {
         list.querySelectorAll(".compact-round-option").forEach(el => {
@@ -375,7 +396,10 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
         closeModal();
         onSelect(picked);
       }, 120);
-    });
+    };
+
+    btn.addEventListener("pointerdown", triggerSelect);
+    btn.addEventListener("click", triggerSelect);
   });
 }
 
@@ -640,7 +664,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet m</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1</div>
         </div>
       `
     );
