@@ -181,26 +181,24 @@ function deliverXlsxWorkbook(wb, fileName) {
 
   triggerDataUriDownload(dataUrl, fileName);
 
-  const inAppHint = isInAppBrowser()
-    ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(211,47,47,0.12);color:#c62828;font-size:0.8rem;">
-         Alkalmazáson belüli böngészőben a letöltés korlátozott lehet. Ha nem indul el, a <b>⋮ / …</b> menüben válaszd a <b>Megnyitás böngészőben</b> opciót!
-       </div>`
-    : "";
-
-  openModal(
-    "Excel letöltés",
-    `
-      <div style="font-size:0.85rem;line-height:1.45;">
-        <div>A fájl elkészült: <b>${esc(fileName)}</b></div>
-        <div class="muted" style="margin-top:4px;">Ha a letöltés nem indult el automatikusan, kattints az alábbi gombra:</div>
-        <div style="margin-top:12px;text-align:center;">
-          <a href="${dataUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:9px 16px;">Letöltés</a>
+  if (isInAppBrowser()) {
+    openModal(
+      "Excel letöltés",
+      `
+        <div style="font-size:0.85rem;line-height:1.45;">
+          <div>A fájl elkészült: <b>${esc(fileName)}</b></div>
+          <div class="muted" style="margin-top:4px;">Ha a letöltés nem indult el automatikusan, kattints az alábbi gombra:</div>
+          <div style="margin-top:12px;text-align:center;">
+            <a href="${dataUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:9px 16px;">Letöltés</a>
+          </div>
+          <div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(211,47,47,0.12);color:#c62828;font-size:0.8rem;">
+            Alkalmazáson belüli böngészőben a letöltés korlátozott lehet. Ha nem indul el, a <b>⋮ / …</b> menüben válaszd a <b>Megnyitás böngészőben</b> opciót!
+          </div>
         </div>
-        ${inAppHint}
-      </div>
-    `,
-    `<button type="button" class="btn-secondary" id="modal-ok-btn">Bezár</button>`
-  );
+      `,
+      `<button type="button" class="btn-secondary" id="modal-ok-btn">Bezár</button>`
+    );
+  }
 }
 
 async function exportExcelData() {
