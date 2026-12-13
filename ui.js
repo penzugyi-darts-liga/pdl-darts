@@ -46,6 +46,25 @@ function parseNonNegInt(raw) {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
+function syncSeasonInPrefs() {
+  try {
+    const raw = localStorage.getItem("pdl_web_prefs_v1");
+    const cur = raw ? JSON.parse(raw) : {};
+    cur.season = String(st.season || "2026");
+    localStorage.setItem("pdl_web_prefs_v1", JSON.stringify(cur));
+  } catch {}
+}
+
+function restoreSeasonFromPrefs() {
+  try {
+    const raw = localStorage.getItem("pdl_web_prefs_v1");
+    const cur = raw ? JSON.parse(raw) : null;
+    if (cur && cur.season) {
+      st.season = String(cur.season);
+    }
+  } catch {}
+}
+
 function loadShowScorerPref() {
   try {
     const raw = localStorage.getItem("pdl_web_show_scorer_v1");
@@ -60,6 +79,8 @@ function saveShowScorerPref(val) {
     localStorage.setItem("pdl_web_show_scorer_v1", val ? "1" : "0");
   } catch {}
 }
+
+restoreSeasonFromPrefs();
 
 if (typeof st.showScorerBtn === "undefined") {
   st.showScorerBtn = loadShowScorerPref();
@@ -125,6 +146,7 @@ function applyChosenPlayoffMode(chosenMode) {
   st.playoffCleared = false;
   st.showBaseArchive = false;
   savePrefs();
+  syncSeasonInPrefs();
   syncResetPlayoffMenuItem();
   recomputeAndRenderAll();
 
@@ -524,6 +546,7 @@ function openWelcomeSetupModal() {
     st.favoriteName = String(document.getElementById("init-fav")?.value || "").trim();
     markOnboardingCompleted();
     savePrefs();
+    syncSeasonInPrefs();
     applyTheme(st.themeKey);
     closeModal();
     recomputeAndRenderAll();
@@ -534,9 +557,17 @@ function handleGearAction(action) {
   document.getElementById("gear-dropdown")?.classList.remove("open");
 
   if (action === "refresh") {
-    const url = new URL(window.location.href);
-    url.searchParams.set("r", String(Date.now()));
-    window.location.href = url.toString();
+    refresh();
+    return;
+  }
+
+  if (action === "app-refresh") {
+    syncSeasonInPrefs();
+    if (typeof window.pdlRefreshProgram === "function") {
+      window.pdlRefreshProgram();
+    } else {
+      window.location.reload();
+    }
     return;
   }
 
@@ -552,6 +583,7 @@ function handleGearAction(action) {
     document.querySelectorAll("[data-pick-season]").forEach(el => {
       el.addEventListener("click", () => {
         st.season = el.dataset.pickSeason;
+        syncSeasonInPrefs();
         syncHeaderBrandAndSeason();
         closeModal();
         refresh();
@@ -612,6 +644,7 @@ function handleGearAction(action) {
       st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
       markOnboardingCompleted();
       savePrefs();
+      syncSeasonInPrefs();
       closeModal();
       recomputeAndRenderAll();
     });
@@ -632,6 +665,7 @@ function handleGearAction(action) {
       st.playoffCleared = true;
       st.showBaseArchive = false;
       savePrefs();
+      syncSeasonInPrefs();
       syncResetPlayoffMenuItem();
       closeModal();
       recomputeAndRenderAll();
@@ -698,6 +732,7 @@ function handleGearAction(action) {
       saveShowScorerPref(st.showScorerBtn);
       setThreeDartAvgEnabled(pickedThreeDartAvg, st.season);
       applyTheme(pickedTheme);
+      syncSeasonInPrefs();
       closeModal();
       fillRecordSelectors(st.data ? st.data.players : []);
       renderHome();
@@ -721,7 +756,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 02</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet A</div>
         </div>
       `
     );
@@ -857,6 +892,7 @@ function syncHeaderBrandAndSeason() {
 }
 
 async function refresh() {
+  syncSeasonInPrefs();
   syncHeaderBrandAndSeason();
   st.expandedName = null;
   st.expandedTeam = null;
