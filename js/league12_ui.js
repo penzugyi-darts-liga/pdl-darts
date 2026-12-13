@@ -72,11 +72,18 @@ function pdlUiSetStatus(msg) {
   pdlRenderLeague12UI(pdlUiState.containerId);
 }
 
+function pdlUiClearBrowserSelection() {
+  try {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
+  } catch {}
+}
+
 function pdlUiGetPickerBtnStyle(hasSelection, extraCss = "") {
   const activeHighlight = hasSelection
     ? "border-color:var(--accent,#8b4513);background:rgba(139,69,19,0.12);"
     : "";
-  return `box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#555));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;font-weight:700;cursor:pointer;text-align:left;${activeHighlight}${extraCss}`;
+  return `box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#555));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;font-weight:700;cursor:pointer;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${activeHighlight}${extraCss}`;
 }
 
 function pdlUiApplyListHighlight(btn) {
@@ -97,9 +104,11 @@ function pdlUiApplyListHighlight(btn) {
   btn.style.fontWeight = "900";
   const mark = btn.querySelector("[data-pdl12-mark]");
   if (mark) mark.textContent = "✓ Kiválasztva";
+  pdlUiClearBrowserSelection();
 }
 
 function pdlUiOpenPicker(title, items, currentValue, onSelect) {
+  pdlUiClearBrowserSelection();
   if (typeof openModal === "function") {
     const optionsHtml = items.map((it, idx) => {
       const val = typeof it === "string" ? it : it.value;
@@ -107,7 +116,7 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
       const isSel = String(val) === String(currentValue) && String(val) !== "";
       return `
         <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-pdl12-pick-idx="${idx}"
-          style="${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent,#8b4513);font-weight:900;" : ""}">
+          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent,#8b4513);font-weight:900;" : ""}">
           <span>${pdlUiEsc(lbl)}</span>
           <span data-pdl12-mark="1" style="font-weight:900;color:var(--accent,#8b4513);">${isSel ? "✓ Kiválasztva" : ""}</span>
         </button>
@@ -116,8 +125,8 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
 
     openModal(
       pdlUiEsc(title),
-      `<div class="compact-round-scroll">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
-      `<button type="button" class="btn-secondary" id="pdl12-modal-close">Bezár</button>`
+      `<div class="compact-round-scroll" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
+      `<button type="button" class="btn-secondary" id="pdl12-modal-close" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">Bezár</button>`
     );
 
     const modalRoot = document.getElementById("modal-box") || document.getElementById("modal-backdrop") || document;
@@ -126,12 +135,16 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
       closeBtn.onclick = ev => {
         ev.preventDefault();
         ev.stopPropagation();
+        pdlUiClearBrowserSelection();
         closeModal();
       };
     }
 
     modalRoot.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
-      btn.onclick = ev => {
+      let committed = false;
+      const triggerSelect = ev => {
+        if (committed) return;
+        committed = true;
         ev.preventDefault();
         ev.stopPropagation();
         pdlUiApplyListHighlight(btn);
@@ -143,6 +156,9 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
           onSelect(pickedVal);
         }, 120);
       };
+
+      btn.addEventListener("pointerdown", triggerSelect);
+      btn.addEventListener("click", triggerSelect);
     });
     return;
   }
@@ -417,7 +433,7 @@ function pdlUiRenderLineupAndSwaps() {
   const agLabel = stRef.ag === "also" ? "Alsó ág" : "Felső ág";
 
   return `
-    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
+    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-bottom:12px;">
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Szakasz</span>
@@ -473,7 +489,7 @@ function pdlUiRenderLineupAndSwaps() {
             return `
               <div style="box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
                 <button type="button" data-pdl12-toggle-block="${blk.id}"
-                  style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;">
+                  style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
                   <span>${pdlUiEsc(blk.label)}</span>
                   <span>${isOpen ? "▾" : "▸"}</span>
                 </button>
@@ -499,7 +515,7 @@ function pdlUiRender12Grid() {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <strong>12 részmeccs (3 zárt blokk: 1–4, 5–8, 9–12)</strong>
         <button type="button" data-pdl12-action="seed-test-12" title="Ideiglenes teszt: 12 meccs betöltése"
-          style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.78rem;font-weight:700;cursor:pointer;">
+          style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.78rem;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
           <span>📤</span>
           <span>Teszt: 12 meccs</span>
         </button>
@@ -643,6 +659,14 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
 function pdlUiBindEventsOnce(containerId) {
   if (pdlUiState._bound) return;
   pdlUiState._bound = true;
+
+  document.addEventListener("selectstart", ev => {
+    const root = document.getElementById(pdlUiState.containerId || containerId);
+    const inPicker = ev.target.closest("#modal-backdrop, .compact-round-scroll, .compact-round-option");
+    if ((root && root.contains(ev.target)) || inPicker) {
+      ev.preventDefault();
+    }
+  });
 
   document.addEventListener("click", ev => {
     const root = document.getElementById(pdlUiState.containerId || containerId);
