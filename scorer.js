@@ -929,13 +929,18 @@ function getScorerPlayersForTeam(teamName) {
 }
 
 function openScorerCompactPicker(title, items, currentValue, onSelect) {
+  try {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
+  } catch {}
+
   const optionsHtml = items.map(it => {
     const val = typeof it === "string" ? it : it.value;
     const lbl = typeof it === "string" ? it : it.label;
     const isSel = String(val) === String(currentValue) && String(val) !== "";
     return `
       <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-sc-pick="${esc(val)}"
-        style="${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
+        style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
         <span>${esc(lbl)}</span>
         <span data-sc-mark="1" style="font-weight:900;color:var(--accent);">${isSel ? "✓ Kiválasztva" : ""}</span>
       </button>
@@ -944,13 +949,19 @@ function openScorerCompactPicker(title, items, currentValue, onSelect) {
 
   openModal(
     esc(title),
-    `<div class="compact-round-scroll">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
-    `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`
+    `<div class="compact-round-scroll" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
+    `<button type="button" class="btn-secondary" id="modal-cancel-btn" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">Bezár</button>`
   );
 
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
   document.querySelectorAll("[data-sc-pick]").forEach(btn => {
-    btn.addEventListener("click", () => {
+    let committed = false;
+    const triggerSelect = ev => {
+      if (committed) return;
+      committed = true;
+      ev.preventDefault();
+      ev.stopPropagation();
+
       const list = btn.parentElement;
       if (list) {
         list.querySelectorAll(".compact-round-option").forEach(el => {
@@ -974,7 +985,10 @@ function openScorerCompactPicker(title, items, currentValue, onSelect) {
         closeModal();
         onSelect(picked);
       }, 120);
-    });
+    };
+
+    btn.addEventListener("pointerdown", triggerSelect);
+    btn.addEventListener("click", triggerSelect);
   });
 }
 
@@ -1279,8 +1293,8 @@ function renderScorerPlayerColumn(idx, p, started) {
     : lastFiveThrows.map(v => `<div class="sc-throw-item">${v}</div>`).join("");
 
   return `
-    <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};min-width:0;box-sizing:border-box;">
-      <button type="button" class="sc-team-btn" data-sc-team="${idx}" style="${teamSelectedStyle}" ${started ? "disabled" : ""}>
+    <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};min-width:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
+      <button type="button" class="sc-team-btn" data-sc-team="${idx}" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${teamSelectedStyle}" ${started ? "disabled" : ""}>
         ${esc(p.teamName || "Válassz csapatot")}
       </button>
 
@@ -1290,7 +1304,7 @@ function renderScorerPlayerColumn(idx, p, started) {
           type="button"
           class="sc-name-btn"
           data-sc-p1="${idx}"
-          style="${thrower1Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p1SelectedStyle}`}"
+          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${thrower1Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p1SelectedStyle}`}"
           ${!sc.isDoubles && started ? "disabled" : ""}
         >
           ${esc(extractShortPlayerPart(p.fullName) || (sc.isDoubles ? "1. Játékos" : "Válassz Játékost"))}
@@ -1303,7 +1317,7 @@ function renderScorerPlayerColumn(idx, p, started) {
           type="button"
           class="sc-name-btn sub"
           data-sc-p2="${idx}"
-          style="${thrower2Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p2SelectedStyle}`}"
+          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${thrower2Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p2SelectedStyle}`}"
           ${!sc.isDoubles && started ? "disabled" : ""}
         >
           ${esc(extractShortPlayerPart(p.fullName2) || "2. Játékos")}
@@ -1788,7 +1802,7 @@ function renderScorer() {
   const started = scorerIsStarted();
 
   out.innerHTML = `
-    <div class="sc-shell neu-card" style="max-width:100%;overflow-x:clip;box-sizing:border-box;">
+    <div class="sc-shell neu-card" style="max-width:100%;overflow-x:clip;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
       <div class="sc-board-wrap" style="max-width:100%;min-width:0;box-sizing:border-box;">
         <div class="sc-cols" style="max-width:100%;min-width:0;">
           ${renderScorerPlayerColumn(1, sc.p1, started)}
