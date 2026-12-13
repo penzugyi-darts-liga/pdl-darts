@@ -932,11 +932,12 @@ function openScorerCompactPicker(title, items, currentValue, onSelect) {
   const optionsHtml = items.map(it => {
     const val = typeof it === "string" ? it : it.value;
     const lbl = typeof it === "string" ? it : it.label;
-    const isSel = String(val) === String(currentValue);
+    const isSel = String(val) === String(currentValue) && String(val) !== "";
     return `
-      <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-sc-pick="${esc(val)}">
+      <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-sc-pick="${esc(val)}"
+        style="${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
         <span>${esc(lbl)}</span>
-        <span>${isSel ? "✓" : ""}</span>
+        <span style="font-weight:900;color:var(--accent);">${isSel ? "✓ Kiválasztva" : ""}</span>
       </button>
     `;
   }).join("");
@@ -1242,9 +1243,16 @@ function renderScorerPlayerColumn(idx, p, started) {
   const thrower1Active = sc.isDoubles && p.activeThrower !== 2;
   const thrower2Active = sc.isDoubles && p.activeThrower === 2;
 
+  const hasTeam = Boolean(p.teamName);
+  const hasP1 = Boolean(p.fullName);
+  const hasP2 = Boolean(p.fullName2);
+  const teamSelectedStyle = hasTeam ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.16);font-weight:900;" : "";
+  const p1SelectedStyle = hasP1 ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.14);border-radius:6px;font-weight:900;" : "";
+  const p2SelectedStyle = hasP2 ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.14);border-radius:6px;font-weight:900;" : "";
+
   const doublesCompactSize = sc.isDoubles ? "font-size:0.86rem;line-height:1.15;padding:2px 7px;" : "";
-  const activeNameHighlightStyle = `${doublesCompactSize}background:rgba(139,69,19,0.22);border:1px solid rgba(139,69,19,0.55);border-radius:6px;font-weight:900;`;
-  const inactiveNameStyle = sc.isDoubles ? `${doublesCompactSize}opacity:0.72;` : "";
+  const activeNameHighlightStyle = `${doublesCompactSize}background:rgba(139,69,19,0.24);border:1.5px solid var(--accent);border-radius:6px;font-weight:900;`;
+  const inactiveNameStyle = sc.isDoubles ? `${doublesCompactSize}opacity:0.78;` : "";
 
   const middleListHtml = hints.length
     ? hints.slice(0, 3).map(h => `<div class="sc-hint-item">${esc(h)}</div>`).join("")
@@ -1252,8 +1260,8 @@ function renderScorerPlayerColumn(idx, p, started) {
 
   return `
     <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};min-width:0;box-sizing:border-box;">
-      <button type="button" class="sc-team-btn" data-sc-team="${idx}" ${started ? "disabled" : ""}>
-        ${esc(p.teamName || "Válassz csapatot")}
+      <button type="button" class="sc-team-btn" data-sc-team="${idx}" style="${teamSelectedStyle}" ${started ? "disabled" : ""}>
+        ${hasTeam ? `✓ ${esc(p.teamName)}` : "Válassz csapatot"}
       </button>
 
       <div class="sc-name-row" style="${sc.isDoubles ? "margin-bottom:2px;" : ""}">
@@ -1262,10 +1270,10 @@ function renderScorerPlayerColumn(idx, p, started) {
           type="button"
           class="sc-name-btn"
           data-sc-p1="${idx}"
-          style="${thrower1Active ? activeNameHighlightStyle : inactiveNameStyle}"
+          style="${thrower1Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p1SelectedStyle}`}"
           ${!sc.isDoubles && started ? "disabled" : ""}
         >
-          ${esc(extractShortPlayerPart(p.fullName) || (sc.isDoubles ? "1. Játékos" : "Válassz Játékost"))}
+          ${hasP1 ? `✓ ${esc(extractShortPlayerPart(p.fullName))}` : (sc.isDoubles ? "1. Játékos" : "Válassz Játékost")}
         </button>
         ${isActive && started ? `<span class="sc-turn-arrow">▸</span>` : ""}
       </div>
@@ -1275,10 +1283,10 @@ function renderScorerPlayerColumn(idx, p, started) {
           type="button"
           class="sc-name-btn sub"
           data-sc-p2="${idx}"
-          style="${thrower2Active ? activeNameHighlightStyle : inactiveNameStyle}"
+          style="${thrower2Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p2SelectedStyle}`}"
           ${!sc.isDoubles && started ? "disabled" : ""}
         >
-          ${esc(extractShortPlayerPart(p.fullName2) || "2. Játékos")}
+          ${hasP2 ? `✓ ${esc(extractShortPlayerPart(p.fullName2))}` : "2. Játékos"}
         </button>
       ` : ""}
 
