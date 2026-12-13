@@ -1,3 +1,29 @@
+function getScheduleRoundGroupName(rawName, rawType) {
+  const baseName = String(rawName || "Forduló").trim();
+  const combined = `${rawType || ""} ${baseName}`.toLowerCase();
+  const isUpper = /felsőház|felsohaz|\bfelso\b|\bfelső\b|upper/i.test(combined);
+  const isLower = /alsóház|alsohaz|\balso\b|\balsó\b|lower/i.test(combined);
+  const hasBranchSuffix = /\((felsőház|felsohaz|alsóház|alsohaz)\)/i.test(baseName);
+
+  if (!hasBranchSuffix && isUpper) {
+    return `${baseName} (Felsőház)`;
+  }
+  if (!hasBranchSuffix && isLower) {
+    return `${baseName} (Alsóház)`;
+  }
+  return baseName;
+}
+
+function formatScheduleRoundTitle(rName) {
+  const s = String(rName || "").trim();
+  const branchMatch = s.match(/\(([^)]*(?:felsőház|felsohaz|alsóház|alsohaz)[^)]*)\)/i);
+  const branchSuffix = branchMatch ? ` (${branchMatch[1]})` : "";
+  const baseTitle = typeof formatShortRoundHeader === "function"
+    ? formatShortRoundHeader(s.replace(/\s*\([^)]*\)\s*$/, ""))
+    : s;
+  return `${baseTitle}${branchSuffix}`;
+}
+
 function renderSchedule() {
   const sOut = document.getElementById("schedule-out");
   const d = st.data;
@@ -22,14 +48,15 @@ function renderSchedule() {
       getRoundSortKey(b[1]?.forduloNev || b[0], b[1]?.fordulo) - getRoundSortKey(a[1]?.forduloNev || a[0], a[1]?.fordulo)
     );
     for (const [, calItem] of calEntries) {
-      const rn = String(calItem?.forduloNev || calItem?.nev || "").trim();
+      const rawRn = String(calItem?.forduloNev || calItem?.nev || "").trim();
+      const rn = getScheduleRoundGroupName(rawRn, calItem?.tipus);
       if (!rn) continue;
       if (!groups.has(rn)) groups.set(rn, []);
     }
   }
 
   for (const m of allRaw) {
-    const rn = String(m.forduloNev || "Forduló").trim();
+    const rn = getScheduleRoundGroupName(m.forduloNev || "Forduló", m.tipus);
     if (!groups.has(rn)) groups.set(rn, []);
     groups.get(rn).push(m);
   }
@@ -41,7 +68,10 @@ function renderSchedule() {
 
   const roundEntries = Array.from(groups.entries())
     .map(([rn, items]) => {
-      const calMeta = cachedContext?.calendarByRound?.get(rn.toLowerCase());
+      const calMeta =
+        cachedContext?.calendarByRound?.get(rn.toLowerCase()) ||
+        cachedContext?.calendarByRound?.get(rn.replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase());
+
       const effectiveItems = items.length
         ? items
         : (Array.isArray(calMeta?.meccsek)
@@ -87,20 +117,25 @@ function renderSchedule() {
         }
       }
 
+      const branchOrder = /\(felsőház|\(felsohaz/i.test(rn) ? 1 : (/\(alsóház|\(alsohaz/i.test(rn) ? 2 : 0);
+
       return {
         rn,
         items: effectiveItems,
         dt: effectiveItems[0]?.datum || calMeta?.datum || "",
         isFinished: hasAnyResult,
         byeFullNames,
-        sortKey: getRoundSortKey(rn, effectiveItems[0]?.fordulo ?? calMeta?.fordulo)
+        sortKey: getRoundSortKey(rn, effectiveItems[0]?.fordulo ?? calMeta?.fordulo),
+        branchOrder
       };
     });
 
   const isActiveTab = st.calTab === "current";
   const visibleRounds = roundEntries
     .filter(r => (isActiveTab ? !r.isFinished : r.isFinished))
-    .sort((a, b) => isActiveTab ? (a.sortKey - b.sortKey) : (b.sortKey - a.sortKey));
+    .sort((a, b) => isActiveTab
+      ? ((a.sortKey - b.sortKey) || (a.branchOrder - b.branchOrder))
+      : ((b.sortKey - a.sortKey) || (a.branchOrder - b.branchOrder)));
 
   const tabsHtml = `
     <div class="cal-tabs">
@@ -131,7 +166,7 @@ function renderSchedule() {
           <div class="cal-round-card" data-calround="${esc(r.rn)}">
             <div class="cal-round-head">
               <div class="cal-round-left">
-                <div class="cal-round-title">${esc(formatShortRoundHeader(r.rn))}</div>
+                <div class="cal-round-title">${esc(formatScheduleRoundTitle(r.rn))}</div>
                 ${r.dt ? `<div class="cal-round-date">${esc(r.dt)}</div>` : ""}
               </div>
               <div class="cal-round-right">
