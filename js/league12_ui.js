@@ -236,25 +236,232 @@ function pdlUiGetAvailableRounds() {
   return list;
 }
 
-function pdlUiCollectSavedSlotJsons() {
+function pdlUiHasScore(eredmenyStr) {
+  const s = String(eredmenyStr || "").trim();
+  if (!s || s === "0:0" || s === "0 : 0") return false;
+  const parts = s.split(":").map(x => Number(x.trim()));
+  if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return false;
+  return (parts[0] > 0 || parts[1] > 0);
+}
+
+function pdlUiSlotScoreWeight(slotObj) {
+  let w = 0;
+  if (slotObj?.started) w += 1;
+  if (slotObj?.jatek_nelkul_hianyzo) w += 3;
+  if (pdlUiHasScore(slotObj?.meccs?.eredmeny)) w += 5;
+  if (Array.isArray(slotObj?.statisztikak) && slotObj.statisztikak.some(x =>
+    (Number(x?.d_170) || 0) + (Number(x?.d_140) || 0) + (Number(x?.do_100) || 0) + (Number(x?.co_70) || 0) > 0
+  )) {
+    w += 2;
+  }
+  return w;
+}
+
+function pdlUiPutSlotIntoMap(bySlot, candidateSlot, baseMeta) {
+  if (!candidateSlot || typeof candidateSlot !== "object") return;
+  const slotNum = Number(candidateSlot.reszmeccs_sorszam) || 0;
+  if (slotNum < 1 || slotNum > 12) return;
+
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+
+  const stateRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : {};
+  const szakasz = candidateSlot.szakasz || baseMeta.szakasz || stateRef.szakasz || "alapszakasz";
+  const ag = szakasz === "rajatszas" ? (candidateSlot.ag || baseMeta.ag || stateRef.ag || "felso") : null;
+  const fordulo = candidateSlot.fordulo || baseMeta.fordulo || stateRef.fordulo || "1. Forduló";
+  const datum = candidateSlot.datum || baseMeta.datum || stateRef.datum || "2027-01-15";
+  const hazaiCsapat = normT(candidateSlot.hazai_csapat || baseMeta.hazai_csapat || stateRef.hazaiCsapat);
+  const vendegCsapat = normT(candidateSlot.vendeg_csapat || baseMeta.vendeg_csapat || stateRef.vendegCsapat);
+
+  const normalized = {
+    ...candidateSlot,
+    forras: candidateSlot.forras || "web_scorer_501",
+    datum,
+    szakasz,
+    ag,
+    fordulo,
+    blokk: Number(candidateSlot.blokk) || (typeof pdlGetBlockForSlot === "function" ? pdlGetBlockForSlot(slotNum) : 1),
+    reszmeccs_sorszam: slotNum,
+    tabla: candidateSlot.tabla || stateRef.activeBoard || "1-es tábla",
+    jatek_nelkul_hianyzo: Boolean(candidateSlot.jatek_nelkul_hianyzo),
+    hazai_csapat: hazaiCsapat,
+    vendeg_csapat: vendegCsapat,
+    meccs: {
+      hazai: candidateSlot.meccs?.hazai || "",
+      vendeg: candidateSlot.meccs?.vendeg || "",
+      eredmeny: candidateSlot.meccs?.eredmeny || "0:0",
+      h_atlag: Number(candidateSlot.meccs?.h_atlag) || 0,
+      v_atlag: Number(candidateSlot.meccs?.v_atlag) || 0,
+      h_max_kiszallo: Number(candidateSlot.meccs?.h_max_kiszallo) || 0,
+      v_max_kiszallo: Number(candidateSlot.meccs?.v_max_kiszallo) || 0
+    },
+    statisztikak: Array.isArray(candidateSlot.statisztikak) ? candidateSlot.statisztikak : [],
+    started: true
+  };
+
+  const existing = bySlot.get(slotNum);
+  if (!existing) {
+    bySlot.set(slotNum, normalized);
+    return;
+  }
+
+  const existingWeight = pdlUiSlotScoreWeight(existing);
+  const nextWeight = pdlUiSlotScoreWeight(normalized);
+  if (nextWeight >= existingWeight) {
+    bySlot.set(slotNum, normalized);
+  }
+}
+
+function pdlUiExpandMergedIntoSlots(mergedObj, bySlot, baseMeta) {
+  if (!mergedObj || typeof mergedObj !== "object" || !Array.isArray(mergedObj.meccsek)) return;
+  const statsArr = Array.isArray(mergedObj.statisztikak) ? mergedObj.statisztikak : [];
+  const meta = {
+    szakasz: mergedObj.szakasz || baseMeta.szakasz,
+    ag: mergedObj.ag || baseMeta.ag,
+    fordulo: mergedObj.fordulo || mergedObj.forduloNev || baseMeta.fordulo,
+    datum: mergedObj.datum || baseMeta.datum,
+    hazai_csapat: mergedObj.hazai_csapat || baseMeta.hazai_csapat,
+    vendeg_csapat: mergedObj.vendeg_csapat || baseMeta.vendeg_csapat
+  };
+
+  for (const g of mergedObj.meccsek) {
+    const sNum = Number(g?.reszmeccs_sorszam) || 0;
+    if (sNum < 1 || sNum > 12) continue;
+
+    const hNames = String(g.hazai || "").split("&").map(x => x.trim().toLowerCase()).filter(Boolean);
+    const vNames = String(g.vendeg || "").split("&").map(x => x.trim().toLowerCase()).filter(Boolean);
+    const slotStats = statsArr.filter(stRow => {
+      const nLow = String(stRow?.nev || "").trim().toLowerCase();
+      return hNames.includes(nLow) || vNames.includes(nLow);
+    });
+
+    pdlUiPutSlotIntoMap(bySlot, {
+      forras: mergedObj.forras || "merged_import",
+      datum: meta.datum,
+      szakasz: meta.szakasz,
+      ag: meta.ag,
+      fordulo: meta.fordulo,
+      blokk: Number(g.blokk) || (typeof pdlGetBlockForSlot === "function" ? pdlGetBlockForSlot(sNum) : 1),
+      reszmeccs_sorszam: sNum,
+      hazai_csapat: meta.hazai_csapat,
+      vendeg_csapat: meta.vendeg_csapat,
+      meccs: {
+        hazai: g.hazai || "",
+        vendeg: g.vendeg || "",
+        eredmeny: g.eredmeny || "0:0",
+        h_atlag: Number(g.h_atlag) || 0,
+        v_atlag: Number(g.v_atlag) || 0,
+        h_max_kiszallo: Number(g.h_max_kiszallo) || 0,
+        v_max_kiszallo: Number(g.v_max_kiszallo) || 0
+      },
+      statisztikak: slotStats,
+      started: true
+    }, meta);
+  }
+}
+
+function pdlUiCollectSavedSlotJsons(remoteOrExtraMergedList = []) {
   const bySlot = new Map();
+  const stateRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : {};
+  const baseMeta = {
+    szakasz: stateRef.szakasz || "alapszakasz",
+    ag: stateRef.ag || null,
+    fordulo: stateRef.fordulo || "1. Forduló",
+    datum: stateRef.datum || "2027-01-15",
+    hazai_csapat: stateRef.hazaiCsapat || "",
+    vendeg_csapat: stateRef.vendegCsapat || ""
+  };
+
+  if (pdlUiState.mergedPreview) {
+    pdlUiExpandMergedIntoSlots(pdlUiState.mergedPreview, bySlot, baseMeta);
+  }
+
+  for (const extraMerged of (Array.isArray(remoteOrExtraMergedList) ? remoteOrExtraMergedList : [])) {
+    pdlUiExpandMergedIntoSlots(extraMerged, bySlot, baseMeta);
+  }
+
   for (const item of pdlUiState.loadedSlotJsons) {
-    if (item && item.reszmeccs_sorszam) {
-      bySlot.set(Number(item.reszmeccs_sorszam), item);
+    if (!item || typeof item !== "object") continue;
+    if (Array.isArray(item.meccsek) && !item.reszmeccs_sorszam) {
+      pdlUiExpandMergedIntoSlots(item, bySlot, baseMeta);
+    } else {
+      pdlUiPutSlotIntoMap(bySlot, item, baseMeta);
     }
   }
-  if (typeof pdlBlockState !== "undefined" && pdlBlockState.slots) {
+
+  if (stateRef.slots) {
     for (let s = 1; s <= 12; s++) {
-      const rec = pdlBlockState.slots[s];
+      const rec = stateRef.slots[s];
       if (!rec) continue;
       if (rec.status === "completed" || rec.status === "forfeit_missing") {
         if (typeof pdlBuildSlotJson === "function") {
-          bySlot.set(s, pdlBuildSlotJson(rec));
+          pdlUiPutSlotIntoMap(bySlot, pdlBuildSlotJson(rec), baseMeta);
         }
       }
     }
   }
+
   return Array.from(bySlot.values()).sort((a, b) => (Number(a.reszmeccs_sorszam) || 99) - (Number(b.reszmeccs_sorszam) || 99));
+}
+
+async function pdlUiFetchRemoteMergedIfAvailable(metaObj) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const h = normT(metaObj?.hazai_csapat || pdlBlockState?.hazaiCsapat || "");
+  const v = normT(metaObj?.vendeg_csapat || pdlBlockState?.vendegCsapat || "");
+  const f = String(metaObj?.fordulo || pdlBlockState?.fordulo || "").trim();
+  if (!h || !v) return [];
+
+  const found = [];
+  try {
+    const q = new URL(`${PDL_UI_CFG.workerUrl}/latest`);
+    q.searchParams.set("hazai", h);
+    q.searchParams.set("vendeg", v);
+    if (f) q.searchParams.set("fordulo", f);
+    const resp = await fetch(q.toString(), { method: "GET" });
+    if (resp.ok) {
+      const json = await resp.json().catch(() => null);
+      if (json && typeof json === "object") {
+        if (json.matchData && Array.isArray(json.matchData.meccsek)) found.push(json.matchData);
+        else if (Array.isArray(json.meccsek)) found.push(json);
+      }
+    }
+  } catch {}
+
+  if (typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
+    const existingInSeason = cachedContext.baseRawMatches.find(m =>
+      normT(m.hazai_csapat) === h &&
+      normT(m.vendeg_csapat) === v &&
+      (!f || String(m.forduloNev || m.fordulo || "").toLowerCase().includes(f.toLowerCase())) &&
+      Array.isArray(m.meccsek) &&
+      m.meccsek.some(g => pdlUiHasScore(g?.eredmeny))
+    );
+    if (existingInSeason) {
+      found.push({
+        datum: existingInSeason.datum || metaObj?.datum || "2027-01-15",
+        szakasz: existingInSeason.tipus?.startsWith("rajatszas") ? "rajatszas" : "alapszakasz",
+        ag: existingInSeason.tipus?.includes("also") ? "also" : (existingInSeason.tipus?.includes("felso") ? "felso" : null),
+        fordulo: existingInSeason.forduloNev || f,
+        hazai_csapat: h,
+        vendeg_csapat: v,
+        meccsek: existingInSeason.meccsek.map((g, idx) => ({
+          reszmeccs_sorszam: Number(g.reszmeccs_sorszam || g.szam) || (idx + 1),
+          hazai: g.hazai || "",
+          vendeg: g.vendeg || "",
+          eredmeny: g.eredmeny || "0:0",
+          h_atlag: Number(g.h_atlag) || 0,
+          v_atlag: Number(g.v_atlag) || 0,
+          h_max_kiszallo: Number(g.h_max_kiszallo) || 0,
+          v_max_kiszallo: Number(g.v_max_kiszallo) || 0
+        })),
+        statisztikak: Array.isArray(existingInSeason.statisztikak) ? existingInSeason.statisztikak : []
+      });
+    }
+  }
+
+  return found;
 }
 
 function pdlUiDownloadMergedJson(mergedObj) {
@@ -868,36 +1075,39 @@ function pdlUiBindEventsOnce(containerId) {
         return;
       }
       if (act === "merge-now") {
-        const list = pdlUiCollectSavedSlotJsons();
-        if (!list.length) {
-          pdlUiSetStatus("Nincs összefűzhető részmeccs-JSON a gyűjtőben.");
-          return;
-        }
-        const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
-        if (res?.mergedMatch) {
-          const mergedWith2027 = {
-            ...res.mergedMatch,
-            datum: res.mergedMatch.datum || pdlBlockState.datum || "2027-01-15"
-          };
-          const baseMsg = `Összefűzve ${mergedWith2027.reszmeccsek_szama} részmeccs (${mergedWith2027.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`;
-          pdlUiState.mergedPreview = mergedWith2027;
-          try {
-            localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(mergedWith2027));
-          } catch {}
-          if (typeof applyMergedLeagueMatchToCurrentData === "function") {
-            applyMergedLeagueMatchToCurrentData(mergedWith2027);
+        (async () => {
+          const remoteList = await pdlUiFetchRemoteMergedIfAvailable(pdlBlockState);
+          const list = pdlUiCollectSavedSlotJsons(remoteList);
+          if (!list.length) {
+            pdlUiSetStatus("Nincs összefűzhető részmeccs-JSON a gyűjtőben.");
+            return;
           }
-          pdlUiDownloadMergedJson(mergedWith2027);
-          pdlUiSetStatus(`${baseMsg} Feltöltés a GitHub Inboxba...`);
+          const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
+          if (res?.mergedMatch) {
+            const mergedWith2027 = {
+              ...res.mergedMatch,
+              datum: res.mergedMatch.datum || pdlBlockState.datum || "2027-01-15"
+            };
+            const baseMsg = `Összefűzve ${mergedWith2027.reszmeccsek_szama} részmeccs (${mergedWith2027.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`;
+            pdlUiState.mergedPreview = mergedWith2027;
+            try {
+              localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(mergedWith2027));
+            } catch {}
+            if (typeof applyMergedLeagueMatchToCurrentData === "function") {
+              applyMergedLeagueMatchToCurrentData(mergedWith2027);
+            }
+            pdlUiDownloadMergedJson(mergedWith2027);
+            pdlUiSetStatus(`${baseMsg} Feltöltés a GitHub Inboxba...`);
 
-          pdlUiSendMergedToWorker(mergedWith2027)
-            .then(workerRes => {
-              pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
-            })
-            .catch(err => {
-              pdlUiSetStatus(`${baseMsg} GitHub Inbox hiba: ${err.message || err}.`);
-            });
-        }
+            pdlUiSendMergedToWorker(mergedWith2027)
+              .then(workerRes => {
+                pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
+              })
+              .catch(err => {
+                pdlUiSetStatus(`${baseMsg} GitHub Inbox hiba: ${err.message || err}.`);
+              });
+          }
+        })();
         return;
       }
     }
