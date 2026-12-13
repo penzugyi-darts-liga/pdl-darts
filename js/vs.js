@@ -12,6 +12,14 @@ function getTeamRecentCodes(teamName, rawMatches) {
   return codes.slice(-5);
 }
 
+function getVsPlayerNameFontSize(name) {
+  const len = String(name || "").trim().length;
+  if (len >= 25) return "0.72rem";
+  if (len >= 20) return "0.78rem";
+  if (len >= 16) return "0.84rem";
+  return "0.92rem";
+}
+
 function renderVs() {
   const out = document.getElementById("vs-out");
   const d = st.data;
@@ -45,21 +53,24 @@ function renderVs() {
     ? list.map(c => `<span class="form-dot ${c === "GY" ? "fd-gy" : (c === "V" ? "fd-v" : "fd-d")}">${c}</span>`).join("")
     : `<span class="muted">-</span>`;
 
-  const renderCol = list => list.map(p => `
-    <div class="vs-p-card neu-card ${isFavoriteMatch(p.name, p.team) ? "fav-highlight" : ""}">
-      <div class="vs-p-head">
-        <span class="vs-p-rank">#${p.rank}</span>
-        <span class="vs-p-name">${esc(p.name)}</span>
+  const renderCol = list => list.map(p => {
+    const nameFontSize = getVsPlayerNameFontSize(p.name);
+    return `
+      <div class="vs-p-card neu-card ${isFavoriteMatch(p.name, p.team) ? "fav-highlight" : ""}" style="min-width:0;box-sizing:border-box;">
+        <div class="vs-p-head" style="min-width:0;">
+          <span class="vs-p-rank">#${p.rank}</span>
+          <span class="vs-p-name" style="font-size:${nameFontSize};line-height:1.2;min-width:0;overflow-wrap:anywhere;">${esc(p.name)}</span>
+        </div>
+        <div class="vs-p-mini">
+          <div><div class="tds-lbl">PONT</div><div class="tds-val">${p.pts}</div></div>
+          ${showAvg
+            ? `<div><div class="tds-lbl">ÁTLAG</div><div class="tds-val">${fmtOneDec(p.avg)}</div></div>`
+            : `<div><div class="tds-lbl">GYŐZ</div><div class="tds-val">${p.wins}</div></div>`}
+          <div><div class="tds-lbl">L+/-</div><div class="tds-val">${fmtDiff(p.diff)}</div></div>
+        </div>
       </div>
-      <div class="vs-p-mini">
-        <div><div class="tds-lbl">PONT</div><div class="tds-val">${p.pts}</div></div>
-        ${showAvg
-          ? `<div><div class="tds-lbl">ÁTLAG</div><div class="tds-val">${fmtOneDec(p.avg)}</div></div>`
-          : `<div><div class="tds-lbl">GYŐZ</div><div class="tds-val">${p.wins}</div></div>`}
-        <div><div class="tds-lbl">L+/-</div><div class="tds-val">${fmtDiff(p.diff)}</div></div>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 
   out.innerHTML = `
     <div class="vs-summary-card neu-card">
@@ -77,9 +88,9 @@ function renderVs() {
         <div class="vs-form-row">${formHtml(aForm)}</div>
       </div>
     </div>
-    <div class="vs-cols">
-      <div class="vs-col-list">${renderCol(hPlayers)}</div>
-      <div class="vs-col-list">${renderCol(aPlayers)}</div>
+    <div class="vs-cols" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+      <div class="vs-col-list" style="min-width:0;">${renderCol(hPlayers)}</div>
+      <div class="vs-col-list" style="min-width:0;">${renderCol(aPlayers)}</div>
     </div>
   `;
 }
