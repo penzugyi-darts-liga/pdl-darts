@@ -101,6 +101,40 @@
         "ui.js"
       ];
 
+      function readSavedSeason() {
+        try {
+          const raw = localStorage.getItem("pdl_web_prefs_v1");
+          const parsed = raw ? JSON.parse(raw) : null;
+          return parsed && parsed.season ? String(parsed.season) : "";
+        } catch {
+          return "";
+        }
+      }
+
+      const savedSeason = readSavedSeason();
+      if (savedSeason) {
+        const loaderTitle = document.querySelector("#pdl-loading-screen .pdl-loading-title");
+        const seasonEl = document.querySelector(".brand-season");
+        if (loaderTitle) loaderTitle.textContent = `Pénzügyi Darts Liga ${savedSeason}`;
+        if (seasonEl) seasonEl.textContent = savedSeason;
+      }
+
+      window.pdlRefreshProgram = async function pdlRefreshProgram() {
+        try {
+          if ("caches" in window && typeof caches.keys === "function") {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+        } catch {}
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("v", String(Date.now()));
+          window.location.replace(url.toString());
+        } catch {
+          window.location.reload();
+        }
+      };
+
       function revealApp() {
         if (document.body) {
           document.body.classList.remove("app-booting");
@@ -194,6 +228,10 @@
         <button type="button" class="gear-item" data-gaction="refresh">
           <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
           <span>Adatok frissítése</span>
+        </button>
+        <button type="button" class="gear-item" data-gaction="app-refresh">
+          <svg viewBox="0 0 24 24"><path d="M12 6V3L8 7l4 4V8c2.76 0 5 2.24 5 5a5 5 0 0 1-8.66 3.54l-1.42 1.42A7 7 0 0 0 19 13c0-3.87-3.13-7-7-7zm-5 7c0 1.3.45 2.5 1.2 3.45l1.42-1.42A4.97 4.97 0 0 1 7 13c0-.88.23-1.71.63-2.43L6.2 9.14A6.96 6.96 0 0 0 5 13z"/></svg>
+          <span>Program frissítése</span>
         </button>
         <button type="button" class="gear-item" data-gaction="season">
           <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z"/></svg>
