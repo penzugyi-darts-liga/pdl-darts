@@ -937,7 +937,7 @@ function openScorerCompactPicker(title, items, currentValue, onSelect) {
       <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-sc-pick="${esc(val)}"
         style="${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
         <span>${esc(lbl)}</span>
-        <span style="font-weight:900;color:var(--accent);">${isSel ? "✓ Kiválasztva" : ""}</span>
+        <span data-sc-mark="1" style="font-weight:900;color:var(--accent);">${isSel ? "✓ Kiválasztva" : ""}</span>
       </button>
     `;
   }).join("");
@@ -951,9 +951,29 @@ function openScorerCompactPicker(title, items, currentValue, onSelect) {
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
   document.querySelectorAll("[data-sc-pick]").forEach(btn => {
     btn.addEventListener("click", () => {
+      const list = btn.parentElement;
+      if (list) {
+        list.querySelectorAll(".compact-round-option").forEach(el => {
+          el.classList.remove("active");
+          el.style.background = "";
+          el.style.borderLeft = "";
+          el.style.fontWeight = "";
+          const m = el.querySelector("[data-sc-mark]");
+          if (m) m.textContent = "";
+        });
+      }
+      btn.classList.add("active");
+      btn.style.background = "rgba(139,69,19,0.2)";
+      btn.style.borderLeft = "4px solid var(--accent)";
+      btn.style.fontWeight = "900";
+      const m = btn.querySelector("[data-sc-mark]");
+      if (m) m.textContent = "✓ Kiválasztva";
+
       const picked = btn.dataset.scPick || "";
-      closeModal();
-      onSelect(picked);
+      setTimeout(() => {
+        closeModal();
+        onSelect(picked);
+      }, 120);
     });
   });
 }
@@ -1246,12 +1266,12 @@ function renderScorerPlayerColumn(idx, p, started) {
   const hasTeam = Boolean(p.teamName);
   const hasP1 = Boolean(p.fullName);
   const hasP2 = Boolean(p.fullName2);
-  const teamSelectedStyle = hasTeam ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.16);font-weight:900;" : "";
-  const p1SelectedStyle = hasP1 ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.14);border-radius:6px;font-weight:900;" : "";
-  const p2SelectedStyle = hasP2 ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.14);border-radius:6px;font-weight:900;" : "";
+  const teamSelectedStyle = hasTeam ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.12);font-weight:900;" : "";
+  const p1SelectedStyle = hasP1 ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.12);border-radius:6px;font-weight:900;" : "";
+  const p2SelectedStyle = hasP2 ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.12);border-radius:6px;font-weight:900;" : "";
 
   const doublesCompactSize = sc.isDoubles ? "font-size:0.86rem;line-height:1.15;padding:2px 7px;" : "";
-  const activeNameHighlightStyle = `${doublesCompactSize}background:rgba(139,69,19,0.24);border:1.5px solid var(--accent);border-radius:6px;font-weight:900;`;
+  const activeNameHighlightStyle = `${doublesCompactSize}background:rgba(139,69,19,0.2);border:1.5px solid var(--accent);border-radius:6px;font-weight:900;`;
   const inactiveNameStyle = sc.isDoubles ? `${doublesCompactSize}opacity:0.78;` : "";
 
   const middleListHtml = hints.length
@@ -1261,7 +1281,7 @@ function renderScorerPlayerColumn(idx, p, started) {
   return `
     <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};min-width:0;box-sizing:border-box;">
       <button type="button" class="sc-team-btn" data-sc-team="${idx}" style="${teamSelectedStyle}" ${started ? "disabled" : ""}>
-        ${hasTeam ? `✓ ${esc(p.teamName)}` : "Válassz csapatot"}
+        ${esc(p.teamName || "Válassz csapatot")}
       </button>
 
       <div class="sc-name-row" style="${sc.isDoubles ? "margin-bottom:2px;" : ""}">
@@ -1273,7 +1293,7 @@ function renderScorerPlayerColumn(idx, p, started) {
           style="${thrower1Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p1SelectedStyle}`}"
           ${!sc.isDoubles && started ? "disabled" : ""}
         >
-          ${hasP1 ? `✓ ${esc(extractShortPlayerPart(p.fullName))}` : (sc.isDoubles ? "1. Játékos" : "Válassz Játékost")}
+          ${esc(extractShortPlayerPart(p.fullName) || (sc.isDoubles ? "1. Játékos" : "Válassz Játékost"))}
         </button>
         ${isActive && started ? `<span class="sc-turn-arrow">▸</span>` : ""}
       </div>
@@ -1286,7 +1306,7 @@ function renderScorerPlayerColumn(idx, p, started) {
           style="${thrower2Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p2SelectedStyle}`}"
           ${!sc.isDoubles && started ? "disabled" : ""}
         >
-          ${hasP2 ? `✓ ${esc(extractShortPlayerPart(p.fullName2))}` : "2. Játékos"}
+          ${esc(extractShortPlayerPart(p.fullName2) || "2. Játékos")}
         </button>
       ` : ""}
 
