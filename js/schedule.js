@@ -14,6 +14,23 @@ function getScheduleRoundGroupName(rawName, rawType) {
   return baseName;
 }
 
+function getCanonicalRoundKey(rawName, rawType, forduloNum) {
+  const s = String(rawName || "").trim();
+  const combined = `${rawType || ""} ${s}`.toLowerCase();
+  const numMatch = s.match(/\d+/);
+  const num = numMatch ? Number(numMatch[0]) : (Number(forduloNum) || 0);
+  const isPlayoff = isPlayoffRoundLabel(combined);
+
+  let branch = "base";
+  if (/felsőház|felsohaz|rajatszas_felso|\bfelso\b|\bfelső\b|upper/i.test(combined)) {
+    branch = "upper";
+  } else if (/alsóház|alsohaz|rajatszas_also|\balso\b|\balsó\b|lower/i.test(combined)) {
+    branch = "lower";
+  }
+
+  return `${isPlayoff ? "playoff" : "base"}_${num}_${branch}`;
+}
+
 function formatScheduleRoundTitle(rName) {
   const s = String(rName || "").trim();
   const branchMatch = s.match(/\(([^)]*(?:felsőház|felsohaz|alsóház|alsohaz)[^)]*)\)/i);
@@ -41,7 +58,15 @@ function renderSchedule() {
   const fullMap = cachedContext?.fullTeamNameMap || new Map();
   const toFull = rawT => formatFullTeamName(rawT, fullMap);
 
+  const rawByCanonKey = new Map();
+  for (const m of allRaw) {
+    const cKey = getCanonicalRoundKey(m.forduloNev, m.tipus, m.fordulo);
+    if (!rawByCanonKey.has(cKey)) rawByCanonKey.set(cKey, []);
+    rawByCanonKey.get(cKey).push(m);
+  }
+
   const groups = new Map();
+  const seenCanonKeys = new Set();
 
   const calMap = cachedContext?.calendarByRound;
   if (calMap && typeof calMap.entries === "function") {
@@ -52,14 +77,31 @@ function renderSchedule() {
       const rawRn = String(calItem?.forduloNev || calItem?.nev || "").trim();
       const rn = getScheduleRoundGroupName(rawRn, calItem?.tipus);
       if (!rn) continue;
-      if (!groups.has(rn)) groups.set(rn, []);
+      const cKey = getCanonicalRoundKey(rn, calItem?.tipus, calItem?.fordulo);
+      seenCanonKeys.add(cKey);
+      const matchedRaw = rawByCanonKey.get(cKey) || [];
+      groups.set(rn, {
+        rn,
+        rawItems: matchedRaw,
+        calMeta: calItem,
+        forduloNum: calItem?.fordulo
+      });
     }
   }
 
   for (const m of allRaw) {
     const rn = getScheduleRoundGroupName(m.forduloNev || "Forduló", m.tipus);
-    if (!groups.has(rn)) groups.set(rn, []);
-    groups.get(rn).push(m);
+    const cKey = getCanonicalRoundKey(rn, m.tipus, m.fordulo);
+    if (seenCanonKeys.has(cKey)) continue;
+    if (!groups.has(rn)) {
+      groups.set(rn, {
+        rn,
+        rawItems: [],
+        calMeta: null,
+        forduloNum: m.fordulo
+      });
+    }
+    groups.get(rn).rawItems.push(m);
   }
 
   const knownTeams = new Set([
@@ -67,14 +109,10 @@ function renderSchedule() {
     ...(d.players || []).map(x => normTeam(x.team))
   ].filter(Boolean));
 
-  const roundEntries = Array.from(groups.entries())
-    .map(([rn, items]) => {
-      const calMeta =
-        cachedContext?.calendarByRound?.get(rn.toLowerCase()) ||
-        cachedContext?.calendarByRound?.get(rn.replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase());
-
-      const effectiveItems = items.length
-        ? items
+  const roundEntries = Array.from(groups.values())
+    .map(({ rn, rawItems, calMeta, forduloNum }) => {
+      const effectiveItems = rawItems.length
+        ? rawItems
         : (Array.isArray(calMeta?.meccsek)
             ? calMeta.meccsek.map(cm => ({
                 hazai_csapat: cm.hazai_csapat || cm.hazai || "",
@@ -126,7 +164,7 @@ function renderSchedule() {
         dt: effectiveItems[0]?.datum || calMeta?.datum || "",
         isFinished: hasAnyResult,
         byeFullNames,
-        sortKey: getRoundSortKey(rn, effectiveItems[0]?.fordulo ?? calMeta?.fordulo),
+        sortKey: getRoundSortKey(rn, effectiveItems[0]?.fordulo ?? forduloNum ?? calMeta?.fordulo),
         branchOrder
       };
     });
