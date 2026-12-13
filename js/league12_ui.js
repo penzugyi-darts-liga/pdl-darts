@@ -274,10 +274,14 @@ function pdlUiDownloadMergedJson(mergedObj) {
 }
 
 async function pdlUiSendMergedToWorker(mergedObj) {
+  const payloadObj = mergedObj && mergedObj.datum
+    ? mergedObj
+    : { ...mergedObj, datum: "2027-01-15" };
+
   const res = await fetch(PDL_UI_CFG.workerUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ matchData: mergedObj })
+    body: JSON.stringify({ matchData: payloadObj })
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) {
@@ -286,11 +290,12 @@ async function pdlUiSendMergedToWorker(mergedObj) {
   return data;
 }
 
-// Ideiglenes tesztsegéd: automatikusan kitölti és menti mind a 12 részmeccset a gyors teszteléshez
+// Ideiglenes tesztsegéd: automatikusan kitölti és menti mind a 12 részmeccset a gyors teszteléshez (2027-es dátummal)
 function pdlUiSeedAll12TestMatches() {
   const teams = pdlUiGetAvailableTeams();
   if (!pdlBlockState.hazaiCsapat && teams.length) pdlBlockState.hazaiCsapat = teams[0];
   if (!pdlBlockState.vendegCsapat && teams.length > 1) pdlBlockState.vendegCsapat = teams[1] || teams[0];
+  pdlBlockState.datum = "2027-01-15";
 
   const hRoster = (typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(pdlBlockState.hazaiCsapat) : []).filter(x => x && x !== "???");
   const vRoster = (typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(pdlBlockState.vendegCsapat) : []).filter(x => x && x !== "???");
@@ -339,7 +344,7 @@ function pdlUiSeedAll12TestMatches() {
   }
 
   if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-  pdlUiSetStatus("Tesztadatok betöltve mind a 12 részmeccsre (1–12 kész).");
+  pdlUiSetStatus("Tesztadatok betöltve mind a 12 részmeccsre (2027-01-15, 1–12 kész).");
 }
 
 function pdlUiSyncToLegacyScorer(slotNum) {
@@ -556,7 +561,7 @@ function pdlUiRender12Grid() {
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <strong>12 részmeccs (3 zárt blokk: 1–4, 5–8, 9–12)</strong>
-        <button type="button" data-pdl12-action="seed-test-12" title="Ideiglenes teszt: 12 meccs betöltése"
+        <button type="button" data-pdl12-action="seed-test-12" title="Ideiglenes teszt: 12 meccs betöltése (2027)"
           style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.78rem;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
           <span>📤</span>
           <span>Teszt: 12 meccs</span>
@@ -870,18 +875,22 @@ function pdlUiBindEventsOnce(containerId) {
         }
         const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
         if (res?.mergedMatch) {
-          const baseMsg = `Összefűzve ${res.mergedMatch.reszmeccsek_szama} részmeccs (${res.mergedMatch.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`;
-          pdlUiState.mergedPreview = res.mergedMatch;
+          const mergedWith2027 = {
+            ...res.mergedMatch,
+            datum: res.mergedMatch.datum || pdlBlockState.datum || "2027-01-15"
+          };
+          const baseMsg = `Összefűzve ${mergedWith2027.reszmeccsek_szama} részmeccs (${mergedWith2027.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`;
+          pdlUiState.mergedPreview = mergedWith2027;
           try {
-            localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(res.mergedMatch));
+            localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(mergedWith2027));
           } catch {}
           if (typeof applyMergedLeagueMatchToCurrentData === "function") {
-            applyMergedLeagueMatchToCurrentData(res.mergedMatch);
+            applyMergedLeagueMatchToCurrentData(mergedWith2027);
           }
-          pdlUiDownloadMergedJson(res.mergedMatch);
+          pdlUiDownloadMergedJson(mergedWith2027);
           pdlUiSetStatus(`${baseMsg} Feltöltés a GitHub Inboxba...`);
 
-          pdlUiSendMergedToWorker(res.mergedMatch)
+          pdlUiSendMergedToWorker(mergedWith2027)
             .then(workerRes => {
               pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
             })
