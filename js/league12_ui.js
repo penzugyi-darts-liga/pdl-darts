@@ -7,6 +7,7 @@ const PDL_UI_CFG = Object.freeze({
   defaultContainerId: "pdl-league12-root",
   mergedStorageKey: "pdl_merged_12_latest_v1",
   uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1",
+  workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
   selectionHoldMs: 500
 });
 
@@ -270,6 +271,19 @@ function pdlUiDownloadMergedJson(mergedObj) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function pdlUiSendMergedToWorker(mergedObj) {
+  const res = await fetch(PDL_UI_CFG.workerUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ matchData: mergedObj })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `HTTP ${res.status}`);
+  }
+  return data;
 }
 
 // Ideiglenes tesztsegéd: automatikusan kitölti és menti mind a 12 részmeccset a gyors teszteléshez
@@ -856,6 +870,7 @@ function pdlUiBindEventsOnce(containerId) {
         }
         const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
         if (res?.mergedMatch) {
+          const baseMsg = `Összefűzve ${res.mergedMatch.reszmeccsek_szama} részmeccs (${res.mergedMatch.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`;
           pdlUiState.mergedPreview = res.mergedMatch;
           try {
             localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(res.mergedMatch));
@@ -864,7 +879,15 @@ function pdlUiBindEventsOnce(containerId) {
             applyMergedLeagueMatchToCurrentData(res.mergedMatch);
           }
           pdlUiDownloadMergedJson(res.mergedMatch);
-          pdlUiSetStatus(`Összefűzve ${res.mergedMatch.reszmeccsek_szama} részmeccs (${res.mergedMatch.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`);
+          pdlUiSetStatus(`${baseMsg} Feltöltés a GitHub Inboxba...`);
+
+          pdlUiSendMergedToWorker(res.mergedMatch)
+            .then(workerRes => {
+              pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
+            })
+            .catch(err => {
+              pdlUiSetStatus(`${baseMsg} GitHub Inbox hiba: ${err.message || err}.`);
+            });
         }
         return;
       }
