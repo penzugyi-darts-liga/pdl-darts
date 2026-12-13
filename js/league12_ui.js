@@ -6,7 +6,8 @@
 const PDL_UI_CFG = Object.freeze({
   defaultContainerId: "pdl-league12-root",
   mergedStorageKey: "pdl_merged_12_latest_v1",
-  uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1"
+  uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1",
+  selectionHoldMs: 500
 });
 
 const PDL_UI_PICK_CACHE = new Map();
@@ -142,9 +143,31 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
 
     modalRoot.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
       let committed = false;
-      const triggerSelect = ev => {
+      let pointerStarted = false;
+      let startY = 0;
+      let moved = false;
+
+      const markPressed = ev => {
+        pdlUiClearBrowserSelection();
+        pointerStarted = true;
+        moved = false;
+        startY = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
+      };
+
+      const trackMove = ev => {
+        if (!pointerStarted) return;
+        const y = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
+        if (Math.abs(y - startY) > 10) moved = true;
+      };
+
+      const commitChoice = ev => {
         if (committed) return;
+        if (pointerStarted && moved) {
+          pointerStarted = false;
+          return;
+        }
         committed = true;
+        pointerStarted = false;
         ev.preventDefault();
         ev.stopPropagation();
         pdlUiApplyListHighlight(btn);
@@ -154,11 +177,16 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
         setTimeout(() => {
           if (typeof closeModal === "function") closeModal();
           onSelect(pickedVal);
-        }, 120);
+        }, PDL_UI_CFG.selectionHoldMs);
       };
 
-      btn.addEventListener("pointerdown", triggerSelect);
-      btn.addEventListener("click", triggerSelect);
+      btn.addEventListener("pointerdown", markPressed);
+      btn.addEventListener("pointermove", trackMove);
+      btn.addEventListener("pointerup", commitChoice);
+      btn.addEventListener("click", ev => {
+        if (pointerStarted) return;
+        commitChoice(ev);
+      });
     });
     return;
   }
@@ -662,9 +690,18 @@ function pdlUiBindEventsOnce(containerId) {
 
   document.addEventListener("selectstart", ev => {
     const root = document.getElementById(pdlUiState.containerId || containerId);
-    const inPicker = ev.target.closest("#modal-backdrop, .compact-round-scroll, .compact-round-option");
+    const inPicker = ev.target.closest("#modal-backdrop, .compact-round-scroll, .compact-round-option, .round-picker-btn");
     if ((root && root.contains(ev.target)) || inPicker) {
       ev.preventDefault();
+      pdlUiClearBrowserSelection();
+    }
+  });
+
+  document.addEventListener("contextmenu", ev => {
+    const root = document.getElementById(pdlUiState.containerId || containerId);
+    const inPicker = ev.target.closest("#modal-backdrop, .compact-round-scroll, .compact-round-option, .round-picker-btn");
+    if ((root && root.contains(ev.target)) || inPicker) {
+      pdlUiClearBrowserSelection();
     }
   });
 
@@ -914,7 +951,7 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
   }
 
   host.innerHTML = `
-    <div class="pdl12-wrapper" style="box-sizing:border-box;width:100%;max-width:100%;overflow-x:clip;">
+    <div class="pdl12-wrapper" style="box-sizing:border-box;width:100%;max-width:100%;overflow-x:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
       ${pdlUiRenderLineupAndSwaps()}
       ${pdlUiRender12Grid()}
       ${pdlUiRenderActiveSlotExtrasAndMerge()}
