@@ -1205,17 +1205,42 @@ async function loadSeason(season) {
       byeArr.forEach(bName => {
         if (String(bName || "").trim()) registerFullName(bName);
       });
+      const parsedCalMatches = [];
       if (Array.isArray(item.meccsek)) {
-        item.meccsek.forEach(pairStr => {
-          const parts = String(pairStr || "").split(/\s+vs\s+/i);
+        item.meccsek.forEach(pairEntry => {
+          if (pairEntry && typeof pairEntry === "object") {
+            const hRaw = String(pairEntry.hazai_csapat || pairEntry.hazai || "").trim();
+            const vRaw = String(pairEntry.vendeg_csapat || pairEntry.vendeg || "").trim();
+            if (hRaw) registerFullName(hRaw);
+            if (vRaw) registerFullName(vRaw);
+            if (hRaw && vRaw) {
+              parsedCalMatches.push({
+                hazai_csapat: hRaw,
+                vendeg_csapat: vRaw,
+                datum: pairEntry.datum || item.datum || ""
+              });
+            }
+            return;
+          }
+          const parts = String(pairEntry || "").split(/\s+vs\s+/i);
           parts.forEach(pStr => {
             if (String(pStr || "").trim()) registerFullName(pStr);
           });
+          if (parts.length >= 2 && String(parts[0]).trim() && String(parts[1]).trim()) {
+            parsedCalMatches.push({
+              hazai_csapat: String(parts[0]).trim(),
+              vendeg_csapat: String(parts[1]).trim(),
+              datum: item.datum || ""
+            });
+          }
         });
       }
       calendarByRound.set(rName.toLowerCase(), {
+        forduloNev: rName,
+        fordulo: item.fordulo,
         bye: byeArr.map(x => normTeam(x)).filter(Boolean),
-        datum: item.datum || ""
+        datum: item.datum || "",
+        meccsek: parsedCalMatches
       });
     }
   }
