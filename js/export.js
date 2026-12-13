@@ -174,39 +174,12 @@ function triggerDataUriDownload(dataUrl, fileName) {
   }, 1500);
 }
 
-function base64ToUint8Array(base64Str) {
-  const binaryStr = atob(base64Str);
-  const bytes = new Uint8Array(binaryStr.length);
-  for (let i = 0; i < binaryStr.length; i++) {
-    bytes[i] = binaryStr.charCodeAt(i);
-  }
-  return bytes;
-}
-
 function deliverXlsxWorkbook(wb, fileName) {
   const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const base64Str = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
   const dataUrl = `data:${mimeType};base64,${base64Str}`;
 
   triggerDataUriDownload(dataUrl, fileName);
-
-  let shareFileObj = null;
-  let canShareFiles = false;
-  try {
-    if (typeof File !== "undefined") {
-      const bytes = base64ToUint8Array(base64Str);
-      const xlsxBlob = new Blob([bytes], { type: mimeType });
-      shareFileObj = new File([xlsxBlob], fileName, { type: mimeType });
-      if (typeof navigator !== "undefined" && typeof navigator.canShare === "function") {
-        canShareFiles = Boolean(navigator.canShare({ files: [shareFileObj] }));
-      }
-    }
-  } catch {
-    shareFileObj = null;
-    canShareFiles = false;
-  }
-
-  const hasShareMethod = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const inAppHint = isInAppBrowser()
     ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(211,47,47,0.12);color:#c62828;font-size:0.8rem;">
@@ -219,43 +192,15 @@ function deliverXlsxWorkbook(wb, fileName) {
     `
       <div style="font-size:0.85rem;line-height:1.45;">
         <div>A fájl elkészült: <b>${esc(fileName)}</b></div>
-        <div class="muted" style="margin-top:4px;">Ha a letöltés nem indult el automatikusan, válassz az alábbiak közül:</div>
-        <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+        <div class="muted" style="margin-top:4px;">Ha a letöltés nem indult el automatikusan, kattints az alábbi gombra:</div>
+        <div style="margin-top:12px;text-align:center;">
           <a href="${dataUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:9px 16px;">Letöltés</a>
-          ${hasShareMethod ? `<button type="button" class="btn-secondary" id="xlsx-share-btn" style="padding:9px 16px;font-weight:800;">Megosztás</button>` : ""}
         </div>
-        <div id="xlsx-share-status" class="muted" style="margin-top:8px;text-align:center;font-size:0.78rem;word-break:break-word;"></div>
         ${inAppHint}
       </div>
     `,
     `<button type="button" class="btn-secondary" id="modal-ok-btn">Bezár</button>`
   );
-
-  if (hasShareMethod) {
-    const shareBtn = document.getElementById("xlsx-share-btn");
-    const statusEl = document.getElementById("xlsx-share-status");
-    if (shareBtn) {
-      shareBtn.addEventListener("click", async ev => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (!shareFileObj) {
-          if (statusEl) statusEl.textContent = "Hiba: A File objektum nem jött létre.";
-          return;
-        }
-        try {
-          await navigator.share({ files: [shareFileObj], title: fileName });
-          if (statusEl) statusEl.textContent = "Megosztás elindítva.";
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-          const errName = err?.name || "Ismeretlen hiba";
-          const errMsg = err?.message || String(err);
-          if (statusEl) {
-            statusEl.textContent = `Hiba (${errName}): ${errMsg} [canShare: ${canShareFiles}]`;
-          }
-        }
-      });
-    }
-  }
 }
 
 async function exportExcelData() {
