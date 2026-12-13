@@ -52,6 +52,7 @@ const SCORER_SHORTCUTS = {
 
 const SCORER_PERSIST_KEY = "pdl_scorer_live_state_v1";
 const SCORER_MATCHUPS_KEY = "pdl_scorer_saved_matchups_v1";
+const SCORER_PICK_HOLD_MS = 500;
 const INVALID_3D_SCORES = new Set([159, 163, 166, 169, 172, 173, 175, 176, 178, 179]);
 const INVALID_DOUBLE_IN_SCORES = new Set([1, 162, 163, 165, 166, 168, 169, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180]);
 const BOGEY_CHECKOUT_SCORES = new Set([169, 168, 166, 165, 163, 162, 159]);
@@ -956,9 +957,34 @@ function openScorerCompactPicker(title, items, currentValue, onSelect) {
   document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
   document.querySelectorAll("[data-sc-pick]").forEach(btn => {
     let committed = false;
+    let pointerStarted = false;
+    let startY = 0;
+    let moved = false;
+
+    const markPressed = ev => {
+      try {
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
+      } catch {}
+      pointerStarted = true;
+      moved = false;
+      startY = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
+    };
+
+    const trackMove = ev => {
+      if (!pointerStarted) return;
+      const y = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
+      if (Math.abs(y - startY) > 10) moved = true;
+    };
+
     const triggerSelect = ev => {
       if (committed) return;
+      if (pointerStarted && moved) {
+        pointerStarted = false;
+        return;
+      }
       committed = true;
+      pointerStarted = false;
       ev.preventDefault();
       ev.stopPropagation();
 
@@ -984,11 +1010,16 @@ function openScorerCompactPicker(title, items, currentValue, onSelect) {
       setTimeout(() => {
         closeModal();
         onSelect(picked);
-      }, 120);
+      }, SCORER_PICK_HOLD_MS);
     };
 
-    btn.addEventListener("pointerdown", triggerSelect);
-    btn.addEventListener("click", triggerSelect);
+    btn.addEventListener("pointerdown", markPressed);
+    btn.addEventListener("pointermove", trackMove);
+    btn.addEventListener("pointerup", triggerSelect);
+    btn.addEventListener("click", ev => {
+      if (pointerStarted) return;
+      triggerSelect(ev);
+    });
   });
 }
 
