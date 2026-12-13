@@ -241,11 +241,11 @@ const normName = n => {
 
 const isPairName = n => {
   const s = String(n || "").trim().replace(/\s+/g, " ");
-  return s.includes("-") || s.includes("–") || s.includes("—") || s.includes("−") || s.includes("/");
+  return s.includes("-") || s.includes("–") || s.includes("—") || s.includes("−") || s.includes("/") || s.includes("&");
 };
 
 const cleanPairName = n =>
-  String(n || "").split(/[-–—−/]/).map(x => normName(x)).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu")).join(" - ");
+  String(n || "").split(/[-–—−/&]/).map(x => normName(x)).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu")).join(" - ");
 
 const normTeam = t => {
   const s = String(t || "").trim();
@@ -1224,7 +1224,7 @@ async function loadSeason(season) {
     const trimmedRaw = String(rawName || "").trim().replace(/\s+/g, " ");
     if (!trimmedRaw) return "";
     if (isPairName(trimmedRaw)) {
-      return trimmedRaw.split(/[-–—/]/).map(x => resolvePlayer(x.trim(), teamHint)).join(" - ");
+      return trimmedRaw.split(/[-–—/&]/).map(x => resolvePlayer(x.trim(), teamHint)).join(" - ");
     }
     const low = trimmedRaw.toLowerCase();
     const mappedTeam = teamHint ? (bankAliasMap.get(normTeam(teamHint).toLowerCase()) || normTeam(teamHint)) : "";
