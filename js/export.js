@@ -183,16 +183,16 @@ function deliverXlsxWorkbook(wb, fileName) {
 
   const outBuf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
   const bytes = new Uint8Array(outBuf);
+  let canShareFile = false;
   let shareFileObj = null;
   try {
-    if (typeof File !== "undefined") {
+    if (typeof File !== "undefined" && typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
       shareFileObj = new File([bytes], fileName, { type: mimeType });
+      canShareFile = navigator.canShare({ files: [shareFileObj] });
     }
   } catch {
-    shareFileObj = null;
+    canShareFile = false;
   }
-
-  const supportsShareApi = Boolean(shareFileObj && typeof navigator !== "undefined" && typeof navigator.share === "function");
 
   const inAppHint = isInAppBrowser()
     ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(211,47,47,0.12);color:#c62828;font-size:0.8rem;">
@@ -208,7 +208,7 @@ function deliverXlsxWorkbook(wb, fileName) {
         <div class="muted" style="margin-top:4px;">Ha a letöltés nem indult el automatikusan, válassz az alábbiak közül:</div>
         <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
           <a href="${dataUrl}" download="${esc(fileName)}" class="btn-primary" style="display:inline-block;text-decoration:none;padding:9px 16px;">Letöltés</a>
-          ${supportsShareApi ? `<button type="button" class="btn-secondary" id="xlsx-share-btn" style="padding:9px 16px;font-weight:800;">Megosztás</button>` : ""}
+          ${canShareFile ? `<button type="button" class="btn-secondary" id="xlsx-share-btn" style="padding:9px 16px;font-weight:800;">Megosztás</button>` : ""}
         </div>
         ${inAppHint}
       </div>
@@ -216,10 +216,15 @@ function deliverXlsxWorkbook(wb, fileName) {
     `<button type="button" class="btn-secondary" id="modal-ok-btn">Bezár</button>`
   );
 
-  if (supportsShareApi && shareFileObj) {
-    document.getElementById("xlsx-share-btn")?.addEventListener("click", () => {
-      navigator.share({ files: [shareFileObj], title: fileName }).catch(() => {});
-    });
+  if (canShareFile && shareFileObj) {
+    const shareBtn = document.getElementById("xlsx-share-btn");
+    if (shareBtn) {
+      shareBtn.onclick = ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        navigator.share({ files: [shareFileObj], title: fileName }).catch(() => {});
+      };
+    }
   }
 }
 
