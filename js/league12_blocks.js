@@ -47,7 +47,9 @@ function pdlReadSavedBlockState() {
 function pdlReadMatchupArchive() {
   try {
     const raw = localStorage.getItem(PDL_BLOCKS_CFG.matchupArchiveKey);
-    return raw && typeof raw === "string" ? JSON.parse(raw) : {};
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     return {};
   }
@@ -95,11 +97,15 @@ function pdlSaveCurrentLineupSnapshot() {
 
 function pdlRestoreLineupSnapshotIfExists() {
   const archive = pdlReadMatchupArchive();
-  const sig = pdlBuildLineupSignature(pdlBlockState.lineups, pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat, pdlBlockState.fordulo);
   const teamRoundKey = `TEAMROUND:${pdlBuildTeamRoundKey(pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat, pdlBlockState.fordulo)}`;
+  const snap = archive[teamRoundKey];
 
-  const snap = (sig && archive[sig]) || (archive[teamRoundKey] && archive[teamRoundKey].hazaiCsapat === pdlBlockState.hazaiCsapat && archive[teamRoundKey].vendegCsapat === pdlBlockState.vendegCsapat ? archive[teamRoundKey] : null);
-  if (snap) {
+  if (
+    snap &&
+    String(snap.fordulo || "").trim().toLowerCase() === String(pdlBlockState.fordulo || "").trim().toLowerCase() &&
+    String(snap.hazaiCsapat || "").trim().toLowerCase() === String(pdlBlockState.hazaiCsapat || "").trim().toLowerCase() &&
+    String(snap.vendegCsapat || "").trim().toLowerCase() === String(pdlBlockState.vendegCsapat || "").trim().toLowerCase()
+  ) {
     pdlBlockState.lineups = JSON.parse(JSON.stringify(snap.lineups || pdlCreateEmptyLineups()));
     pdlBlockState.lockedPositions = JSON.parse(JSON.stringify(snap.lockedPositions || pdlCreateEmptyLockedPositions()));
     pdlBlockState.slots = JSON.parse(JSON.stringify(snap.slots || {}));
@@ -147,10 +153,14 @@ function pdlOnTeamOrRoundChanged(sideOrNull, newTeamVal) {
   } else if (sideOrNull === "vendeg") {
     pdlBlockState.vendegCsapat = String(newTeamVal || "");
     pdlClearSideLineup("vendeg");
+  } else if (sideOrNull === null) {
+    pdlClearSideLineup("hazai");
+    pdlClearSideLineup("vendeg");
   }
 
   if (!pdlRestoreLineupSnapshotIfExists()) {
     pdlBlockState.slots = {};
+    pdlBlockState.lockedPositions = pdlCreateEmptyLockedPositions();
     pdlRefreshPendingSlots();
   } else {
     pdlRefreshPendingSlots();
@@ -161,10 +171,7 @@ function pdlOnTeamOrRoundChanged(sideOrNull, newTeamVal) {
 
 function pdlIsCurrentTeamMatchupCompleted() {
   if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return false;
-  const archive = pdlReadMatchupArchive();
-  const teamRoundKey = `TEAMROUND:${pdlBuildTeamRoundKey(pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat, pdlBlockState.fordulo)}`;
-  const snap = archive[teamRoundKey];
-  const slotsToCheck = (snap && snap.slots) ? snap.slots : pdlBlockState.slots;
+  const slotsToCheck = pdlBlockState.slots;
   if (!slotsToCheck || typeof slotsToCheck !== "object") return false;
   let doneCount = 0;
   for (let s = 1; s <= 12; s++) {
