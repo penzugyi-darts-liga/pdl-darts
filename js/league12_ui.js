@@ -295,6 +295,94 @@ function pdlUiHasScore(eredmenyStr) {
   return (parts[0] > 0 || parts[1] > 0);
 }
 
+function pdlUiSyncExistingMatchesIntoSlots() {
+  if (typeof pdlBlockState === "undefined" || !pdlBlockState?.slots) return;
+  if (typeof cachedContext === "undefined" || !Array.isArray(cachedContext.baseRawMatches)) return;
+
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+
+  const h = normT(pdlBlockState.hazaiCsapat || "");
+  const v = normT(pdlBlockState.vendegCsapat || "");
+  const f = String(pdlBlockState.fordulo || "").trim().toLowerCase();
+  if (!h || !v) return;
+
+  const matchedTeamGames = cachedContext.baseRawMatches.filter(m =>
+    normT(m.hazai_csapat) === h &&
+    normT(m.vendeg_csapat) === v &&
+    (!f || String(m.forduloNev || m.fordulo || "").trim().toLowerCase() === f) &&
+    Array.isArray(m.meccsek)
+  );
+
+  if (!matchedTeamGames.length) return;
+
+  let changed = false;
+  const importedSlots = [];
+
+  for (const teamGame of matchedTeamGames) {
+    const extraList = Array.isArray(teamGame.statisztikak) ? teamGame.statisztikak : [];
+    for (let idx = 0; idx < teamGame.meccsek.length; idx++) {
+      const g = teamGame.meccsek[idx];
+      if (!g || !pdlUiHasScore(g.eredmeny)) continue;
+      const sNum = Number(g.reszmeccs_sorszam || g.szam) || (idx + 1);
+      if (sNum < 1 || sNum > 12) continue;
+
+      const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : pdlBlockState.slots[sNum];
+      if (!rec) continue;
+      if (rec.status === "completed" || rec.status === "forfeit_missing" || rec.status === "in_progress") continue;
+
+      const hList = String(g.hazai || "").split("&").map(x => x.trim()).filter(Boolean);
+      const vList = String(g.vendeg || "").split("&").map(x => x.trim()).filter(Boolean);
+
+      rec.status = "completed";
+      rec.eredmeny = String(g.eredmeny || "").trim();
+      rec.hazai = hList.join(" & ") || rec.hazai;
+      rec.vendeg = vList.join(" & ") || rec.vendeg;
+      if (hList.length) rec.hPlayers = hList;
+      if (vList.length) rec.vPlayers = vList;
+      rec.h_atlag = Number(g.h_atlag) || 0;
+      rec.v_atlag = Number(g.v_atlag) || 0;
+      rec.h_max_kiszallo = Number(g.h_max_kiszallo) || 0;
+      rec.v_max_kiszallo = Number(g.v_max_kiszallo) || 0;
+
+      const participantNames = new Set([...hList, ...vList].map(n => n.toLowerCase()));
+      const slotStatsMap = {};
+      for (const sRow of extraList) {
+        const nClean = String(sRow?.nev || "").trim();
+        if (!nClean || !participantNames.has(nClean.toLowerCase())) continue;
+        const tClean = normT(sRow.csapat || (hList.some(x => x.toLowerCase() === nClean.toLowerCase()) ? h : v));
+        const d170 = Number(sRow.d_170) || 0;
+        const d140 = Number(sRow.d_140) || 0;
+        const do100 = Number(sRow.do_100) || 0;
+        const co70 = Number(sRow.co_70) || 0;
+        slotStatsMap[`${tClean}|${nClean}`.toLowerCase()] = {
+          nev: nClean,
+          csapat: tClean,
+          d_170: d170,
+          d_140: d140,
+          do_100: do100,
+          co_70: co70,
+          extra_pont: (d170 * 2) + (do100 * 2) + (d140 * 1) + (co70 * 1)
+        };
+      }
+      rec.playerStats = slotStatsMap;
+
+      if (typeof pdlBuildSlotJson === "function" && typeof pdlSaveSlotJsonLocally === "function") {
+        pdlSaveSlotJsonLocally(pdlBuildSlotJson(rec));
+      }
+
+      importedSlots.push(sNum);
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    pdlUiMarkSlotsUploaded(importedSlots);
+    if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+  }
+}
+
 function pdlUiSlotScoreWeight(slotObj) {
   let w = 0;
   if (slotObj?.started) w += 1;
@@ -1280,6 +1368,8 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
     host.innerHTML = pdlUiRenderLockScreen();
     return;
   }
+
+  pdlUiSyncExistingMatchesIntoSlots();
 
   host.innerHTML = `
     <div class="pdl12-wrapper" style="box-sizing:border-box;width:100%;max-width:100%;overflow-x:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
