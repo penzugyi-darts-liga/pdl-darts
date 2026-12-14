@@ -418,6 +418,22 @@ function pdlUiExpandMergedIntoSlots(mergedObj, bySlot, baseMeta) {
   }
 }
 
+function pdlUiMatchesCurrentContext(item, baseMeta) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const ih = normT(item?.hazai_csapat || "");
+  const iv = normT(item?.vendeg_csapat || "");
+  const iford = String(item?.fordulo || item?.forduloNev || "").trim().toLowerCase();
+  const bh = normT(baseMeta.hazai_csapat || "");
+  const bv = normT(baseMeta.vendeg_csapat || "");
+  const bford = String(baseMeta.fordulo || "").trim().toLowerCase();
+  if (bh && ih && ih !== bh) return false;
+  if (bv && iv && iv !== bv) return false;
+  if (bford && iford && iford !== bford) return false;
+  return true;
+}
+
 function pdlUiCollectSavedSlotJsons(remoteOrExtraMergedList = []) {
   const bySlot = new Map();
   const stateRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : {};
@@ -430,16 +446,15 @@ function pdlUiCollectSavedSlotJsons(remoteOrExtraMergedList = []) {
     vendeg_csapat: stateRef.vendegCsapat || ""
   };
 
-  if (pdlUiState.mergedPreview) {
-    pdlUiExpandMergedIntoSlots(pdlUiState.mergedPreview, bySlot, baseMeta);
-  }
-
   for (const extraMerged of (Array.isArray(remoteOrExtraMergedList) ? remoteOrExtraMergedList : [])) {
-    pdlUiExpandMergedIntoSlots(extraMerged, bySlot, baseMeta);
+    if (pdlUiMatchesCurrentContext(extraMerged, baseMeta)) {
+      pdlUiExpandMergedIntoSlots(extraMerged, bySlot, baseMeta);
+    }
   }
 
   for (const item of pdlUiState.loadedSlotJsons) {
     if (!item || typeof item !== "object") continue;
+    if (!pdlUiMatchesCurrentContext(item, baseMeta)) continue;
     if (Array.isArray(item.meccsek) && !item.reszmeccs_sorszam) {
       pdlUiExpandMergedIntoSlots(item, bySlot, baseMeta);
     } else {
@@ -1031,8 +1046,9 @@ function pdlUiBindEventsOnce(containerId) {
   pdlUiState._bound = true;
 
   document.addEventListener("selectstart", ev => {
+    if (ev.target && ev.target.closest("input, textarea, select, [contenteditable='true']")) return;
     const root = document.getElementById(pdlUiState.containerId || containerId);
-    const inPicker = ev.target.closest("#modal-backdrop, .compact-round-scroll, .compact-round-option, .round-picker-btn");
+    const inPicker = ev.target && ev.target.closest(".compact-round-scroll, .compact-round-option, .round-picker-btn");
     if ((root && root.contains(ev.target)) || inPicker) {
       ev.preventDefault();
       pdlUiClearBrowserSelection();
@@ -1040,8 +1056,9 @@ function pdlUiBindEventsOnce(containerId) {
   });
 
   document.addEventListener("contextmenu", ev => {
+    if (ev.target && ev.target.closest("input, textarea, select, [contenteditable='true']")) return;
     const root = document.getElementById(pdlUiState.containerId || containerId);
-    const inPicker = ev.target.closest("#modal-backdrop, .compact-round-scroll, .compact-round-option, .round-picker-btn");
+    const inPicker = ev.target && ev.target.closest(".compact-round-scroll, .compact-round-option, .round-picker-btn");
     if ((root && root.contains(ev.target)) || inPicker) {
       pdlUiClearBrowserSelection();
     }
