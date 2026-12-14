@@ -88,6 +88,42 @@ function pdlUiMarkSlotsUploaded(slotNums, metaOverride = null) {
   pdlUiSaveUploadedSlotBadges(prevMap);
 }
 
+function pdlUiClearAllLocalMatchData() {
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k.startsWith("pdl_") && !k.includes("pin")) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {}
+
+  pdlUiState.mergedPreview = null;
+  pdlUiState.loadedSlotJsons = [];
+  pdlUiState.uploadedSlotBadges = {};
+  pdlUiState.uploadingSlotNum = null;
+
+  if (typeof pdlBlockState !== "undefined") {
+    pdlBlockState.hazaiCsapat = "";
+    pdlBlockState.vendegCsapat = "";
+    pdlBlockState.activeSlot = 1;
+    pdlBlockState.slots = {};
+    if (typeof pdlCreateEmptyLineups === "function") {
+      pdlBlockState.lineups = pdlCreateEmptyLineups();
+    }
+    if (typeof pdlCreateEmptyLockedPositions === "function") {
+      pdlBlockState.lockedPositions = pdlCreateEmptyLockedPositions();
+    }
+  }
+
+  pdlUiSetStatus("Minden helyi teszt- és meccsadat törölve erről az eszközről.");
+}
+
 const pdlUiState = {
   containerId: PDL_UI_CFG.defaultContainerId,
   pinInput: "",
@@ -1017,6 +1053,10 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
           style="padding:8px 12px;border-radius:8px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);cursor:pointer;">
           PIN-zárolás most
         </button>
+        <button type="button" data-pdl12-action="clear-local-data"
+          style="padding:8px 12px;border-radius:8px;border:1px solid #d32f2f;background:transparent;color:#ef5350;font-weight:600;cursor:pointer;">
+          🧹 Helyi adatok törlése
+        </button>
       </div>
 
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
@@ -1177,6 +1217,12 @@ function pdlUiBindEventsOnce(containerId) {
       const act = actionEl.getAttribute("data-pdl12-action");
       if (act === "seed-test-12") {
         pdlUiSeedAll12TestMatches();
+        return;
+      }
+      if (act === "clear-local-data") {
+        if (confirm("Biztosan törlöd az összes helyben tárolt régi meccset és tesztadatot erről az eszközről?")) {
+          pdlUiClearAllLocalMatchData();
+        }
         return;
       }
       if (act === "unlock") {
