@@ -1432,11 +1432,17 @@ function renderScorerOverlays() {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;margin-bottom:10px;">
             <div>
               <div style="font-weight:800;font-size:0.82rem;">${esc(getPlayerDisplayName(sc.p1, sc.isDoubles, true))}</div>
-              <div class="sc-sd-box ${sc.sdActiveField === 1 ? "active" : ""}" id="sc-sd-f1">${esc(sc.suddenDeathP1 || " ")}</div>
+              <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"
+                class="sc-sd-box ${sc.sdActiveField === 1 ? "active" : ""}" id="sc-sd-f1"
+                value="${esc(sc.suddenDeathP1 || "")}"
+                style="width:100%;box-sizing:border-box;text-align:center;font:inherit;color:inherit;user-select:text;-webkit-user-select:text;" />
             </div>
             <div>
               <div style="font-weight:800;font-size:0.82rem;">${esc(getPlayerDisplayName(sc.p2, sc.isDoubles, true))}</div>
-              <div class="sc-sd-box ${sc.sdActiveField === 2 ? "active" : ""}" id="sc-sd-f2">${esc(sc.suddenDeathP2 || " ")}</div>
+              <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"
+                class="sc-sd-box ${sc.sdActiveField === 2 ? "active" : ""}" id="sc-sd-f2"
+                value="${esc(sc.suddenDeathP2 || "")}"
+                style="width:100%;box-sizing:border-box;text-align:center;font:inherit;color:inherit;user-select:text;-webkit-user-select:text;" />
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;gap:8px;">
@@ -1446,8 +1452,50 @@ function renderScorerOverlays() {
         </div>
       </div>
     `;
-    document.getElementById("sc-sd-f1")?.addEventListener("click", () => { sc.sdActiveField = 1; persistScorerLiveState(); renderScorer(); });
-    document.getElementById("sc-sd-f2")?.addEventListener("click", () => { sc.sdActiveField = 2; persistScorerLiveState(); renderScorer(); });
+    const f1 = document.getElementById("sc-sd-f1");
+    const f2 = document.getElementById("sc-sd-f2");
+    if (f1) {
+      f1.addEventListener("focus", () => {
+        sc.sdActiveField = 1;
+        f1.classList.add("active");
+        f2?.classList.remove("active");
+        persistScorerLiveState();
+      });
+      f1.addEventListener("input", () => {
+        const clean = String(f1.value || "").replace(/\D/g, "").slice(0, 3);
+        const val = clean && Number(clean) > 180 ? "180" : clean;
+        if (f1.value !== val) f1.value = val;
+        sc.suddenDeathP1 = val;
+        persistScorerLiveState();
+      });
+      f1.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          f2?.focus();
+        }
+      });
+    }
+    if (f2) {
+      f2.addEventListener("focus", () => {
+        sc.sdActiveField = 2;
+        f2.classList.add("active");
+        f1?.classList.remove("active");
+        persistScorerLiveState();
+      });
+      f2.addEventListener("input", () => {
+        const clean = String(f2.value || "").replace(/\D/g, "").slice(0, 3);
+        const val = clean && Number(clean) > 180 ? "180" : clean;
+        if (f2.value !== val) f2.value = val;
+        sc.suddenDeathP2 = val;
+        persistScorerLiveState();
+      });
+      f2.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          scorerResolveSuddenDeath();
+        }
+      });
+    }
     document.getElementById("sc-sd-undo")?.addEventListener("click", () => { scorerUndo(); sc.showSuddenDeath = false; persistScorerLiveState(); renderScorer(); });
     document.getElementById("sc-sd-ok")?.addEventListener("click", scorerResolveSuddenDeath);
     return;
