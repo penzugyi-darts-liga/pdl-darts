@@ -76,6 +76,16 @@ function pdlBuildLineupSignature(lineupsObj, hazaiCsapat, vendegCsapat, fordulo)
   return `${baseKey}__H:${hPart}__V:${vPart}`;
 }
 
+function pdlCountDoneSlots(slotsObj) {
+  if (!slotsObj || typeof slotsObj !== "object") return 0;
+  let doneCount = 0;
+  for (let s = 1; s <= 12; s++) {
+    const stSlot = slotsObj[s]?.status;
+    if (stSlot === "completed" || stSlot === "forfeit_missing") doneCount += 1;
+  }
+  return doneCount;
+}
+
 function pdlSaveCurrentLineupSnapshot() {
   if (!pdlBlockState.hazaiCsapat && !pdlBlockState.vendegCsapat) return;
   const archive = pdlReadMatchupArchive();
@@ -95,7 +105,7 @@ function pdlSaveCurrentLineupSnapshot() {
   pdlWriteMatchupArchive(archive);
 }
 
-function pdlRestoreLineupSnapshotIfExists() {
+function pdlRestoreLineupSnapshotIfExists(allowCompletedRestore = false) {
   const archive = pdlReadMatchupArchive();
   const teamRoundKey = `TEAMROUND:${pdlBuildTeamRoundKey(pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat, pdlBlockState.fordulo)}`;
   const snap = archive[teamRoundKey];
@@ -106,6 +116,9 @@ function pdlRestoreLineupSnapshotIfExists() {
     String(snap.hazaiCsapat || "").trim().toLowerCase() === String(pdlBlockState.hazaiCsapat || "").trim().toLowerCase() &&
     String(snap.vendegCsapat || "").trim().toLowerCase() === String(pdlBlockState.vendegCsapat || "").trim().toLowerCase()
   ) {
+    if (!allowCompletedRestore && pdlCountDoneSlots(snap.slots) >= 12) {
+      return false;
+    }
     pdlBlockState.lineups = JSON.parse(JSON.stringify(snap.lineups || pdlCreateEmptyLineups()));
     pdlBlockState.lockedPositions = JSON.parse(JSON.stringify(snap.lockedPositions || pdlCreateEmptyLockedPositions()));
     pdlBlockState.slots = JSON.parse(JSON.stringify(snap.slots || {}));
@@ -145,8 +158,29 @@ function pdlClearSideLineup(side) {
   }
 }
 
+function pdlResetCurrentMatchupState() {
+  pdlClearSideLineup("hazai");
+  pdlClearSideLineup("vendeg");
+  pdlBlockState.lockedPositions = pdlCreateEmptyLockedPositions();
+  pdlBlockState.slots = {};
+  pdlBlockState.activeSlot = 1;
+  try {
+    const archive = pdlReadMatchupArchive();
+    const teamRoundKey = `TEAMROUND:${pdlBuildTeamRoundKey(pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat, pdlBlockState.fordulo)}`;
+    if (archive && teamRoundKey && archive[teamRoundKey]) {
+      delete archive[teamRoundKey];
+      pdlWriteMatchupArchive(archive);
+    }
+  } catch {}
+  pdlRefreshPendingSlots();
+  pdlPersistBlockState();
+}
+
 function pdlOnTeamOrRoundChanged(sideOrNull, newTeamVal) {
-  pdlSaveCurrentLineupSnapshot();
+  if (pdlCountDoneSlots(pdlBlockState.slots) < 12) {
+    pdlSaveCurrentLineupSnapshot();
+  }
+
   if (sideOrNull === "hazai") {
     pdlBlockState.hazaiCsapat = String(newTeamVal || "");
     pdlClearSideLineup("hazai");
@@ -158,7 +192,7 @@ function pdlOnTeamOrRoundChanged(sideOrNull, newTeamVal) {
     pdlClearSideLineup("vendeg");
   }
 
-  if (!pdlRestoreLineupSnapshotIfExists()) {
+  if (!pdlRestoreLineupSnapshotIfExists(false)) {
     pdlBlockState.slots = {};
     pdlBlockState.lockedPositions = pdlCreateEmptyLockedPositions();
     pdlRefreshPendingSlots();
@@ -171,14 +205,7 @@ function pdlOnTeamOrRoundChanged(sideOrNull, newTeamVal) {
 
 function pdlIsCurrentTeamMatchupCompleted() {
   if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return false;
-  const slotsToCheck = pdlBlockState.slots;
-  if (!slotsToCheck || typeof slotsToCheck !== "object") return false;
-  let doneCount = 0;
-  for (let s = 1; s <= 12; s++) {
-    const stSlot = slotsToCheck[s]?.status;
-    if (stSlot === "completed" || stSlot === "forfeit_missing") doneCount += 1;
-  }
-  return doneCount === 12;
+  return pdlCountDoneSlots(pdlBlockState.slots) === 12;
 }
 
 function pdlGetBlockForSlot(slotNum) {
@@ -211,7 +238,6 @@ function pdlSamePlayerName(a, b) {
   return sa === sb;
 }
 
-// Megnézi, hogy az adott játékos az 1. blokkban melyik pozícióban (1, 2 vagy 3) szerepel
 function pdlGetBlock1AssignedPosition(side, playerName) {
   const s = side === "vendeg" ? "vendeg" : "hazai";
   const b1 = pdlBlockState.lineups?.[s]?.[1] || {};
@@ -221,9 +247,6 @@ function pdlGetBlock1AssignedPosition(side, playerName) {
   return null;
 }
 
-// Ellenőrzi, hogy egy adott (side, blockNum, posNum) helyre beírható-e a playerName:
-// 1. Ugyanabban a blokkban más pozícióban nem szerepelhet ugyanaz a név.
-// 2. Ha a játékos már szerepel az 1. blokkban egy másik pozícióban, a későbbi blokkokban sem kerülhet más helyre.
 function pdlCanPlacePlayerAt(side, blockNum, posNum, playerName) {
   const s = side === "vendeg" ? "vendeg" : "hazai";
   const b = Number(blockNum);
@@ -265,9 +288,6 @@ function pdlGetTeamRoster(teamCode) {
   });
 }
 
-// Az adott pozícióhoz választható nevek szűrése:
-// - ugyanazon blokkban már foglalt nevek kizárva
-// - ha 2. vagy 3. blokkban vagyunk, az 1. blokkban más pozícióhoz rögzített nevek kizárva
 function pdlGetAvailablePlayersForSlot(side, blockNum, posNum) {
   const s = side === "vendeg" ? "vendeg" : "hazai";
   const b = Number(blockNum);
@@ -305,7 +325,6 @@ function pdlSetStartingLineup(side, pos1, pos2, pos3) {
     pdlNormalizePlayer(pos3, teamCode)
   ];
 
-  // Egy blokkon belül ugyanaz a név ("???" kivételével) ne szerepelhessen kétszer
   const seenInB1 = new Set();
   const deduped = rawList.map(nm => {
     if (!nm || nm === "???") return nm;
@@ -330,7 +349,6 @@ function pdlSetStartingLineup(side, pos1, pos2, pos3) {
       3: pdlBlockState.lockedPositions?.[s]?.[3] && prevBlock[3] ? prevBlock[3] : p3
     };
 
-    // Ha egy játékos az 1. blokkban fix pozícióban (pl. 2. helyen) van, a későbbi blokkban más helyen ne maradjon bent
     for (const checkPos of [1, 2, 3]) {
       const candidate = nextB[checkPos];
       if (candidate && candidate !== "???") {
