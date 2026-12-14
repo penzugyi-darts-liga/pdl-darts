@@ -7,6 +7,7 @@ const PDL_UI_CFG = Object.freeze({
   defaultContainerId: "pdl-league12-root",
   mergedStorageKey: "pdl_merged_12_latest_v1",
   uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1",
+  uploadedSlotBadgesKey: "pdl_uploaded_slot_badges_v1",
   workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
   selectionHoldMs: 500
 });
@@ -39,6 +40,54 @@ function pdlUiLoadSavedMergedPreview() {
   }
 }
 
+function pdlUiLoadUploadedSlotBadges() {
+  try {
+    const raw = localStorage.getItem(PDL_UI_CFG.uploadedSlotBadgesKey);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === "object" ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+function pdlUiSaveUploadedSlotBadges(mapObj) {
+  try {
+    localStorage.setItem(PDL_UI_CFG.uploadedSlotBadgesKey, JSON.stringify(mapObj || {}));
+  } catch {}
+}
+
+function pdlUiGetCurrentMatchContextKey(metaOverride = null) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const stRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : {};
+  const szakasz = String(metaOverride?.szakasz || stRef.szakasz || "alapszakasz").trim().toLowerCase();
+  const ag = szakasz === "rajatszas" ? String(metaOverride?.ag || stRef.ag || "felso").trim().toLowerCase() : "";
+  const fordulo = String(metaOverride?.fordulo || stRef.fordulo || "").trim().toLowerCase();
+  const hazai = normT(metaOverride?.hazai_csapat || stRef.hazaiCsapat || "");
+  const vendeg = normT(metaOverride?.vendeg_csapat || stRef.vendegCsapat || "");
+  return `${szakasz}|${ag}|${fordulo}|${hazai}|${vendeg}`;
+}
+
+function pdlUiIsSlotUploaded(slotNum, metaOverride = null) {
+  const key = pdlUiGetCurrentMatchContextKey(metaOverride);
+  const doneList = pdlUiState.uploadedSlotBadges?.[key];
+  return Array.isArray(doneList) && doneList.includes(Number(slotNum));
+}
+
+function pdlUiMarkSlotsUploaded(slotNums, metaOverride = null) {
+  const key = pdlUiGetCurrentMatchContextKey(metaOverride);
+  const prevMap = { ...(pdlUiState.uploadedSlotBadges || {}) };
+  const prevSet = new Set((Array.isArray(prevMap[key]) ? prevMap[key] : []).map(Number));
+  for (const n of (Array.isArray(slotNums) ? slotNums : [slotNums])) {
+    const num = Number(n);
+    if (num >= 1 && num <= 12) prevSet.add(num);
+  }
+  prevMap[key] = Array.from(prevSet).sort((a, b) => a - b);
+  pdlUiState.uploadedSlotBadges = prevMap;
+  pdlUiSaveUploadedSlotBadges(prevMap);
+}
+
 const pdlUiState = {
   containerId: PDL_UI_CFG.defaultContainerId,
   pinInput: "",
@@ -46,8 +95,10 @@ const pdlUiState = {
   newPinInput: "",
   newPinMsg: "",
   statusMsg: "",
+  uploadingSlotNum: null,
   mergedPreview: pdlUiLoadSavedMergedPreview(),
   loadedSlotJsons: pdlUiLoadUploadedJsons(),
+  uploadedSlotBadges: pdlUiLoadUploadedSlotBadges(),
   openBlocks: { 1: true, 2: false, 3: false },
   scorerBridge: null,
   _bound: false
@@ -415,30 +466,15 @@ async function pdlUiFetchRemoteMergedIfAvailable(metaObj) {
   if (!h || !v) return [];
 
   const found = [];
-  try {
-    const q = new URL(`${PDL_UI_CFG.workerUrl}/latest`);
-    q.searchParams.set("hazai", h);
-    q.searchParams.set("vendeg", v);
-    if (f) q.searchParams.set("fordulo", f);
-    const resp = await fetch(q.toString(), { method: "GET" });
-    if (resp.ok) {
-      const json = await resp.json().catch(() => null);
-      if (json && typeof json === "object") {
-        if (json.matchData && Array.isArray(json.matchData.meccsek)) found.push(json.matchData);
-        else if (Array.isArray(json.meccsek)) found.push(json);
-      }
-    }
-  } catch {}
-
   if (typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
-    const existingInSeason = cachedContext.baseRawMatches.find(m =>
+    const existingMatches = cachedContext.baseRawMatches.filter(m =>
       normT(m.hazai_csapat) === h &&
       normT(m.vendeg_csapat) === v &&
       (!f || String(m.forduloNev || m.fordulo || "").toLowerCase().includes(f.toLowerCase())) &&
       Array.isArray(m.meccsek) &&
       m.meccsek.some(g => pdlUiHasScore(g?.eredmeny))
     );
-    if (existingInSeason) {
+    for (const existingInSeason of existingMatches) {
       found.push({
         datum: existingInSeason.datum || metaObj?.datum || "2027-01-15",
         szakasz: existingInSeason.tipus?.startsWith("rajatszas") ? "rajatszas" : "alapszakasz",
@@ -495,6 +531,70 @@ async function pdlUiSendMergedToWorker(mergedObj) {
     throw new Error(data.error || `HTTP ${res.status}`);
   }
   return data;
+}
+
+async function pdlUiRunMergeAndUpload(triggerSlotNum = null) {
+  const slotNum = triggerSlotNum ? Number(triggerSlotNum) : null;
+  if (slotNum) {
+    const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
+    if (rec && (rec.status === "completed" || rec.status === "forfeit_missing") && typeof pdlBuildSlotJson === "function") {
+      const slotJson = pdlBuildSlotJson(rec);
+      if (slotJson && typeof pdlSaveSlotJsonLocally === "function") {
+        pdlSaveSlotJsonLocally(slotJson);
+      }
+    }
+    pdlUiState.uploadingSlotNum = slotNum;
+    pdlRenderLeague12UI(pdlUiState.containerId);
+  }
+
+  const remoteList = await pdlUiFetchRemoteMergedIfAvailable(pdlBlockState);
+  const list = pdlUiCollectSavedSlotJsons(remoteList);
+  if (!list.length) {
+    pdlUiState.uploadingSlotNum = null;
+    pdlUiSetStatus("Nincs összefűzhető részmeccs-JSON a gyűjtőben.");
+    return;
+  }
+
+  const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
+  if (!res?.mergedMatch) {
+    pdlUiState.uploadingSlotNum = null;
+    pdlUiSetStatus("Nem sikerült összefűzni a részmeccseket.");
+    return;
+  }
+
+  const mergedWith2027 = {
+    ...res.mergedMatch,
+    datum: res.mergedMatch.datum || pdlBlockState.datum || "2027-01-15"
+  };
+  const slotNumsText = (mergedWith2027.meccsek || [])
+    .map(g => `#${Number(g.reszmeccs_sorszam) || "?"}`)
+    .join(", ");
+  const baseMsg = `Összefűzve ${mergedWith2027.reszmeccsek_szama} részmeccs (${slotNumsText}; ${mergedWith2027.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`;
+
+  pdlUiState.mergedPreview = mergedWith2027;
+  try {
+    localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(mergedWith2027));
+  } catch {}
+  if (typeof applyMergedLeagueMatchToCurrentData === "function") {
+    applyMergedLeagueMatchToCurrentData(mergedWith2027);
+  }
+  pdlUiDownloadMergedJson(mergedWith2027);
+  pdlUiSetStatus(`${baseMsg} Feltöltés a GitHub Inboxba...`);
+
+  try {
+    const workerRes = await pdlUiSendMergedToWorker(mergedWith2027);
+    const mergedSlots = (mergedWith2027.meccsek || [])
+      .map(g => Number(g.reszmeccs_sorszam))
+      .filter(n => n >= 1 && n <= 12);
+    if (slotNum) {
+      pdlUiMarkSlotsUploaded([slotNum, ...mergedSlots], mergedWith2027);
+    }
+    pdlUiState.uploadingSlotNum = null;
+    pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
+  } catch (err) {
+    pdlUiState.uploadingSlotNum = null;
+    pdlUiSetStatus(`${baseMsg} GitHub Inbox hiba: ${err.message || err}.`);
+  }
 }
 
 // Ideiglenes tesztsegéd: automatikusan kitölti és menti mind a 12 részmeccset a gyors teszteléshez (2027-es dátummal)
@@ -781,6 +881,8 @@ function pdlUiRender12Grid() {
           if (!rec) return "";
           const isSelected = Number(stRef.activeSlot) === slotNum;
           const isDone = rec.status === "completed" || rec.status === "forfeit_missing";
+          const isUploaded = isDone && pdlUiIsSlotUploaded(slotNum);
+          const isUploadingThis = Number(pdlUiState.uploadingSlotNum) === slotNum;
           const hasMissing = (rec.hPlayers || []).some(pdlIsMissingPlayer) || (rec.vPlayers || []).some(pdlIsMissingPlayer);
           const statusBadge = rec.status === "forfeit_missing"
             ? `Játék nélkül (${rec.eredmeny})`
@@ -806,16 +908,27 @@ function pdlUiRender12Grid() {
                     style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.75;cursor:default;">
                     Lejátszott
                   </button>
+                  ${isUploaded ? `
+                    <button type="button" disabled
+                      style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.6;cursor:default;">
+                      Feltöltve
+                    </button>
+                  ` : `
+                    <button type="button" data-pdl12-upload-slot="${slotNum}" ${isUploadingThis ? "disabled" : ""}
+                      style="padding:5px 9px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.78rem;opacity:${isUploadingThis ? "0.65" : "1"};cursor:${isUploadingThis ? "default" : "pointer"};">
+                      ${isUploadingThis ? "Feltöltés..." : "Feltöltés"}
+                    </button>
+                  `}
                 ` : `
                   <button type="button" data-pdl12-select-slot="${slotNum}"
                     style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);font-size:0.78rem;cursor:pointer;">
                     Kiválaszt
                   </button>
+                  <button type="button" data-pdl12-save-slot="${slotNum}"
+                    style="padding:5px 9px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.78rem;cursor:pointer;">
+                    JSON mentés
+                  </button>
                 `}
-                <button type="button" data-pdl12-save-slot="${slotNum}"
-                  style="padding:5px 9px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.78rem;cursor:pointer;">
-                  JSON mentés
-                </button>
                 ${hasMissing && !isDone ? `
                   <button type="button" data-pdl12-forfeit-slot="${slotNum}"
                     style="padding:5px 9px;border-radius:6px;border:none;background:#e65100;color:#fff;font-size:0.78rem;cursor:pointer;">
@@ -1075,41 +1188,17 @@ function pdlUiBindEventsOnce(containerId) {
         return;
       }
       if (act === "merge-now") {
-        (async () => {
-          const remoteList = await pdlUiFetchRemoteMergedIfAvailable(pdlBlockState);
-          const list = pdlUiCollectSavedSlotJsons(remoteList);
-          if (!list.length) {
-            pdlUiSetStatus("Nincs összefűzhető részmeccs-JSON a gyűjtőben.");
-            return;
-          }
-          const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
-          if (res?.mergedMatch) {
-            const mergedWith2027 = {
-              ...res.mergedMatch,
-              datum: res.mergedMatch.datum || pdlBlockState.datum || "2027-01-15"
-            };
-            const baseMsg = `Összefűzve ${mergedWith2027.reszmeccsek_szama} részmeccs (${mergedWith2027.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`;
-            pdlUiState.mergedPreview = mergedWith2027;
-            try {
-              localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(mergedWith2027));
-            } catch {}
-            if (typeof applyMergedLeagueMatchToCurrentData === "function") {
-              applyMergedLeagueMatchToCurrentData(mergedWith2027);
-            }
-            pdlUiDownloadMergedJson(mergedWith2027);
-            pdlUiSetStatus(`${baseMsg} Feltöltés a GitHub Inboxba...`);
-
-            pdlUiSendMergedToWorker(mergedWith2027)
-              .then(workerRes => {
-                pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
-              })
-              .catch(err => {
-                pdlUiSetStatus(`${baseMsg} GitHub Inbox hiba: ${err.message || err}.`);
-              });
-          }
-        })();
+        pdlUiRunMergeAndUpload(null);
         return;
       }
+    }
+
+    const uploadSlotEl = ev.target.closest("[data-pdl12-upload-slot]");
+    if (uploadSlotEl && !uploadSlotEl.disabled) {
+      const sNum = Number(uploadSlotEl.getAttribute("data-pdl12-upload-slot")) || 1;
+      if (pdlUiIsSlotUploaded(sNum)) return;
+      pdlUiRunMergeAndUpload(sNum);
+      return;
     }
 
     const selSlotEl = ev.target.closest("[data-pdl12-select-slot]");
