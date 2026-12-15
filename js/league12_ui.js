@@ -1053,7 +1053,7 @@ function pdlUiRender12Grid() {
                   `}
                 ` : `
                   <button type="button" data-pdl12-select-slot="${slotNum}"
-                    style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);font-size:0.78rem;cursor:pointer;">
+                    style="padding:6px 12px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">
                     Kiválaszt
                   </button>
                 `}
