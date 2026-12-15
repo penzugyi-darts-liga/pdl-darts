@@ -334,10 +334,70 @@ function pdlUiHasScore(eredmenyStr) {
   return (parts[0] > 0 || parts[1] > 0);
 }
 
-// Szándékosan nem írja felül a 12-es rács kártyáit külső/korábbi meccsek adataival,
-// hogy ne jelenjenek meg más meccsek vagy kiválasztáson kívüli játékosok a várakozó slotokon.
+// A szerverről letöltött szezonadatokból szinkronizálja a már lejátszott részmeccseket
+// az aktuálisan kiválasztott forduló + csapatpár 12-es rácsába, hogy más készüléken is látszódjanak.
 function pdlUiSyncExistingMatchesIntoSlots() {
-  return;
+  if (typeof pdlBlockState === "undefined" || !pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return;
+  if (typeof cachedContext === "undefined" || !Array.isArray(cachedContext.baseRawMatches)) return;
+
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+
+  const h = normT(pdlBlockState.hazaiCsapat);
+  const v = normT(pdlBlockState.vendegCsapat);
+  const f = String(pdlBlockState.fordulo || "").trim().toLowerCase();
+  if (!h || !v) return;
+
+  const matchingTeamMatches = cachedContext.baseRawMatches.filter(m => {
+    if (normT(m.hazai_csapat) !== h || normT(m.vendeg_csapat) !== v) return false;
+    const mFord = String(m.forduloNev || m.fordulo || "").trim().toLowerCase();
+    if (f && mFord && mFord !== f && !mFord.includes(f) && !f.includes(mFord)) return false;
+    return Array.isArray(m.meccsek) && m.meccsek.some(g => pdlUiHasScore(g?.eredmeny));
+  });
+
+  if (!matchingTeamMatches.length) return;
+
+  const syncedSlotNums = [];
+  let changed = false;
+
+  for (const m of matchingTeamMatches) {
+    for (let idx = 0; idx < (m.meccsek || []).length; idx++) {
+      const g = m.meccsek[idx];
+      if (!g || !pdlUiHasScore(g.eredmeny)) continue;
+      const sNum = Number(g.reszmeccs_sorszam || g.szam) || (idx + 1);
+      if (sNum < 1 || sNum > 12) continue;
+
+      const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : null;
+      if (!rec) continue;
+
+      const isForfeit = String(g.hazai || "").includes("???") || String(g.vendeg || "").includes("???");
+      const nextStatus = isForfeit ? "forfeit_missing" : "completed";
+
+      if (rec.status !== nextStatus || rec.eredmeny !== g.eredmeny) {
+        rec.status = nextStatus;
+        rec.eredmeny = g.eredmeny || "0:0";
+        rec.h_atlag = Number(g.h_atlag) || 0;
+        rec.v_atlag = Number(g.v_atlag) || 0;
+        rec.h_max_kiszallo = Number(g.h_max_kiszallo) || 0;
+        rec.v_max_kiszallo = Number(g.v_max_kiszallo) || 0;
+        if (g.hazai) rec.hazai = g.hazai;
+        if (g.vendeg) rec.vendeg = g.vendeg;
+        changed = true;
+      }
+
+      if (!pdlUiIsSlotUploaded(sNum)) {
+        syncedSlotNums.push(sNum);
+      }
+    }
+  }
+
+  if (syncedSlotNums.length) {
+    pdlUiMarkSlotsUploaded(syncedSlotNums);
+  }
+  if (changed && typeof pdlPersistBlockState === "function") {
+    pdlPersistBlockState();
+  }
 }
 
 function pdlUiSlotScoreWeight(slotObj) {
