@@ -346,7 +346,9 @@ function extractRoundLabel(roundName, fallbackIdx, fallbackForduloNum) {
 async function getJson(url) {
   if (!url) return null;
   try {
-    const r = await fetch(url, { cache: "no-store" });
+    const sep = url.includes("?") ? "&" : "?";
+    const bustUrl = `${url}${sep}t=${Date.now()}`;
+    const r = await fetch(bustUrl, { cache: "no-store" });
     return r.ok ? await r.json() : null;
   } catch {
     return null;
