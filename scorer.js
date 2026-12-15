@@ -1589,6 +1589,7 @@ function renderScorerOverlays() {
       renderScorer();
     });
     document.getElementById("sc-finish-btn")?.addEventListener("click", () => {
+      const finishedSlotNum = sc.leagueSlotNum ? Number(sc.leagueSlotNum) : null;
       sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
       sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
       sc.activePlayer = 1;
@@ -1601,6 +1602,18 @@ function renderScorerOverlays() {
       sc.starterSelected = false;
       persistScorerLiveState();
       renderScorer();
+
+      if (finishedSlotNum) {
+        const root = document.getElementById("pdl-league12-root");
+        const legacyOut = document.getElementById("scorer-out");
+        if (root) root.style.display = "block";
+        if (legacyOut) legacyOut.style.display = "none";
+        if (typeof window.pdlUiRunMergeAndUpload === "function") {
+          window.pdlUiRunMergeAndUpload(finishedSlotNum, { skipDownload: true });
+        } else if (typeof window.pdlRenderLeague12UI === "function") {
+          window.pdlRenderLeague12UI("pdl-league12-root");
+        }
+      }
     });
     document.getElementById("sc-rematch-btn")?.addEventListener("click", () => {
       sc.p1 = { ...sc.p1, currentScore: sc.p1.baseScore, legsWon: 0, setsWon: 0, legDartsThrown: 0, totalDartsThrown: 0, totalPointsScored: 0, currentLegThrows: [], matchRoundThrows: [], legBoundaryRounds: [], setBoundaryRounds: [], count170Plus: 0, count140Plus: 0, countDO100Plus: 0, countDO70Plus: 0, highestCheckout: 0 };
