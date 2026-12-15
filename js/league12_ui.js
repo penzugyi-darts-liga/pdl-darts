@@ -605,7 +605,8 @@ async function pdlUiSendMergedToWorker(mergedObj) {
   return data;
 }
 
-async function pdlUiRunMergeAndUpload(triggerSlotNum = null) {
+async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
+  const skipDownload = Boolean(opts && opts.skipDownload);
   const slotNum = triggerSlotNum ? Number(triggerSlotNum) : null;
   if (slotNum) {
     const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
@@ -641,7 +642,7 @@ async function pdlUiRunMergeAndUpload(triggerSlotNum = null) {
   const slotNumsText = (mergedWith2027.meccsek || [])
     .map(g => `#${Number(g.reszmeccs_sorszam) || "?"}`)
     .join(", ");
-  const baseMsg = `Összefűzve ${mergedWith2027.reszmeccsek_szama} részmeccs (${slotNumsText}; ${mergedWith2027.papir_vegeredmeny}, ${res.playerCount} fő statisztikával) — JSON letöltve.`;
+  const baseMsg = `Összefűzve ${mergedWith2027.reszmeccsek_szama} részmeccs (${slotNumsText}; ${mergedWith2027.papir_vegeredmeny}, ${res.playerCount} fő statisztikával)${skipDownload ? "." : " — JSON letöltve."}`;
 
   pdlUiState.mergedPreview = mergedWith2027;
   try {
@@ -650,7 +651,9 @@ async function pdlUiRunMergeAndUpload(triggerSlotNum = null) {
   if (typeof applyMergedLeagueMatchToCurrentData === "function") {
     applyMergedLeagueMatchToCurrentData(mergedWith2027);
   }
-  pdlUiDownloadMergedJson(mergedWith2027);
+  if (!skipDownload) {
+    pdlUiDownloadMergedJson(mergedWith2027);
+  }
   pdlUiSetStatus(`${baseMsg} Feltöltés a GitHub Inboxba...`);
 
   try {
