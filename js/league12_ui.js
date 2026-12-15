@@ -418,16 +418,28 @@ function pdlUiExpandMergedIntoSlots(mergedObj, bySlot, baseMeta) {
     vendeg_csapat: mergedObj.vendeg_csapat || baseMeta.vendeg_csapat
   };
 
+  // Egy játékos összesített statisztikája csak egyszer (az első részmeccséhez) kerüljön vissza,
+  // hogy az újbóli összefűzés ne sokszorozza meg a 140+, 170+, DO100+, CO70+ értékeket.
+  const assignedStatKeys = new Set();
+
   for (const g of mergedObj.meccsek) {
     const sNum = Number(g?.reszmeccs_sorszam) || 0;
     if (sNum < 1 || sNum > 12) continue;
 
     const hNames = String(g.hazai || "").split("&").map(x => x.trim().toLowerCase()).filter(Boolean);
     const vNames = String(g.vendeg || "").split("&").map(x => x.trim().toLowerCase()).filter(Boolean);
-    const slotStats = statsArr.filter(stRow => {
+    const slotStats = [];
+
+    for (const stRow of statsArr) {
       const nLow = String(stRow?.nev || "").trim().toLowerCase();
-      return hNames.includes(nLow) || vNames.includes(nLow);
-    });
+      const cLow = String(stRow?.csapat || "").trim().toLowerCase();
+      const rowKey = `${cLow}|${nLow}`;
+      if (!nLow || assignedStatKeys.has(rowKey)) continue;
+      if (hNames.includes(nLow) || vNames.includes(nLow)) {
+        assignedStatKeys.add(rowKey);
+        slotStats.push(stRow);
+      }
+    }
 
     pdlUiPutSlotIntoMap(bySlot, {
       forras: mergedObj.forras || "merged_import",
