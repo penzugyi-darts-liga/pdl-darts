@@ -89,16 +89,19 @@ function pdlUiMarkSlotsUploaded(slotNums, metaOverride = null) {
 }
 
 function pdlUiClearAllLocalMatchData() {
+  // Csak a meccs-, blokk- és számláló-adatokat töröljük; a program beállításai
+  // (pdl_web_onboarded_v1, pdl_web_prefs_v1, pdl_web_show_scorer_v1, PIN) érintetlenek maradnak.
+  const matchKeys = [
+    "pdl_league12_blocks_state_v1",
+    "pdl_league12_matchup_archive_v1",
+    "pdl_merged_12_latest_v1",
+    "pdl_uploaded_slot_jsons_v1",
+    "pdl_uploaded_slot_badges_v1",
+    "pdl_scorer_live_state_v1",
+    "pdl_scorer_saved_matchups_v1"
+  ];
   try {
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k) continue;
-      if (k.startsWith("pdl_") && !k.includes("pin")) {
-        keysToRemove.push(k);
-      }
-    }
-    for (const k of keysToRemove) {
+    for (const k of matchKeys) {
       localStorage.removeItem(k);
     }
   } catch {}
@@ -121,7 +124,7 @@ function pdlUiClearAllLocalMatchData() {
     }
   }
 
-  pdlUiSetStatus("Minden helyi teszt- és meccsadat törölve erről az eszközről.");
+  pdlUiSetStatus("Minden helyi teszt- és meccsadat törölve (a program beállításai megmaradtak).");
 }
 
 const pdlUiState = {
