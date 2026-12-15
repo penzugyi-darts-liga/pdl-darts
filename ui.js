@@ -89,7 +89,8 @@ if (typeof st.showScorerBtn === "undefined") {
 function syncResetPlayoffMenuItem() {
   const resetBtn = document.querySelector('.gear-item[data-gaction="reset-playoff"]');
   if (!resetBtn) return;
-  resetBtn.classList.toggle("hidden-item", Boolean(st.playoffCleared));
+  const hasActivePlayoff = Boolean(st.data?.teamStandings?.hasPlayoff) && !Boolean(st.playoffCleared);
+  resetBtn.classList.toggle("hidden-item", !hasActivePlayoff);
 }
 
 function hasPlayoffRoundsInMatches() {
@@ -103,20 +104,19 @@ function hasPlayoffRoundsInMatches() {
 function isRegularSeasonFinished() {
   const d = st.data;
   if (!d || !d.teamStandings) return false;
+  if (d.teamStandings.hasPlayoff) return false;
 
   const baseRows = d.teamStandings.baseRows || [];
   if (!baseRows.length) return false;
 
-  if (st.playoffCleared) return true;
-
-  if (hasPlayoffRoundsInMatches() && !d.teamStandings.hasPlayoff) {
+  if (hasPlayoffRoundsInMatches()) {
     return true;
   }
 
   const targetRounds = parseNonNegInt(st.leagueRounds);
   const maxPlayed = Math.max(0, ...baseRows.map(t => Number(t.m || 0)));
-  if (targetRounds > 0 && maxPlayed >= targetRounds) {
-    return !d.teamStandings.hasPlayoff;
+  if (targetRounds > 0) {
+    return maxPlayed >= targetRounds;
   }
 
   const baseRoundNames = new Set(
@@ -125,7 +125,7 @@ function isRegularSeasonFinished() {
       .map(m => normName(m.forduloNev || ""))
       .filter(Boolean)
   );
-  return baseRoundNames.size >= 13 && !d.teamStandings.hasPlayoff;
+  return baseRoundNames.size >= 13;
 }
 
 function getPlayoffModeDescription(chosenMode) {
@@ -147,8 +147,8 @@ function applyChosenPlayoffMode(chosenMode) {
   st.showBaseArchive = false;
   savePrefs();
   syncSeasonInPrefs();
-  syncResetPlayoffMenuItem();
   recomputeAndRenderAll();
+  syncResetPlayoffMenuItem();
 
   const ts = st.data?.teamStandings || {};
   const upperCount = (ts.playoffUpper || []).length;
@@ -666,9 +666,9 @@ function handleGearAction(action) {
       st.showBaseArchive = false;
       savePrefs();
       syncSeasonInPrefs();
-      syncResetPlayoffMenuItem();
       closeModal();
       recomputeAndRenderAll();
+      syncResetPlayoffMenuItem();
       openModal("Értesítés", `<div style="font-size:0.84rem;">Rájátszás törölve, alapszakasz visszaállítva!</div>`);
     });
     return;
@@ -756,7 +756,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 07</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 09</div>
         </div>
       `
     );
@@ -910,6 +910,10 @@ async function refresh() {
   renderRekord();
   renderVs();
   renderFixer();
+  const l12Root = document.getElementById("pdl-league12-root");
+  if (l12Root && l12Root.style.display !== "none" && typeof pdlRenderLeague12UI === "function") {
+    pdlRenderLeague12UI("pdl-league12-root");
+  }
   applyNoSelectStyles();
   syncHeaderBrandAndSeason();
 }
