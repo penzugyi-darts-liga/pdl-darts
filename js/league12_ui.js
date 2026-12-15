@@ -1043,7 +1043,7 @@ function pdlUiRender12Grid() {
                   ${isUploaded ? `
                     <button type="button" disabled
                       style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.6;cursor:default;">
-                      Feltöltve
+                      Szerverre feltöltve
                     </button>
                   ` : `
                     <button type="button" data-pdl12-upload-slot="${slotNum}" ${isUploadingThis ? "disabled" : ""}
@@ -1055,10 +1055,6 @@ function pdlUiRender12Grid() {
                   <button type="button" data-pdl12-select-slot="${slotNum}"
                     style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);font-size:0.78rem;cursor:pointer;">
                     Kiválaszt
-                  </button>
-                  <button type="button" data-pdl12-save-slot="${slotNum}"
-                    style="padding:5px 9px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.78rem;cursor:pointer;">
-                    JSON mentés
                   </button>
                 `}
                 ${hasMissing && !isDone ? `
@@ -1354,19 +1350,6 @@ function pdlUiBindEventsOnce(containerId) {
       if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
       if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
       pdlUiSyncToLegacyScorer(sNum);
-      return;
-    }
-
-    const saveSlotEl = ev.target.closest("[data-pdl12-save-slot]");
-    if (saveSlotEl) {
-      const sNum = Number(saveSlotEl.getAttribute("data-pdl12-save-slot")) || 1;
-      const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : null;
-      if (rec && typeof pdlBuildSlotJson === "function") {
-        const jsonObj = pdlBuildSlotJson(rec);
-        if (typeof pdlSaveSlotJsonLocally === "function") pdlSaveSlotJsonLocally(jsonObj);
-        if (typeof pdlDownloadSlotJson === "function") pdlDownloadSlotJson(jsonObj);
-        pdlUiSetStatus(`#${sNum}. részmeccs JSON mentve és letöltve.`);
-      }
       return;
     }
 
