@@ -82,8 +82,8 @@ function renderMatches() {
         const pr = parsePair(g.eredmeny);
         const hWin = pr ? pr.a > pr.b : false;
         const vWin = pr ? pr.b > pr.a : false;
-        const hLines = String(g.hazai || "").split("-").map(x => normName(x)).filter(Boolean);
-        const vLines = String(g.vendeg || "").split("-").map(x => normName(x)).filter(Boolean);
+        const hLines = String(g.hazai || "").split(/[-–—−/&]/).map(x => normName(x)).filter(Boolean);
+        const vLines = String(g.vendeg || "").split(/[-–—−/&]/).map(x => normName(x)).filter(Boolean);
         const ha = Number(g.h_atlag || 0);
         const va = Number(g.v_atlag || 0);
 
