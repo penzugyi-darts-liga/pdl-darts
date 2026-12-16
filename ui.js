@@ -22,6 +22,74 @@ const trendHtml = t => {
   return `<div class="trend-box"><span>−</span><span>0</span></div>`;
 };
 
+let rosterPlayersBySeason = new Map();
+let rosterLoadingSeasons = new Set();
+
+function resolveRosterUrlCandidates(seasonStr) {
+  const s = String(seasonStr || "2026").trim();
+  const candidates = [];
+  if (typeof window.PDL_ROSTER_URL === "string" && window.PDL_ROSTER_URL.trim()) {
+    candidates.push(window.PDL_ROSTER_URL.trim().replace("{season}", encodeURIComponent(s)));
+  }
+  if (typeof window.PDL_DATA_BASE_URL === "string" && window.PDL_DATA_BASE_URL.trim()) {
+    const base = window.PDL_DATA_BASE_URL.trim().replace(/\/+$/, "");
+    candidates.push(`${base}/${encodeURIComponent(s)}/jatekosok.json`);
+  }
+  candidates.push(
+    `https://raw.githubusercontent.com/veresszoltan1970-cyber/PDL/main/${encodeURIComponent(s)}/jatekosok.json`,
+    `${encodeURIComponent(s)}/jatekosok.json`,
+    `data/${encodeURIComponent(s)}/jatekosok.json`
+  );
+  return Array.from(new Set(candidates));
+}
+
+async function ensureSeasonRosterLoaded(seasonStr) {
+  const s = String(seasonStr || st.season || "2026").trim();
+  if (rosterPlayersBySeason.has(s)) {
+    return rosterPlayersBySeason.get(s);
+  }
+  if (rosterLoadingSeasons.has(s)) {
+    return [];
+  }
+  rosterLoadingSeasons.add(s);
+  try {
+    const urls = resolveRosterUrlCandidates(s);
+    for (const url of urls) {
+      try {
+        const sep = url.includes("?") ? "&" : "?";
+        const resp = await fetch(`${url}${sep}t=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) continue;
+        const json = await resp.json();
+        const rows = Array.isArray(json)
+          ? json
+          : (Array.isArray(json?.jatekosok) ? json.jatekosok : (Array.isArray(json?.players) ? json.players : []));
+        if (rows.length) {
+          const normalized = rows
+            .map(item => ({
+              name: typeof normName === "function" ? normName(item?.nev || item?.name || "") : String(item?.nev || item?.name || "").trim(),
+              nickname: String(item?.becenev || item?.nickname || "").trim(),
+              team: typeof normTeam === "function" ? normTeam(item?.csapat || item?.team || "") : String(item?.csapat || item?.team || "").trim(),
+              gender: String(item?.nem || item?.gender || "").trim()
+            }))
+            .filter(p => p.name);
+          rosterPlayersBySeason.set(s, normalized);
+          updateRankingSearchSuggestions();
+          document.querySelectorAll(".suggest-list.open").forEach(list => {
+            const wrap = list.closest(".search-box-wrap, .form-field");
+            const inp = wrap ? wrap.querySelector("input") : null;
+            if (inp) inp.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+          return normalized;
+        }
+      } catch {}
+    }
+    rosterPlayersBySeason.set(s, []);
+    return [];
+  } finally {
+    rosterLoadingSeasons.delete(s);
+  }
+}
+
 function clearUiTextSelection() {
   try {
     const sel = window.getSelection ? window.getSelection() : null;
@@ -222,13 +290,20 @@ function triggerStartPlayoff() {
 }
 
 function getKnownNameSuggestions() {
+  const s = String(st.season || "2026").trim();
+  if (!rosterPlayersBySeason.has(s) && !rosterLoadingSeasons.has(s)) {
+    ensureSeasonRosterLoaded(s);
+  }
+
   const d = st.data;
+  const rosterList = rosterPlayersBySeason.get(s) || [];
   const teamItems = [];
   const playerItems = [];
   const seenTeams = new Set();
   const seenPlayers = new Set();
 
   const teams = new Set([
+    ...rosterList.map(x => x.team),
     ...(d?.teamStandings?.baseRows || []).map(x => x.team),
     ...(d?.players || []).map(x => x.team)
   ]);
@@ -236,16 +311,28 @@ function getKnownNameSuggestions() {
   for (const t of teams) {
     if (t && !seenTeams.has(t.toLowerCase())) {
       seenTeams.add(t.toLowerCase());
-      teamItems.push({ value: t, sub: "Csapat", isTeam: true });
+      teamItems.push({ value: t, sub: "Csapat", searchText: t.toLowerCase(), isTeam: true });
+    }
+  }
+
+  for (const p of rosterList) {
+    const pk = typeof makePlayerKey === "function" ? makePlayerKey(p.name, p.team) : `${p.name}|${p.team}`.toLowerCase();
+    if (p.name && !seenPlayers.has(pk)) {
+      seenPlayers.add(pk);
+      const subLabel = p.team || "Játékos";
+      const searchText = `${p.name} ${p.team || ""} ${p.nickname || ""}`.toLowerCase();
+      playerItems.push({ value: p.name, sub: subLabel, searchText, isTeam: false });
     }
   }
 
   if (d?.players) {
     for (const p of d.players) {
-      const pk = makePlayerKey(p.name, p.team);
+      const pk = typeof makePlayerKey === "function" ? makePlayerKey(p.name, p.team) : `${p.name}|${p.team}`.toLowerCase();
       if (p.name && !seenPlayers.has(pk)) {
         seenPlayers.add(pk);
-        playerItems.push({ value: p.name, sub: p.team || "Játékos", isTeam: false });
+        const subLabel = p.team || "Játékos";
+        const searchText = `${p.name} ${p.team || ""}`.toLowerCase();
+        playerItems.push({ value: p.name, sub: subLabel, searchText, isTeam: false });
       }
     }
   }
@@ -258,9 +345,10 @@ function getKnownNameSuggestions() {
 
 function bindNameAutocomplete(inputEl, listEl) {
   if (!inputEl || !listEl) return;
-  const allItems = getKnownNameSuggestions();
+  ensureSeasonRosterLoaded(st.season);
 
   const updateList = () => {
+    const allItems = getKnownNameSuggestions();
     const q = inputEl.value.trim().toLowerCase();
     if (!q) {
       listEl.classList.remove("open");
@@ -268,8 +356,8 @@ function bindNameAutocomplete(inputEl, listEl) {
       return;
     }
     const matches = allItems
-      .filter(it => it.value.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q))
-      .slice(0, 10);
+      .filter(it => (it.searchText || `${it.value} ${it.sub}`).toLowerCase().includes(q))
+      .slice(0, 12);
 
     if (!matches.length) {
       listEl.classList.remove("open");
@@ -320,7 +408,7 @@ function updateRankingSearchSuggestions() {
 
   const allItems = getKnownNameSuggestions();
   const matches = allItems
-    .filter(it => it.value.toLowerCase().includes(q))
+    .filter(it => (it.searchText || `${it.value} ${it.sub}`).toLowerCase().includes(q))
     .slice(0, 12);
 
   if (!matches.length) {
@@ -467,7 +555,6 @@ function bindViewSwipeNavigation() {
     const absY = Math.abs(dy);
 
     if (absX >= 75 && absX > absY * 1.5) {
-      // Balra húzás (dx < 0) -> következő nézet a sorrendben; jobbra húzás (dx > 0) -> előző
       stepView(dx < 0 ? 1 : -1);
     }
   }, { passive: true });
@@ -612,6 +699,7 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
 }
 
 function openWelcomeSetupModal() {
+  ensureSeasonRosterLoaded(st.season);
   let pickedTheme = st.themeKey;
   const themeListHtml = Object.entries(THEMES).map(([k, th]) => `
     <div class="theme-option ${pickedTheme === k ? "selected" : ""}" data-setup-theme="${k}">
@@ -733,6 +821,7 @@ function handleGearAction(action) {
   }
 
   if (action === "league-settings") {
+    ensureSeasonRosterLoaded(st.season);
     openModal(
       "Liga Beállítások",
       `
@@ -885,7 +974,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 6</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 15</div>
         </div>
       `
     );
@@ -990,7 +1079,9 @@ let cachedAllTeams = [];
 
 function fillTeams(players) {
   st.team = "";
-  const list = Array.from(new Set(players.map(p => p.team).filter(Boolean))).sort((a, b) => a.localeCompare(b, "hu"));
+  const s = String(st.season || "2026").trim();
+  const rosterTeams = (rosterPlayersBySeason.get(s) || []).map(p => p.team);
+  const list = Array.from(new Set([...rosterTeams, ...players.map(p => p.team)].filter(Boolean))).sort((a, b) => a.localeCompare(b, "hu"));
 
   const allTeams = Array.from(new Set([
     ...(st.data?.teamStandings?.baseRows || []).map(x => x.team),
@@ -1028,6 +1119,7 @@ async function refresh() {
   st.expandedMatchKey = null;
   st.expandedRecordKey = null;
   st.data = await loadSeason(st.season);
+  await ensureSeasonRosterLoaded(st.season);
   syncResetPlayoffMenuItem();
   fillTeams(st.data ? st.data.players : []);
   fillRecordSelectors(st.data ? st.data.players : []);
@@ -1053,6 +1145,7 @@ syncHeaderBrandAndSeason();
 syncResetPlayoffMenuItem();
 applyNoSelectStyles();
 bindViewSwipeNavigation();
+ensureSeasonRosterLoaded(st.season);
 
 document.getElementById("brand-home")?.addEventListener("click", e => {
   e.stopPropagation();
