@@ -326,6 +326,62 @@ function pdlUiGetAvailableRounds() {
   return list;
 }
 
+function pdlUiGetPairingsForRound(roundLabel) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const targetRound = String(roundLabel || "").trim().toLowerCase();
+  const targetNumMatch = targetRound.match(/\d+/);
+  const targetNum = targetNumMatch ? Number(targetNumMatch[0]) : null;
+
+  const pairs = [];
+  const seen = new Set();
+
+  const pushPair = (hRaw, vRaw) => {
+    const h = normT(hRaw);
+    const v = normT(vRaw);
+    if (!h || !v) return;
+    const key = `${h}__${v}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pairs.push({
+      hazai: h,
+      vendeg: v,
+      value: `${h}|||${v}`,
+      label: `${h} vs ${v}`
+    });
+  };
+
+  if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound instanceof Map) {
+    for (const [k, calEntry] of cachedContext.calendarByRound.entries()) {
+      const entryName = String(calEntry?.forduloNev || k || "").trim().toLowerCase();
+      const entryNumMatch = entryName.match(/\d+/);
+      const entryNum = entryNumMatch ? Number(entryNumMatch[0]) : (Number(calEntry?.fordulo) || null);
+      const sameRound = (targetRound && (entryName === targetRound || k === targetRound)) ||
+        (targetNum !== null && entryNum !== null && targetNum === entryNum);
+      if (!sameRound) continue;
+
+      for (const m of (calEntry?.meccsek || [])) {
+        pushPair(m?.hazai_csapat || m?.hazai, m?.vendeg_csapat || m?.vendeg);
+      }
+    }
+  }
+
+  if (!pairs.length && typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
+    for (const m of cachedContext.baseRawMatches) {
+      const mName = String(m?.forduloNev || "").trim().toLowerCase();
+      const mNumMatch = mName.match(/\d+/);
+      const mNum = mNumMatch ? Number(mNumMatch[0]) : (Number(m?.fordulo) || null);
+      const sameRound = (targetRound && mName === targetRound) ||
+        (targetNum !== null && mNum !== null && targetNum === mNum);
+      if (!sameRound) continue;
+      pushPair(m?.hazai_csapat, m?.vendeg_csapat);
+    }
+  }
+
+  return pairs;
+}
+
 function pdlUiHasScore(eredmenyStr) {
   const s = String(eredmenyStr || "").trim();
   if (!s || s === "0:0" || s === "0 : 0") return false;
@@ -872,6 +928,10 @@ function pdlUiRenderLineupAndSwaps() {
   const alreadyCompleted = typeof pdlIsCurrentTeamMatchupCompleted === "function"
     ? pdlIsCurrentTeamMatchupCompleted()
     : false;
+  const roundPairings = pdlUiGetPairingsForRound(stRef.fordulo);
+  const currentPairLabel = (stRef.hazaiCsapat && stRef.vendegCsapat)
+    ? `${stRef.hazaiCsapat} vs ${stRef.vendegCsapat}`
+    : "— Válassz párosítást —";
 
   const renderPosStack = (side, blockNum, canSwap) => {
     const posMap = stRef.lineups[side][blockNum] || { 1: "", 2: "", 3: "" };
@@ -943,6 +1003,14 @@ function pdlUiRenderLineupAndSwaps() {
           <span>Forduló</span>
           <button type="button" id="pdl12-fordulo-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.fordulo))}">
             <span>${pdlUiEsc(stRef.fordulo)}</span>
+            <span>▾</span>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+          <span>Párosítások</span>
+          <button type="button" id="pdl12-parositas-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.hazaiCsapat && stRef.vendegCsapat))}">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pdlUiEsc(roundPairings.length ? currentPairLabel : "Nincs meccs a fordulóban")}</span>
             <span>▾</span>
           </button>
         </div>
@@ -1227,6 +1295,41 @@ function pdlUiBindEventsOnce(containerId) {
         if (typeof pdlOnTeamOrRoundChanged === "function") pdlOnTeamOrRoundChanged(null, null);
         pdlRenderLeague12UI(pdlUiState.containerId);
       });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-parositas-btn")) {
+      const pairs = pdlUiGetPairingsForRound(pdlBlockState.fordulo);
+      const curPairVal = (pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat)
+        ? `${pdlBlockState.hazaiCsapat}|||${pdlBlockState.vendegCsapat}`
+        : "";
+      pdlUiOpenPicker(
+        `Párosítások (${pdlBlockState.fordulo})`,
+        pairs.map(p => ({ value: p.value, label: p.label })),
+        curPairVal,
+        picked => {
+          if (!picked || !picked.includes("|||")) return;
+          const [hPicked, vPicked] = picked.split("|||");
+          if (typeof pdlOnTeamOrRoundChanged === "function") {
+            pdlOnTeamOrRoundChanged(null, null);
+          }
+          pdlBlockState.hazaiCsapat = hPicked;
+          pdlBlockState.vendegCsapat = vPicked;
+          if (typeof pdlRestoreLineupSnapshotIfExists === "function") {
+            pdlRestoreLineupSnapshotIfExists(false);
+          }
+          if (typeof pdlRefreshPendingSlots === "function") {
+            pdlRefreshPendingSlots();
+          }
+          if (typeof pdlPersistBlockState === "function") {
+            pdlPersistBlockState();
+          }
+          if (typeof pdlTouchActivity === "function") {
+            pdlTouchActivity(pdlBlockState);
+          }
+          pdlRenderLeague12UI(pdlUiState.containerId);
+        }
+      );
       return;
     }
 
