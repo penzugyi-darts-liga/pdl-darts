@@ -1,6 +1,6 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const UI_SELECTION_HOLD_MS = 500;
-const HOME_SWIPE_VIEW_ORDER = [
+const SWIPE_VIEW_ORDER = [
   "home",
   "schedule",
   "league12",
@@ -35,10 +35,12 @@ function applyNoSelectStyles() {
     el.style.webkitUserSelect = "none";
     el.style.webkitTouchCallout = "none";
   });
-  const homeView = document.getElementById("view-home");
-  if (homeView) {
-    homeView.style.touchAction = "pan-y";
-  }
+  document.querySelectorAll("main.wrap .view-panel").forEach(panel => {
+    const id = panel.id || "";
+    if (id !== "view-scorer" && id !== "view-fixer") {
+      panel.style.touchAction = "pan-y";
+    }
+  });
 }
 
 function hasCompletedOnboarding() {
@@ -383,10 +385,10 @@ function switchView(nextView) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function bindHomeSwipeNavigation() {
-  const homeView = document.getElementById("view-home");
-  if (!homeView || homeView.dataset.swipeBound === "1") return;
-  homeView.dataset.swipeBound = "1";
+function bindViewSwipeNavigation() {
+  const mainWrap = document.querySelector("main.wrap");
+  if (!mainWrap || mainWrap.dataset.swipeBound === "1") return;
+  mainWrap.dataset.swipeBound = "1";
 
   let startX = 0;
   let startY = 0;
@@ -396,13 +398,28 @@ function bindHomeSwipeNavigation() {
   const isInteractiveTarget = target =>
     Boolean(target && target.closest("input, textarea, select, [contenteditable='true']"));
 
-  const stepFromHome = dir => {
+  const isHorizontallyScrollable = target => {
+    let el = target;
+    while (el && el !== mainWrap) {
+      if (el.scrollWidth > el.clientWidth + 4) {
+        const style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+        if (!style || style.overflowX === "auto" || style.overflowX === "scroll") {
+          return true;
+        }
+      }
+      el = el.parentElement;
+    }
+    return false;
+  };
+
+  const stepView = dir => {
     const curView = String(st.view || "home");
-    const idx = HOME_SWIPE_VIEW_ORDER.indexOf(curView);
+    if (curView === "scorer" || curView === "fixer") return;
+    const idx = SWIPE_VIEW_ORDER.indexOf(curView);
     if (idx === -1) return;
     const nextIdx = idx + dir;
-    if (nextIdx < 0 || nextIdx >= HOME_SWIPE_VIEW_ORDER.length) return;
-    const nextView = HOME_SWIPE_VIEW_ORDER[nextIdx];
+    if (nextIdx < 0 || nextIdx >= SWIPE_VIEW_ORDER.length) return;
+    const nextView = SWIPE_VIEW_ORDER[nextIdx];
     suppressClickOnce = true;
     clearUiTextSelection();
     switchView(nextView);
@@ -411,9 +428,14 @@ function bindHomeSwipeNavigation() {
     }, 250);
   };
 
-  homeView.addEventListener("pointerdown", ev => {
+  mainWrap.addEventListener("pointerdown", ev => {
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
-    if (isInteractiveTarget(ev.target)) {
+    const curView = String(st.view || "home");
+    if (curView === "scorer" || curView === "fixer") {
+      tracking = false;
+      return;
+    }
+    if (isInteractiveTarget(ev.target) || isHorizontallyScrollable(ev.target)) {
       tracking = false;
       return;
     }
@@ -426,7 +448,7 @@ function bindHomeSwipeNavigation() {
     tracking = true;
   }, { passive: true });
 
-  homeView.addEventListener("pointerup", ev => {
+  mainWrap.addEventListener("pointerup", ev => {
     if (!tracking) return;
     tracking = false;
     const dx = ev.clientX - startX;
@@ -436,15 +458,15 @@ function bindHomeSwipeNavigation() {
 
     if (absX >= 75 && absX > absY * 1.5) {
       // Balra húzás (dx < 0) -> következő nézet a sorrendben; jobbra húzás (dx > 0) -> előző
-      stepFromHome(dx < 0 ? 1 : -1);
+      stepView(dx < 0 ? 1 : -1);
     }
   }, { passive: true });
 
-  homeView.addEventListener("pointercancel", () => {
+  mainWrap.addEventListener("pointercancel", () => {
     tracking = false;
   });
 
-  homeView.addEventListener("click", ev => {
+  mainWrap.addEventListener("click", ev => {
     if (!suppressClickOnce) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -853,7 +875,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 2</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 3</div>
         </div>
       `
     );
@@ -1012,7 +1034,7 @@ async function refresh() {
     pdlRenderLeague12UI("pdl-league12-root");
   }
   applyNoSelectStyles();
-  bindHomeSwipeNavigation();
+  bindViewSwipeNavigation();
   syncHeaderBrandAndSeason();
 }
 
@@ -1020,7 +1042,7 @@ applyTheme(st.themeKey);
 syncHeaderBrandAndSeason();
 syncResetPlayoffMenuItem();
 applyNoSelectStyles();
-bindHomeSwipeNavigation();
+bindViewSwipeNavigation();
 
 document.getElementById("brand-home")?.addEventListener("click", e => {
   e.stopPropagation();
