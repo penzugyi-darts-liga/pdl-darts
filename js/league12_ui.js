@@ -89,8 +89,6 @@ function pdlUiMarkSlotsUploaded(slotNums, metaOverride = null) {
 }
 
 function pdlUiClearAllLocalMatchData() {
-  // Csak a meccs-, blokk- és számláló-adatokat töröljük; a program beállításai
-  // (pdl_web_onboarded_v1, pdl_web_prefs_v1, pdl_web_show_scorer_v1, PIN) érintetlenek maradnak.
   const matchKeys = [
     "pdl_league12_blocks_state_v1",
     "pdl_league12_matchup_archive_v1",
@@ -390,8 +388,6 @@ function pdlUiHasScore(eredmenyStr) {
   return (parts[0] > 0 || parts[1] > 0);
 }
 
-// A szerverről letöltött szezonadatokból szinkronizálja a már lejátszott részmeccseket
-// az aktuálisan kiválasztott forduló + csapatpár 12-es rácsába, hogy más készüléken is látszódjanak.
 function pdlUiSyncExistingMatchesIntoSlots() {
   if (typeof pdlBlockState === "undefined" || !pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return;
   if (typeof cachedContext === "undefined" || !Array.isArray(cachedContext.baseRawMatches)) return;
@@ -537,8 +533,6 @@ function pdlUiExpandMergedIntoSlots(mergedObj, bySlot, baseMeta) {
     vendeg_csapat: mergedObj.vendeg_csapat || baseMeta.vendeg_csapat
   };
 
-  // Egy játékos összesített statisztikája csak egyszer (az első részmeccséhez) kerüljön vissza,
-  // hogy az újbóli összefűzés ne sokszorozza meg a 140+, 170+, DO100+, CO70+ értékeket.
   const assignedStatKeys = new Set();
 
   for (const g of mergedObj.meccsek) {
@@ -785,7 +779,6 @@ async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
   }
 }
 
-// Ideiglenes tesztsegéd: automatikusan kitölti és menti mind a 12 részmeccset a gyors teszteléshez (2027-es dátummal)
 function pdlUiSeedAll12TestMatches() {
   const teams = pdlUiGetAvailableTeams();
   if (!pdlBlockState.hazaiCsapat && teams.length) pdlBlockState.hazaiCsapat = teams[0];
@@ -876,6 +869,21 @@ function pdlUiSyncToLegacyScorer(slotNum) {
     }
   }
 
+  if (typeof window.setView === "function") {
+    window.setView("scorer");
+  } else {
+    if (typeof st !== "undefined") {
+      if (st.view !== "fixer" && st.view !== "scorer") st.prevView = st.view;
+      st.view = "scorer";
+    }
+    document.body.classList.add("scorer-active");
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById("view-scorer")?.classList.add("active");
+    if (typeof window.renderScorer === "function") {
+      window.renderScorer();
+    }
+  }
+
   const root = document.getElementById(pdlUiState.containerId);
   const legacyOut = document.getElementById("scorer-out");
   if (root) root.style.display = "none";
@@ -884,10 +892,6 @@ function pdlUiSyncToLegacyScorer(slotNum) {
     if (!legacyOut.innerHTML.trim() && typeof window.renderScorer === "function") {
       window.renderScorer();
     }
-  }
-
-  if (typeof window.setView === "function" && typeof st !== "undefined" && st.view !== "scorer") {
-    window.setView("scorer");
   }
 
   if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.render === "function") {
@@ -1216,7 +1220,7 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
 
       ${pdlUiState.mergedPreview ? `
         <div style="margin-top:12px;padding:10px;border-radius:8px;background:var(--surface-elevated,#262626);font-size:0.82rem;">
-          <div><strong>Összefűzött csapatmeccs:</strong> ${pdlUiEsc(pdlUiState.mergedPreview.hazai_csapat)} vs ${pdlUiEsc(pdlUiState.mergedPreview.vendeg_csapat)} · Végeredmény: <strong>${pdlUiEsc(pdlUiState.mergedPreview.papir_vegeredmeny)}</strong> · Részmeccsek: <strong>${pdlUiState.mergedPreview.reszmeccsek_szama} db</strong> · Statisztikában szereplő játékosok: <strong>${pdlUiState.mergedPreview.statisztikak.length} fő</strong></div>
+          <div><strong>Összefűzött csapatmeccs:</strong> ${pdlUiEsc(pdlUiState.mergedPreview.hazai_csapat)} vs ${pdlUiEsc(pdlUiState.mergedPreview.vendeg_csapat)} · Végeredmény: <strong>${pdlUiEsc(pdlUiState.mergedPreview.papir_vegeredmeny)}</strong> · Részmeccsek: <strong>${pdlUiEsc(pdlUiState.mergedPreview.reszmeccsek_szama)} db</strong> · Statisztikában szereplő játékosok: <strong>${pdlUiEsc(pdlUiState.mergedPreview.statisztikak.length)} fő</strong></div>
         </div>
       ` : ""}
     </div>
