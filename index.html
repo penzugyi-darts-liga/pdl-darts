@@ -467,13 +467,7 @@
 
     <div id="view-league12" class="view-panel">
       <section class="section neu-card">
-        <div class="sec-head" style="justify-content:flex-end;">
-          <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" class="btn-primary" id="league12-open-scorer-btn">Darts Számláló</button>
-            <button type="button" class="btn-secondary" id="league12-back-menu-btn">Menü</button>
-          </div>
-        </div>
-        <div id="pdl-league12-root" style="margin-top:8px;"></div>
+        <div id="pdl-league12-root"></div>
       </section>
     </div>
 
@@ -682,23 +676,16 @@
         return;
       }
 
-      if (ev.target.closest("#league12-back-menu-btn")) {
-        if (typeof switchView === "function") {
-          switchView("menu");
-        }
-        return;
-      }
-
-      if (ev.target.closest("#league12-open-scorer-btn")) {
-        const root = document.getElementById("pdl-league12-root");
-        const legacyOut = document.getElementById("scorer-out");
-        if (root) root.style.display = "none";
-        if (legacyOut) legacyOut.style.display = "block";
-        if (typeof switchView === "function") {
-          switchView("scorer");
-        } else if (typeof renderScorer === "function") {
-          renderScorer();
-        }
+      const btn = ev.target.closest("#toggle-league12-btn");
+      if (!btn) return;
+      const root = document.getElementById("pdl-league12-root");
+      const legacyOut = document.getElementById("scorer-out");
+      if (!root) return;
+      const openNow = root.style.display === "none";
+      root.style.display = openNow ? "block" : "none";
+      if (legacyOut) legacyOut.style.display = openNow ? "none" : "block";
+      if (openNow && typeof pdlRenderLeague12UI === "function") {
+        pdlRenderLeague12UI("pdl-league12-root");
       }
     });
   </script>
