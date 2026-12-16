@@ -35,9 +35,15 @@ function applyNoSelectStyles() {
     el.style.webkitUserSelect = "none";
     el.style.webkitTouchCallout = "none";
   });
+  const mainWrap = document.querySelector("main.wrap");
+  if (mainWrap) {
+    mainWrap.style.minHeight = "75vh";
+    mainWrap.style.touchAction = "pan-y";
+  }
   document.querySelectorAll("main.wrap .view-panel").forEach(panel => {
     const id = panel.id || "";
     if (id !== "view-scorer" && id !== "view-fixer") {
+      panel.style.minHeight = "75vh";
       panel.style.touchAction = "pan-y";
     }
   });
@@ -435,7 +441,7 @@ function bindViewSwipeNavigation() {
       tracking = false;
       return;
     }
-    if (ev.target && ev.target.closest("header.topbar, .modal-backdrop, .modal-box")) {
+    if (ev.target && ev.target.closest("header.topbar, .modal-backdrop, .modal-box, #pdl-loading-screen")) {
       tracking = false;
       return;
     }
@@ -879,7 +885,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 4</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 5</div>
         </div>
       `
     );
