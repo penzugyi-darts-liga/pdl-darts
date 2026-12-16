@@ -902,16 +902,11 @@ function pdlUiSyncToLegacyScorer(slotNum) {
 }
 
 function pdlUiRenderLockScreen() {
-  const remainingSec = typeof pdlPinState !== "undefined"
-    ? Math.max(0, Math.ceil((PDL_PIN_CFG.idleTimeoutMs - (Date.now() - pdlPinState.lastActivityAt)) / 1000))
-    : 0;
-
   return `
     <div class="pdl12-lock-box" style="box-sizing:border-box;max-width:100%;padding:20px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin:12px auto;">
-      <h3 style="margin-top:0;">12 meccses ligamód — PIN-zárolva</h3>
+      <h3 style="margin-top:0;">Fordulók — PIN-zárolva</h3>
       <p style="color:var(--muted,#aaa);font-size:0.92rem;">
         Nyilvános helyen a véletlen vagy illetéktelen módosítás megelőzése érdekében a rögzítő zárolva van.
-        ${remainingSec > 0 ? `<br><span>Legutóbbi aktivitás óta eltelt idő védett.</span>` : ""}
       </p>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <input id="pdl12-pin-input" type="password" inputmode="numeric" maxlength="8"
