@@ -73,6 +73,10 @@ function renderHome() {
   const d = st.data;
   if (!out) return;
 
+  if (typeof syncResetPlayoffMenuItem === "function") {
+    syncResetPlayoffMenuItem();
+  }
+
   const scorerBannerHtml = st.showScorerBtn ? `
     <div class="scorer-launch-banner">
       <button type="button" class="scorer-launch-btn" id="home-open-scorer-btn">
