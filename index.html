@@ -96,38 +96,40 @@
       font-weight: 800;
     }
 
-    /* Kompakt Menü képernyő — egy képernyőbe kiférő rács */
+    /* Menü képernyő — alacsonyabb kártyacsempék, teljes kártyamagasság */
     #view-menu .section {
-      padding: 10px;
+      padding: 12px;
+      min-height: calc(100dvh - 185px);
+      box-sizing: border-box;
     }
     #view-menu .sec-head {
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
     #view-menu .sec-head h2 {
-      font-size: 1rem;
+      font-size: 1.05rem;
       margin: 0;
     }
     .pdl-hub-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 10px;
       margin-top: 4px;
     }
     .pdl-hub-card {
       display: flex;
-      flex-direction: row;
+      flex-direction: column;
       align-items: center;
-      justify-content: flex-start;
-      gap: 10px;
-      padding: 9px 10px;
-      border-radius: 12px;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 8px;
+      border-radius: 14px;
       border: 1.5px solid var(--menu-border, var(--border, #d8cfc2));
       background: var(--surface-elevated, var(--card, #fffdf9));
       color: var(--text, #241c15);
       cursor: pointer;
-      text-align: left;
+      text-align: center;
       transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
@@ -140,24 +142,22 @@
       box-shadow: 0 0 0 2px rgba(111, 76, 43, 0.2);
     }
     .pdl-hub-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
     }
     .pdl-hub-icon svg {
-      width: 20px;
-      height: 20px;
+      width: 21px;
+      height: 21px;
       fill: currentColor;
     }
     .pdl-hub-title {
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       font-weight: 800;
       line-height: 1.15;
-      overflow-wrap: anywhere;
     }
 
     .hub-cal { border-color: #90caf9; }
