@@ -467,8 +467,7 @@
 
     <div id="view-league12" class="view-panel">
       <section class="section neu-card">
-        <div class="sec-head">
-          <h2>Fordulók — 12 meccses liga</h2>
+        <div class="sec-head" style="justify-content:flex-end;">
           <div style="display:flex;gap:6px;align-items:center;">
             <button type="button" class="btn-primary" id="league12-open-scorer-btn">Darts Számláló</button>
             <button type="button" class="btn-secondary" id="league12-back-menu-btn">Menü</button>
@@ -614,12 +613,8 @@
 
     <div id="view-scorer" class="view-panel">
       <section class="section neu-card" style="padding:6px;">
-        <div class="scorer-head-bar">
-          <h2 class="scorer-head-title">Darts Számláló</h2>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap;">
-            <button type="button" class="btn-secondary" id="toggle-league12-btn" style="white-space:nowrap;">12 meccses liga</button>
-            <button type="button" class="scorer-exit-btn" id="scorer-back-btn" style="white-space:nowrap;">Kilépés</button>
-          </div>
+        <div class="scorer-head-bar" style="justify-content:flex-end;">
+          <button type="button" class="scorer-exit-btn" id="scorer-back-btn" style="white-space:nowrap;">Kilépés</button>
         </div>
         <div id="pdl-league12-root" style="display:none;margin-top:8px;"></div>
         <div id="scorer-out"></div>
@@ -704,19 +699,6 @@
         } else if (typeof renderScorer === "function") {
           renderScorer();
         }
-        return;
-      }
-
-      const btn = ev.target.closest("#toggle-league12-btn");
-      if (!btn) return;
-      const root = document.getElementById("pdl-league12-root");
-      const legacyOut = document.getElementById("scorer-out");
-      if (!root) return;
-      const openNow = root.style.display === "none";
-      root.style.display = openNow ? "block" : "none";
-      if (legacyOut) legacyOut.style.display = openNow ? "none" : "block";
-      if (openNow && typeof pdlRenderLeague12UI === "function") {
-        pdlRenderLeague12UI("pdl-league12-root");
       }
     });
   </script>
