@@ -386,9 +386,8 @@ function switchView(nextView) {
 }
 
 function bindViewSwipeNavigation() {
-  const mainWrap = document.querySelector("main.wrap");
-  if (!mainWrap || mainWrap.dataset.swipeBound === "1") return;
-  mainWrap.dataset.swipeBound = "1";
+  if (document.body.dataset.swipeBound === "1") return;
+  document.body.dataset.swipeBound = "1";
 
   let startX = 0;
   let startY = 0;
@@ -399,8 +398,9 @@ function bindViewSwipeNavigation() {
     Boolean(target && target.closest("input, textarea, select, [contenteditable='true']"));
 
   const isHorizontallyScrollable = target => {
+    const mainWrap = document.querySelector("main.wrap");
     let el = target;
-    while (el && el !== mainWrap) {
+    while (el && el !== document.body && el !== mainWrap) {
       if (el.scrollWidth > el.clientWidth + 4) {
         const style = window.getComputedStyle ? window.getComputedStyle(el) : null;
         if (!style || style.overflowX === "auto" || style.overflowX === "scroll") {
@@ -428,10 +428,14 @@ function bindViewSwipeNavigation() {
     }, 250);
   };
 
-  mainWrap.addEventListener("pointerdown", ev => {
+  document.addEventListener("pointerdown", ev => {
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
     const curView = String(st.view || "home");
     if (curView === "scorer" || curView === "fixer") {
+      tracking = false;
+      return;
+    }
+    if (ev.target && ev.target.closest("header.topbar, .modal-backdrop, .modal-box")) {
       tracking = false;
       return;
     }
@@ -448,7 +452,7 @@ function bindViewSwipeNavigation() {
     tracking = true;
   }, { passive: true });
 
-  mainWrap.addEventListener("pointerup", ev => {
+  document.addEventListener("pointerup", ev => {
     if (!tracking) return;
     tracking = false;
     const dx = ev.clientX - startX;
@@ -462,11 +466,11 @@ function bindViewSwipeNavigation() {
     }
   }, { passive: true });
 
-  mainWrap.addEventListener("pointercancel", () => {
+  document.addEventListener("pointercancel", () => {
     tracking = false;
   });
 
-  mainWrap.addEventListener("click", ev => {
+  document.addEventListener("click", ev => {
     if (!suppressClickOnce) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -875,7 +879,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 3</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 13</div>
         </div>
       `
     );
