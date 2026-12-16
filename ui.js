@@ -1,5 +1,15 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const UI_SELECTION_HOLD_MS = 500;
+const HOME_SWIPE_VIEW_ORDER = [
+  "home",
+  "schedule",
+  "league12",
+  "matches",
+  "ranking",
+  "standings",
+  "records",
+  "vs"
+];
 
 const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
 const fmtOneDec = n => Number(n || 0).toFixed(1).replace(".", ",");
@@ -25,6 +35,10 @@ function applyNoSelectStyles() {
     el.style.webkitUserSelect = "none";
     el.style.webkitTouchCallout = "none";
   });
+  const homeView = document.getElementById("view-home");
+  if (homeView) {
+    homeView.style.touchAction = "pan-y";
+  }
 }
 
 function hasCompletedOnboarding() {
@@ -367,6 +381,75 @@ function switchView(nextView) {
 
   applyNoSelectStyles();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function bindHomeSwipeNavigation() {
+  const homeView = document.getElementById("view-home");
+  if (!homeView || homeView.dataset.swipeBound === "1") return;
+  homeView.dataset.swipeBound = "1";
+
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+  let suppressClickOnce = false;
+
+  const isInteractiveTarget = target =>
+    Boolean(target && target.closest("input, textarea, select, [contenteditable='true']"));
+
+  const stepFromHome = dir => {
+    const curView = String(st.view || "home");
+    const idx = HOME_SWIPE_VIEW_ORDER.indexOf(curView);
+    if (idx === -1) return;
+    const nextIdx = idx + dir;
+    if (nextIdx < 0 || nextIdx >= HOME_SWIPE_VIEW_ORDER.length) return;
+    const nextView = HOME_SWIPE_VIEW_ORDER[nextIdx];
+    suppressClickOnce = true;
+    clearUiTextSelection();
+    switchView(nextView);
+    setTimeout(() => {
+      suppressClickOnce = false;
+    }, 250);
+  };
+
+  homeView.addEventListener("pointerdown", ev => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (isInteractiveTarget(ev.target)) {
+      tracking = false;
+      return;
+    }
+    if (document.getElementById("modal-backdrop")?.classList.contains("open")) {
+      tracking = false;
+      return;
+    }
+    startX = ev.clientX;
+    startY = ev.clientY;
+    tracking = true;
+  }, { passive: true });
+
+  homeView.addEventListener("pointerup", ev => {
+    if (!tracking) return;
+    tracking = false;
+    const dx = ev.clientX - startX;
+    const dy = ev.clientY - startY;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+
+    if (absX >= 75 && absX > absY * 1.5) {
+      // Balra húzás (dx < 0) -> következő nézet a sorrendben; jobbra húzás (dx > 0) -> előző
+      stepFromHome(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  homeView.addEventListener("pointercancel", () => {
+    tracking = false;
+  });
+
+  homeView.addEventListener("click", ev => {
+    if (!suppressClickOnce) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    suppressClickOnce = false;
+  }, true);
 }
 
 function openModal(title, bodyHtml, footerHtml) {
@@ -770,7 +853,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 2</div>
         </div>
       `
     );
@@ -929,6 +1012,7 @@ async function refresh() {
     pdlRenderLeague12UI("pdl-league12-root");
   }
   applyNoSelectStyles();
+  bindHomeSwipeNavigation();
   syncHeaderBrandAndSeason();
 }
 
@@ -936,6 +1020,7 @@ applyTheme(st.themeKey);
 syncHeaderBrandAndSeason();
 syncResetPlayoffMenuItem();
 applyNoSelectStyles();
+bindHomeSwipeNavigation();
 
 document.getElementById("brand-home")?.addEventListener("click", e => {
   e.stopPropagation();
