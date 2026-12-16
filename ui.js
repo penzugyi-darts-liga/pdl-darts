@@ -343,12 +343,26 @@ function switchView(nextView) {
   const target = document.getElementById(`view-${nextView}`);
   if (target) target.classList.add("active");
 
-  document.querySelectorAll(".menu-tile").forEach(t => {
+  document.querySelectorAll(".menu-tile, .pdl-hub-card").forEach(t => {
     t.classList.toggle("active", t.dataset.view === nextView);
   });
 
-  if (nextView === "scorer" && typeof renderScorer === "function") {
-    renderScorer();
+  if (nextView === "league12") {
+    const root = document.getElementById("pdl-league12-root");
+    const legacyOut = document.getElementById("scorer-out");
+    if (root) root.style.display = "block";
+    if (legacyOut) legacyOut.style.display = "none";
+    if (typeof pdlRenderLeague12UI === "function") {
+      pdlRenderLeague12UI("pdl-league12-root");
+    }
+  } else if (nextView === "scorer") {
+    const root = document.getElementById("pdl-league12-root");
+    const legacyOut = document.getElementById("scorer-out");
+    if (root) root.style.display = "none";
+    if (legacyOut) legacyOut.style.display = "block";
+    if (typeof renderScorer === "function") {
+      renderScorer();
+    }
   }
 
   applyNoSelectStyles();
@@ -756,7 +770,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 09</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1</div>
         </div>
       `
     );
@@ -911,7 +925,7 @@ async function refresh() {
   renderVs();
   renderFixer();
   const l12Root = document.getElementById("pdl-league12-root");
-  if (l12Root && l12Root.style.display !== "none" && typeof pdlRenderLeague12UI === "function") {
+  if (l12Root && l12Root.offsetParent !== null && typeof pdlRenderLeague12UI === "function") {
     pdlRenderLeague12UI("pdl-league12-root");
   }
   applyNoSelectStyles();
