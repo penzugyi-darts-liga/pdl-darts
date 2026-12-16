@@ -72,6 +72,102 @@
       letter-spacing: 0.2px;
       box-shadow: 0 2px 6px rgba(198, 40, 40, 0.28);
     }
+
+    /* Nagyobb felső gyorsikonok */
+    .topbar .menu-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .topbar .menu-tile {
+      padding: 8px 6px;
+      min-height: 68px;
+    }
+    .topbar .menu-icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+    .topbar .menu-icon-box svg {
+      width: 20px;
+      height: 20px;
+    }
+    .topbar .menu-tile-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    /* Külön Menü képernyő — 2 oszlopos nagy kártyarács */
+    .pdl-hub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .pdl-hub-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px 12px;
+      border-radius: 16px;
+      border: 1.5px solid var(--menu-border, var(--border, #d8cfc2));
+      background: var(--surface-elevated, var(--card, #fffdf9));
+      color: var(--text, #241c15);
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .pdl-hub-card:active {
+      transform: scale(0.98);
+    }
+    .pdl-hub-card.active {
+      border-color: var(--accent, #6f4c2b);
+      box-shadow: 0 0 0 2px rgba(111, 76, 43, 0.22);
+    }
+    .pdl-hub-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pdl-hub-icon svg {
+      width: 28px;
+      height: 28px;
+      fill: currentColor;
+    }
+    .pdl-hub-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .hub-cal { border-color: #90caf9; }
+    .hub-cal .pdl-hub-icon { background: #e3f2fd; color: #1565c0; }
+
+    .hub-league12 { border-color: #ffcc80; }
+    .hub-league12 .pdl-hub-icon { background: #fff3e0; color: #ef6c00; }
+
+    .hub-matches { border-color: #a5d6a7; }
+    .hub-matches .pdl-hub-icon { background: #e8f5e9; color: #2e7d32; }
+
+    .hub-rank { border-color: #ce93d8; }
+    .hub-rank .pdl-hub-icon { background: #f3e5f5; color: #7b1fa2; }
+
+    .hub-table { border-color: #ffab91; }
+    .hub-table .pdl-hub-icon { background: #fbe9e7; color: #d84315; }
+
+    .hub-rec { border-color: #ef9a9a; }
+    .hub-rec .pdl-hub-icon { background: #ffebee; color: #c62828; }
+
+    .hub-vs { border-color: #80cbc4; }
+    .hub-vs .pdl-hub-icon { background: #e0f2f1; color: #00695c; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script>
@@ -267,21 +363,7 @@
         </button>
       </div>
 
-      <section class="menu-grid" aria-label="Főmenü">
-        <div class="menu-tile tile-cal" data-view="schedule">
-          <div class="menu-icon-box">
-            <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
-          </div>
-          <div class="menu-tile-label">Fordulók</div>
-        </div>
-
-        <div class="menu-tile tile-matches" data-view="matches">
-          <div class="menu-icon-box">
-            <svg viewBox="0 0 24 24"><path d="M4 6h2v2H4V6zm4 0h12v2H8V6zm-4 5h2v2H4v-2zm4 0h12v2H8v-2zm-4 5h2v2H4v-2zm4 0h12v2H8v-2z"/></svg>
-          </div>
-          <div class="menu-tile-label">Mérkőzések</div>
-        </div>
-
+      <section class="menu-grid" aria-label="Gyorsmenü">
         <div class="menu-tile tile-rank" data-view="ranking">
           <div class="menu-icon-box">
             <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.42 0-8 2.01-8 4.5V21h16v-2.5c0-2.49-3.58-4.5-8-4.5z"/></svg>
@@ -296,18 +378,18 @@
           <div class="menu-tile-label">Tabella</div>
         </div>
 
-        <div class="menu-tile tile-rec" data-view="records">
-          <div class="menu-icon-box">
-            <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a5 5 0 0 0 4 4.9A5.002 5.002 0 0 0 11 16v3H7v2h10v-2h-4v-3a5.002 5.002 0 0 0 4-4.1A5 5 0 0 0 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.82A3.001 3.001 0 0 1 5 8zm14 0a3.001 3.001 0 0 1-2 2.82V7h2v1z"/></svg>
-          </div>
-          <div class="menu-tile-label">Rekordok</div>
-        </div>
-
         <div class="menu-tile tile-vs" data-view="vs">
           <div class="menu-icon-box">
             <svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
           </div>
           <div class="menu-tile-label">VS Elemzés</div>
+        </div>
+
+        <div class="menu-tile tile-cal" data-view="menu">
+          <div class="menu-icon-box">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+          </div>
+          <div class="menu-tile-label">Menü</div>
         </div>
       </section>
 
@@ -321,6 +403,78 @@
     <div id="view-home" class="view-panel active">
       <section class="section neu-card">
         <div id="home-out" class="muted">Betöltés...</div>
+      </section>
+    </div>
+
+    <div id="view-menu" class="view-panel">
+      <section class="section neu-card">
+        <div class="sec-head">
+          <h2>Menü</h2>
+        </div>
+
+        <div class="pdl-hub-grid" aria-label="Összes menüpont">
+          <div class="pdl-hub-card hub-cal" data-view="schedule">
+            <div class="pdl-hub-icon">
+              <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+            </div>
+            <div class="pdl-hub-title">Versenynaptár</div>
+          </div>
+
+          <div class="pdl-hub-card hub-league12" data-view="league12">
+            <div class="pdl-hub-icon">
+              <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>
+            </div>
+            <div class="pdl-hub-title">Fordulók</div>
+          </div>
+
+          <div class="pdl-hub-card hub-matches" data-view="matches">
+            <div class="pdl-hub-icon">
+              <svg viewBox="0 0 24 24"><path d="M4 6h2v2H4V6zm4 0h12v2H8V6zm-4 5h2v2H4v-2zm4 0h12v2H8v-2zm-4 5h2v2H4v-2zm4 0h12v2H8v-2z"/></svg>
+            </div>
+            <div class="pdl-hub-title">Mérkőzések</div>
+          </div>
+
+          <div class="pdl-hub-card hub-rank" data-view="ranking">
+            <div class="pdl-hub-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.42 0-8 2.01-8 4.5V21h16v-2.5c0-2.49-3.58-4.5-8-4.5z"/></svg>
+            </div>
+            <div class="pdl-hub-title">Ranglista</div>
+          </div>
+
+          <div class="pdl-hub-card hub-table" data-view="standings">
+            <div class="pdl-hub-icon">
+              <svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-3.33 0-6 1.67-6 3.75V19h12v-2.25C14 14.67 11.33 13 8 13zm8 0c-.82 0-1.6.13-2.32.37 1.43.82 2.32 1.97 2.32 3.38V19h6v-2.25c0-2.08-2.67-3.75-6-3.75z"/></svg>
+            </div>
+            <div class="pdl-hub-title">Tabella</div>
+          </div>
+
+          <div class="pdl-hub-card hub-rec" data-view="records">
+            <div class="pdl-hub-icon">
+              <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a5 5 0 0 0 4 4.9A5.002 5.002 0 0 0 11 16v3H7v2h10v-2h-4v-3a5.002 5.002 0 0 0 4-4.1A5 5 0 0 0 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.82A3.001 3.001 0 0 1 5 8zm14 0a3.001 3.001 0 0 1-2 2.82V7h2v1z"/></svg>
+            </div>
+            <div class="pdl-hub-title">Rekordok</div>
+          </div>
+
+          <div class="pdl-hub-card hub-vs" data-view="vs">
+            <div class="pdl-hub-icon">
+              <svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+            </div>
+            <div class="pdl-hub-title">VS Elemzés</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-league12" class="view-panel">
+      <section class="section neu-card">
+        <div class="sec-head">
+          <h2>Fordulók — 12 meccses liga</h2>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="btn-primary" id="league12-open-scorer-btn">Darts Számláló</button>
+            <button type="button" class="btn-secondary" id="league12-back-menu-btn">Menü</button>
+          </div>
+        </div>
+        <div id="pdl-league12-root" style="margin-top:8px;"></div>
       </section>
     </div>
 
@@ -399,7 +553,7 @@
     <div id="view-schedule" class="view-panel">
       <section class="section neu-card">
         <div class="sec-head">
-          <h2>Fordulók</h2>
+          <h2>Versenynaptár</h2>
         </div>
         <div id="schedule-out" class="muted">Betöltés...</div>
       </section>
@@ -510,6 +664,49 @@
     })();
 
     document.addEventListener("click", function (ev) {
+      const hubCard = ev.target.closest(".pdl-hub-card[data-view]");
+      if (hubCard) {
+        const targetView = hubCard.dataset.view;
+        if (targetView === "league12") {
+          if (typeof switchView === "function") {
+            switchView("league12");
+          } else {
+            document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+            document.getElementById("view-league12")?.classList.add("active");
+          }
+          const root = document.getElementById("pdl-league12-root");
+          if (root) root.style.display = "block";
+          if (typeof pdlRenderLeague12UI === "function") {
+            pdlRenderLeague12UI("pdl-league12-root");
+          }
+          return;
+        }
+        if (typeof switchView === "function") {
+          switchView(targetView);
+        }
+        return;
+      }
+
+      if (ev.target.closest("#league12-back-menu-btn")) {
+        if (typeof switchView === "function") {
+          switchView("menu");
+        }
+        return;
+      }
+
+      if (ev.target.closest("#league12-open-scorer-btn")) {
+        const root = document.getElementById("pdl-league12-root");
+        const legacyOut = document.getElementById("scorer-out");
+        if (root) root.style.display = "none";
+        if (legacyOut) legacyOut.style.display = "block";
+        if (typeof switchView === "function") {
+          switchView("scorer");
+        } else if (typeof renderScorer === "function") {
+          renderScorer();
+        }
+        return;
+      }
+
       const btn = ev.target.closest("#toggle-league12-btn");
       if (!btn) return;
       const root = document.getElementById("pdl-league12-root");
