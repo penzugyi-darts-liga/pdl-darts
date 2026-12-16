@@ -378,8 +378,11 @@ function saveCompletedMatchToLeague12Slot() {
   if (typeof pdlTouchActivity === "function" && typeof pdlBlockState !== "undefined") {
     pdlTouchActivity(pdlBlockState);
   }
-  if (typeof window.pdlRenderLeague12UI === "function" && typeof pdlUiState !== "undefined") {
-    window.pdlRenderLeague12UI(pdlUiState.containerId);
+  if (typeof window.pdlRenderLeague12UI === "function") {
+    const targetId = (typeof pdlUiState !== "undefined" && pdlUiState.containerId)
+      ? pdlUiState.containerId
+      : "pdl-league12-root";
+    window.pdlRenderLeague12UI(targetId);
   }
 }
 
