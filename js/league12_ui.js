@@ -1,6 +1,7 @@
 // js/league12_ui.js
 // Önáló UI-réteg a 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), blokkhatári cserés,
-// "???" hiányzó játékos (2:0), kilépéskor PIN-zárolós és JSON-összefűzős funkciókhoz.
+// "???" hiányzó játékos (2:0), kilépéskor és 5 perc inaktivitás után PIN-zárolós,
+// valamint JSON-összefűzős funkciókhoz.
 // Visszafelé kompatibilis: nem írja felül a meglévő nézeteket és adatbetöltést.
 
 const PDL_UI_CFG = Object.freeze({
@@ -10,11 +11,13 @@ const PDL_UI_CFG = Object.freeze({
   uploadedSlotBadgesKey: "pdl_uploaded_slot_badges_v1",
   workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
   selectionHoldMs: 500,
-  maxSwapsPerTeamPerMatch: 2
+  maxSwapsPerTeamPerMatch: 2,
+  idleTimeoutMs: 5 * 60 * 1000
 });
 
 const PDL_UI_PICK_CACHE = new Map();
 let pdlUiPickSeq = 0;
+let pdlUiIdleTimerId = null;
 
 function pdlUiLoadUploadedJsons() {
   try {
@@ -206,7 +209,28 @@ function pdlUiIsUnlocked() {
   return true;
 }
 
+function pdlUiClearIdleTimer() {
+  if (pdlUiIdleTimerId !== null) {
+    clearTimeout(pdlUiIdleTimerId);
+    pdlUiIdleTimerId = null;
+  }
+}
+
+function pdlUiResetIdleTimer() {
+  pdlUiClearIdleTimer();
+  if (!pdlUiIsUnlocked()) return;
+  pdlUiIdleTimerId = setTimeout(() => {
+    pdlUiIdleTimerId = null;
+    pdlUiLockOnLeave();
+    const host = document.getElementById(pdlUiState.containerId);
+    if (host && host.offsetParent !== null) {
+      pdlRenderLeague12UI(pdlUiState.containerId);
+    }
+  }, PDL_UI_CFG.idleTimeoutMs);
+}
+
 function pdlUiLockOnLeave() {
+  pdlUiClearIdleTimer();
   pdlUiState.sessionUnlocked = false;
   pdlUiState.pinInput = "";
   pdlUiState.pinError = "";
@@ -1133,7 +1157,7 @@ function pdlUiRenderLockScreen() {
     <div class="pdl12-lock-box" style="box-sizing:border-box;max-width:100%;padding:20px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin:12px auto;">
       <h3 style="margin-top:0;">Fordulók — PIN-kód szükséges</h3>
       <p style="color:var(--muted,#aaa);font-size:0.92rem;">
-        A Fordulók menü megnyitásához add meg a PIN-kódot. Kilépéskor a nézet automatikusan újra zárol.
+        A Fordulók menü megnyitásához add meg a PIN-kódot. Kilépéskor vagy 5 perc inaktivitás után automatikusan újra zárol.
       </p>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <input id="pdl12-pin-code-field" type="text" inputmode="numeric" maxlength="8"
@@ -1436,6 +1460,17 @@ function pdlUiBindEventsOnce(containerId) {
   if (pdlUiState._bound) return;
   pdlUiState._bound = true;
 
+  const markActive = () => {
+    if (pdlUiIsUnlocked()) {
+      pdlUiResetIdleTimer();
+    }
+  };
+
+  window.addEventListener("pointerdown", markActive, { passive: true });
+  window.addEventListener("keydown", markActive, { passive: true });
+  window.addEventListener("wheel", markActive, { passive: true });
+  window.addEventListener("touchstart", markActive, { passive: true });
+
   window.addEventListener("hashchange", () => {
     pdlUiLockOnLeave();
   });
@@ -1658,9 +1693,11 @@ function pdlUiBindEventsOnce(containerId) {
           pdlUiState.sessionUnlocked = true;
           pdlUiState.pinError = "";
           pdlUiState.pinInput = "";
+          pdlUiResetIdleTimer();
         } else {
           pdlUiState.sessionUnlocked = false;
           pdlUiState.pinError = "Hibás PIN-kód.";
+          pdlUiClearIdleTimer();
         }
         pdlRenderLeague12UI(pdlUiState.containerId);
         return;
@@ -1722,10 +1759,12 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
   if (!host) return;
 
   if (!pdlUiIsUnlocked()) {
+    pdlUiClearIdleTimer();
     host.innerHTML = pdlUiRenderLockScreen();
     return;
   }
 
+  pdlUiResetIdleTimer();
   pdlUiSyncExistingMatchesIntoSlots();
 
   host.innerHTML = `
