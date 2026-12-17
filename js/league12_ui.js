@@ -871,7 +871,7 @@ async function pdlUiSendMergedToWorker(mergedObj) {
 }
 
 async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
-  const skipDownload = Boolean(opts && opts.skipDownload);
+  const skipDownload = opts && typeof opts.skipDownload === "boolean" ? opts.skipDownload : true;
   const slotNum = triggerSlotNum ? Number(triggerSlotNum) : null;
   if (slotNum) {
     const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
@@ -1027,7 +1027,7 @@ function pdlUiSeedAll12TestMatches() {
   }
 
   if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-  pdlUiSetStatus(`Véletlen tesztadatok betöltve mind a 12 részmeccsre (${homeWinsTarget}:${awayWinsTarget}).`);
+  pdlUiSetStatus(`Véletlen tesztadatok betöltve mind a 12 részmeccsre (${homeWinsTarget}:${awayWinsTarget}) — letöltőablak nélkül.`);
 }
 
 function pdlUiSyncToLegacyScorer(slotNum) {
@@ -1647,7 +1647,7 @@ function pdlUiBindEventsOnce(containerId) {
         return;
       }
       if (act === "merge-now") {
-        pdlUiRunMergeAndUpload(null);
+        pdlUiRunMergeAndUpload(null, { skipDownload: true });
         return;
       }
     }
@@ -1656,7 +1656,7 @@ function pdlUiBindEventsOnce(containerId) {
     if (uploadSlotEl && !uploadSlotEl.disabled) {
       const sNum = Number(uploadSlotEl.getAttribute("data-pdl12-upload-slot")) || 1;
       if (pdlUiIsSlotUploaded(sNum)) return;
-      pdlUiRunMergeAndUpload(sNum);
+      pdlUiRunMergeAndUpload(sNum, { skipDownload: true });
       return;
     }
 
