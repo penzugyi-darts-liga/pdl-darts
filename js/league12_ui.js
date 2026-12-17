@@ -343,6 +343,33 @@ function pdlUiClearAllLocalMatchData() {
   pdlUiSetStatus("Minden helyi teszt- és meccsadat törölve (a program beállításai megmaradtak).");
 }
 
+function pdlUiResetPairingSelection() {
+  if (typeof pdlOnTeamOrRoundChanged === "function") {
+    pdlOnTeamOrRoundChanged(null, null);
+  }
+  if (typeof pdlBlockState !== "undefined") {
+    pdlBlockState.hazaiCsapat = "";
+    pdlBlockState.vendegCsapat = "";
+    pdlBlockState.activeSlot = 1;
+    pdlBlockState.slots = {};
+    if (typeof pdlCreateEmptyLineups === "function") {
+      pdlBlockState.lineups = pdlCreateEmptyLineups();
+    }
+    if (typeof pdlCreateEmptyLockedPositions === "function") {
+      pdlBlockState.lockedPositions = pdlCreateEmptyLockedPositions();
+    }
+    if (typeof pdlRefreshPendingSlots === "function") {
+      pdlRefreshPendingSlots();
+    }
+    if (typeof pdlPersistBlockState === "function") {
+      pdlPersistBlockState();
+    }
+    if (typeof pdlTouchActivity === "function") {
+      pdlTouchActivity(pdlBlockState);
+    }
+  }
+}
+
 const pdlUiState = {
   containerId: PDL_UI_CFG.defaultContainerId,
   sessionUnlocked: false,
@@ -1835,11 +1862,17 @@ function pdlUiBindEventsOnce(containerId) {
         { value: "rajatszas", label: "Rájátszás" }
       ], pdlBlockState.szakasz, picked => {
         if (!picked) return;
-        pdlBlockState.szakasz = picked === "rajatszas" ? "rajatszas" : "alapszakasz";
+        const nextSzakasz = picked === "rajatszas" ? "rajatszas" : "alapszakasz";
+        const changed = pdlBlockState.szakasz !== nextSzakasz;
+        pdlBlockState.szakasz = nextSzakasz;
         if (pdlBlockState.szakasz === "rajatszas" && !pdlBlockState.ag) pdlBlockState.ag = "felso";
         if (pdlBlockState.szakasz === "alapszakasz") pdlBlockState.ag = "";
-        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        if (changed) {
+          pdlUiResetPairingSelection();
+        } else {
+          if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+          if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        }
         pdlRenderLeague12UI(pdlUiState.containerId);
       });
       return;
@@ -1851,9 +1884,15 @@ function pdlUiBindEventsOnce(containerId) {
         { value: "also", label: "Alsó ág" }
       ], pdlBlockState.ag || "felso", picked => {
         if (!picked) return;
-        pdlBlockState.ag = picked === "also" ? "also" : "felso";
-        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        const nextAg = picked === "also" ? "also" : "felso";
+        const changed = (pdlBlockState.ag || "felso") !== nextAg;
+        pdlBlockState.ag = nextAg;
+        if (changed) {
+          pdlUiResetPairingSelection();
+        } else {
+          if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+          if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        }
         pdlRenderLeague12UI(pdlUiState.containerId);
       });
       return;
@@ -1862,8 +1901,13 @@ function pdlUiBindEventsOnce(containerId) {
     if (ev.target.closest("#pdl12-fordulo-btn")) {
       pdlUiOpenPicker("Forduló választása", pdlUiGetAvailableRounds(), pdlBlockState.fordulo, picked => {
         if (!picked) return;
+        const changed = pdlBlockState.fordulo !== picked;
         pdlBlockState.fordulo = picked;
-        if (typeof pdlOnTeamOrRoundChanged === "function") pdlOnTeamOrRoundChanged(null, null);
+        if (changed) {
+          pdlUiResetPairingSelection();
+        } else {
+          if (typeof pdlOnTeamOrRoundChanged === "function") pdlOnTeamOrRoundChanged(null, null);
+        }
         pdlRenderLeague12UI(pdlUiState.containerId);
       });
       return;
