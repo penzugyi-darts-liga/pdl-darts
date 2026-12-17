@@ -432,28 +432,25 @@ function pdlUiGetPairingsForRound(roundLabel) {
 
   if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound instanceof Map) {
     for (const [k, calEntry] of cachedContext.calendarByRound.entries()) {
-      const entryName = String(calEntry?.forduloNev || k || "").trim().toLowerCase();
-      const entryNumMatch = entryName.match(/\d+/);
+      const keyStr = String(k || "").trim().toLowerCase();
+      const entryName = String(calEntry?.forduloNev || calEntry?.nev || k || "").trim().toLowerCase();
+      const entryNumMatch = entryName.match(/\d+/) || keyStr.match(/\d+/);
       const entryNum = entryNumMatch ? Number(entryNumMatch[0]) : (Number(calEntry?.fordulo) || null);
-      const sameRound = (targetRound && (entryName === targetRound || k === targetRound)) ||
+      const sameRound = (targetRound && (entryName === targetRound || keyStr === targetRound)) ||
         (targetNum !== null && entryNum !== null && targetNum === entryNum);
       if (!sameRound) continue;
 
       for (const m of (calEntry?.meccsek || [])) {
-        pushPair(m?.hazai_csapat || m?.hazai, m?.vendeg_csapat || m?.vendeg);
+        if (typeof m === "string") {
+          const parts = m.split(/\s+vs\s+/i);
+          if (parts.length === 2) {
+            pushPair(parts[0], parts[1]);
+          }
+        } else if (m && typeof m === "object") {
+          pushPair(m.hazai_csapat || m.hazai, m.vendeg_csapat || m.vendeg);
+        }
       }
-    }
-  }
-
-  if (!pairs.length && typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
-    for (const m of cachedContext.baseRawMatches) {
-      const mName = String(m?.forduloNev || "").trim().toLowerCase();
-      const mNumMatch = mName.match(/\d+/);
-      const mNum = mNumMatch ? Number(mNumMatch[0]) : (Number(m?.fordulo) || null);
-      const sameRound = (targetRound && mName === targetRound) ||
-        (targetNum !== null && mNum !== null && targetNum === mNum);
-      if (!sameRound) continue;
-      pushPair(m?.hazai_csapat, m?.vendeg_csapat);
+      if (pairs.length) break;
     }
   }
 
