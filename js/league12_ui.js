@@ -180,6 +180,7 @@ function pdlUiApplyListHighlight(btn) {
   const list = btn.parentElement;
   if (list) {
     list.querySelectorAll(".compact-round-option").forEach(el => {
+      if (el.dataset.pdl12Disabled === "1") return;
       el.classList.remove("active");
       el.style.background = "";
       el.style.borderLeft = "";
@@ -203,12 +204,28 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
     const optionsHtml = items.map((it, idx) => {
       const val = typeof it === "string" ? it : it.value;
       const lbl = typeof it === "string" ? it : it.label;
-      const isSel = String(val) === String(currentValue) && String(val) !== "";
+      const badgeText = typeof it === "object" && it && it.badge ? String(it.badge) : "";
+      const isDisabled = Boolean(typeof it === "object" && it && it.disabled);
+      const isSel = !isDisabled && String(val) === String(currentValue) && String(val) !== "";
+
+      const extraStyle = isDisabled
+        ? "opacity:0.52;cursor:not-allowed;background:rgba(128,128,128,0.08);"
+        : (isSel
+          ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent,#8b4513);font-weight:900;"
+          : "");
+
+      const rightText = badgeText || (isSel ? "✓ Kiválasztva" : "");
+      const rightColor = isDisabled ? "var(--muted,#888)" : "var(--accent,#8b4513)";
+
       return `
-        <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-pdl12-pick-idx="${idx}"
-          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent,#8b4513);font-weight:900;" : ""}">
+        <button type="button"
+          class="compact-round-option ${isSel ? "active" : ""}"
+          data-pdl12-pick-idx="${idx}"
+          data-pdl12-disabled="${isDisabled ? "1" : "0"}"
+          ${isDisabled ? 'aria-disabled="true"' : ""}
+          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${extraStyle}">
           <span>${pdlUiEsc(lbl)}</span>
-          <span data-pdl12-mark="1" style="font-weight:900;color:var(--accent,#8b4513);">${isSel ? "✓ Kiválasztva" : ""}</span>
+          <span data-pdl12-mark="1" style="font-weight:${isDisabled ? "700" : "900"};color:${rightColor};">${pdlUiEsc(rightText)}</span>
         </button>
       `;
     }).join("");
@@ -231,6 +248,20 @@ function pdlUiOpenPicker(title, items, currentValue, onSelect) {
     }
 
     modalRoot.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
+      if (btn.getAttribute("data-pdl12-disabled") === "1") {
+        btn.addEventListener("pointerdown", ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          pdlUiClearBrowserSelection();
+        });
+        btn.addEventListener("click", ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          pdlUiClearBrowserSelection();
+        });
+        return;
+      }
+
       let committed = false;
       let pointerStarted = false;
       let startY = 0;
@@ -378,6 +409,84 @@ function pdlUiGetPairingsForRound(roundLabel) {
   }
 
   return pairs;
+}
+
+function pdlUiGetPairProgressInfo(roundLabel, hazaiTeam, vendegTeam) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const h = normT(hazaiTeam);
+  const v = normT(vendegTeam);
+  const rLow = String(roundLabel || "").trim().toLowerCase();
+  const rNumMatch = rLow.match(/\d+/);
+  const rNum = rNumMatch ? Number(rNumMatch[0]) : null;
+
+  const sameRoundCheck = rawFord => {
+    const fLow = String(rawFord || "").trim().toLowerCase();
+    if (!rLow || !fLow) return true;
+    if (fLow === rLow || fLow.includes(rLow) || rLow.includes(fLow)) return true;
+    const fNumMatch = fLow.match(/\d+/);
+    const fNum = fNumMatch ? Number(fNumMatch[0]) : null;
+    return rNum !== null && fNum !== null && rNum === fNum;
+  };
+
+  const completedSlotNums = new Set();
+
+  if (typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
+    for (const m of cachedContext.baseRawMatches) {
+      if (normT(m?.hazai_csapat) !== h || normT(m?.vendeg_csapat) !== v) continue;
+      if (!sameRoundCheck(m?.forduloNev || m?.fordulo)) continue;
+      const list = Array.isArray(m?.meccsek) ? m.meccsek : [];
+      list.forEach((g, idx) => {
+        if (g && pdlUiHasScore(g.eredmeny)) {
+          const sNum = Number(g.reszmeccs_sorszam || g.szam) || (idx + 1);
+          if (sNum >= 1 && sNum <= 12) completedSlotNums.add(sNum);
+        }
+      });
+    }
+  }
+
+  for (const item of (pdlUiState.loadedSlotJsons || [])) {
+    if (!item || typeof item !== "object") continue;
+    if (normT(item?.hazai_csapat) !== h || normT(item?.vendeg_csapat) !== v) continue;
+    if (!sameRoundCheck(item?.fordulo || item?.forduloNev)) continue;
+
+    if (Array.isArray(item.meccsek)) {
+      item.meccsek.forEach((g, idx) => {
+        if (g && pdlUiHasScore(g.eredmeny)) {
+          const sNum = Number(g.reszmeccs_sorszam || g.szam) || (idx + 1);
+          if (sNum >= 1 && sNum <= 12) completedSlotNums.add(sNum);
+        }
+      });
+    } else {
+      const sNum = Number(item.reszmeccs_sorszam) || 0;
+      if (sNum >= 1 && sNum <= 12 && pdlUiHasScore(item?.meccs?.eredmeny)) {
+        completedSlotNums.add(sNum);
+      }
+    }
+  }
+
+  if (typeof pdlBlockState !== "undefined" && pdlBlockState && pdlBlockState.slots) {
+    if (normT(pdlBlockState.hazaiCsapat) === h && normT(pdlBlockState.vendegCsapat) === v && sameRoundCheck(pdlBlockState.fordulo)) {
+      for (let s = 1; s <= 12; s++) {
+        const rec = pdlBlockState.slots[s];
+        if (!rec) continue;
+        if (rec.status === "completed" || rec.status === "forfeit_missing" || pdlUiHasScore(rec.eredmeny)) {
+          completedSlotNums.add(s);
+        }
+      }
+    }
+  }
+
+  const playedCount = Math.min(12, completedSlotNums.size);
+  const isFinished = playedCount >= 12;
+
+  return {
+    playedCount,
+    totalCount: 12,
+    isFinished,
+    badge: isFinished ? "Vége (12/12)" : (playedCount > 0 ? `12/${playedCount}` : "")
+  };
 }
 
 function pdlUiHasScore(eredmenyStr) {
@@ -1302,13 +1411,24 @@ function pdlUiBindEventsOnce(containerId) {
       const curPairVal = (pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat)
         ? `${pdlBlockState.hazaiCsapat}|||${pdlBlockState.vendegCsapat}`
         : "";
+      const pickerItems = pairs.map(p => {
+        const prog = pdlUiGetPairProgressInfo(pdlBlockState.fordulo, p.hazai, p.vendeg);
+        return {
+          value: p.value,
+          label: p.label,
+          badge: prog.badge,
+          disabled: prog.isFinished
+        };
+      });
       pdlUiOpenPicker(
         `Párosítások (${pdlBlockState.fordulo})`,
-        pairs.map(p => ({ value: p.value, label: p.label })),
+        pickerItems,
         curPairVal,
         picked => {
           if (!picked || !picked.includes("|||")) return;
           const [hPicked, vPicked] = picked.split("|||");
+          const prog = pdlUiGetPairProgressInfo(pdlBlockState.fordulo, hPicked, vPicked);
+          if (prog.isFinished) return;
           if (typeof pdlOnTeamOrRoundChanged === "function") {
             pdlOnTeamOrRoundChanged(null, null);
           }
