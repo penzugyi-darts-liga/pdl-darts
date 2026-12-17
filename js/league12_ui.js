@@ -1136,7 +1136,8 @@ function pdlUiRenderLockScreen() {
         A Fordulók menü megnyitásához add meg a PIN-kódot. Kilépéskor a nézet automatikusan újra zárol.
       </p>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <input id="pdl12-pin-input" type="password" inputmode="numeric" maxlength="8"
+        <input id="pdl12-pin-code-field" type="text" inputmode="numeric" maxlength="8"
+          autocomplete="off" data-lpignore="true" data-form-type="other"
           placeholder="PIN-kód (alap: 1234)" value="${pdlUiEsc(pdlUiState.pinInput)}"
           style="box-sizing:border-box;flex:1;min-width:140px;padding:10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
         <button type="button" data-pdl12-action="unlock"
@@ -1647,7 +1648,7 @@ function pdlUiBindEventsOnce(containerId) {
         return;
       }
       if (act === "unlock") {
-        const inp = document.getElementById("pdl12-pin-input");
+        const inp = document.getElementById("pdl12-pin-code-field");
         const attempt = inp ? inp.value : pdlUiState.pinInput;
         pdlUiState.pinInput = attempt;
         const pinOk = typeof pdlUnlock === "function"
