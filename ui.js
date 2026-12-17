@@ -893,9 +893,15 @@ function handleGearAction(action) {
   }
 
   if (action === "theme") {
+    const initialTheme = st.themeKey;
     let pickedTheme = st.themeKey;
     let pickedScorerShow = Boolean(st.showScorerBtn);
     let pickedThreeDartAvg = isThreeDartAvgEnabled(st.season);
+
+    const restoreInitialTheme = () => {
+      applyTheme(initialTheme);
+      closeModal();
+    };
 
     const html = `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:8px;">
@@ -926,7 +932,15 @@ function handleGearAction(action) {
       `
     );
 
-    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+    const cancelBtn = document.getElementById("modal-cancel-btn");
+    if (cancelBtn) {
+      cancelBtn.onclick = ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        restoreInitialTheme();
+      };
+    }
+
     document.getElementById("theme-scorer-switch")?.addEventListener("click", e => {
       pickedScorerShow = !pickedScorerShow;
       e.currentTarget.classList.toggle("on", pickedScorerShow);
@@ -943,6 +957,7 @@ function handleGearAction(action) {
         document.querySelectorAll("[data-pick-theme]").forEach(x => {
           x.classList.toggle("selected", x.dataset.pickTheme === pickedTheme);
         });
+        applyTheme(pickedTheme);
       });
     });
     document.getElementById("theme-save-btn")?.addEventListener("click", () => {
@@ -950,6 +965,7 @@ function handleGearAction(action) {
       saveShowScorerPref(st.showScorerBtn);
       setThreeDartAvgEnabled(pickedThreeDartAvg, st.season);
       applyTheme(pickedTheme);
+      savePrefs();
       syncSeasonInPrefs();
       closeModal();
       fillRecordSelectors(st.data ? st.data.players : []);
@@ -974,7 +990,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 15</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1</div>
         </div>
       `
     );
