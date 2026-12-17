@@ -1,6 +1,6 @@
 // js/league12_ui.js
 // Önáló UI-réteg a 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), blokkhatári cserés,
-// "???" hiányzó játékos (2:0), PIN-zárolós és JSON-összefűzős funkciókhoz.
+// "???" hiányzó játékos (2:0), kilépéskor PIN-zárolós és JSON-összefűzős funkciókhoz.
 // Visszafelé kompatibilis: nem írja felül a meglévő nézeteket és adatbetöltést.
 
 const PDL_UI_CFG = Object.freeze({
@@ -176,10 +176,9 @@ function pdlUiClearAllLocalMatchData() {
 
 const pdlUiState = {
   containerId: PDL_UI_CFG.defaultContainerId,
+  sessionUnlocked: false,
   pinInput: "",
   pinError: "",
-  newPinInput: "",
-  newPinMsg: "",
   statusMsg: "",
   uploadingSlotNum: null,
   mergedPreview: pdlUiLoadSavedMergedPreview(),
@@ -202,8 +201,21 @@ function pdlUiEsc(val) {
 }
 
 function pdlUiIsUnlocked() {
+  if (!pdlUiState.sessionUnlocked) return false;
   if (typeof pdlPinState !== "undefined") return Boolean(pdlPinState.unlocked);
   return true;
+}
+
+function pdlUiLockOnLeave() {
+  pdlUiState.sessionUnlocked = false;
+  pdlUiState.pinInput = "";
+  pdlUiState.pinError = "";
+  if (typeof pdlPinState !== "undefined") {
+    pdlPinState.unlocked = false;
+  }
+  if (typeof pdlLockNow === "function") {
+    try { pdlLockNow(); } catch {}
+  }
 }
 
 function pdlUiSetStatus(msg) {
@@ -1082,6 +1094,8 @@ function pdlUiSyncToLegacyScorer(slotNum) {
     }
   }
 
+  pdlUiLockOnLeave();
+
   if (typeof window.setView === "function") {
     window.setView("scorer");
   } else {
@@ -1117,9 +1131,9 @@ function pdlUiSyncToLegacyScorer(slotNum) {
 function pdlUiRenderLockScreen() {
   return `
     <div class="pdl12-lock-box" style="box-sizing:border-box;max-width:100%;padding:20px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin:12px auto;">
-      <h3 style="margin-top:0;">Fordulók — PIN-zárolva</h3>
+      <h3 style="margin-top:0;">Fordulók — PIN-kód szükséges</h3>
       <p style="color:var(--muted,#aaa);font-size:0.92rem;">
-        Nyilvános helyen a véletlen vagy illetéktelen módosítás megelőzése érdekében a rögzítő zárolva van.
+        A Fordulók menü megnyitásához add meg a PIN-kódot. Kilépéskor a nézet automatikusan újra zárol.
       </p>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <input id="pdl12-pin-input" type="password" inputmode="numeric" maxlength="8"
@@ -1400,33 +1414,10 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
         ${savedList.length ? `Mentett: ${pdlUiEsc(slotSummary)}` : "Még nincs lezárt vagy feltöltött részmeccs-JSON a gyűjtőben."}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <button type="button" data-pdl12-action="merge-now"
-          style="padding:8px 14px;border-radius:8px;border:none;background:var(--accent,#2196f3);color:#fff;font-weight:600;cursor:pointer;">
-          Összefűzés (1–12)
-        </button>
-        <label style="padding:7px 12px;border-radius:8px;border:1px solid var(--border,#666);cursor:pointer;font-size:0.85rem;">
-          JSON fájlok feltöltése
-          <input id="pdl12-json-upload" type="file" accept=".json,application/json" multiple style="display:none;" />
-        </label>
-        <button type="button" data-pdl12-action="lock-now"
-          style="padding:8px 12px;border-radius:8px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);cursor:pointer;">
-          PIN-zárolás most
-        </button>
         <button type="button" data-pdl12-action="clear-local-data"
           style="padding:8px 12px;border-radius:8px;border:1px solid #d32f2f;background:transparent;color:#ef5350;font-weight:600;cursor:pointer;">
           🧹 Helyi adatok törlése
         </button>
-      </div>
-
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
-        <input id="pdl12-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Új PIN (4–8 számjegy)"
-          value="${pdlUiEsc(pdlUiState.newPinInput)}"
-          style="box-sizing:border-box;max-width:100%;padding:7px 10px;border-radius:6px;border:1px solid var(--border,#555);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
-        <button type="button" data-pdl12-action="save-pin"
-          style="padding:7px 12px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);cursor:pointer;">
-          PIN mentése
-        </button>
-        ${pdlUiState.newPinMsg ? `<span style="font-size:0.82rem;color:var(--muted,#aaa);">${pdlUiEsc(pdlUiState.newPinMsg)}</span>` : ""}
       </div>
 
       ${pdlUiState.statusMsg ? `<div style="margin-top:10px;font-size:0.85rem;color:var(--accent,#2196f3);">${pdlUiEsc(pdlUiState.statusMsg)}</div>` : ""}
@@ -1443,6 +1434,18 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
 function pdlUiBindEventsOnce(containerId) {
   if (pdlUiState._bound) return;
   pdlUiState._bound = true;
+
+  window.addEventListener("hashchange", () => {
+    pdlUiLockOnLeave();
+  });
+  window.addEventListener("popstate", () => {
+    pdlUiLockOnLeave();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      pdlUiLockOnLeave();
+    }
+  });
 
   document.addEventListener("selectstart", ev => {
     if (ev.target && ev.target.closest("input, textarea, select, [contenteditable='true']")) return;
@@ -1465,6 +1468,13 @@ function pdlUiBindEventsOnce(containerId) {
 
   document.addEventListener("click", ev => {
     const root = document.getElementById(pdlUiState.containerId || containerId);
+    const inModal = ev.target && ev.target.closest("#modal-backdrop, #modal-box, .modal-backdrop, .modal-box");
+    if (root && !root.contains(ev.target) && !inModal) {
+      const navTrigger = ev.target.closest("[data-view], [data-nav], nav a, nav button, header a, header button, .nav-btn, .tab-btn");
+      if (navTrigger) {
+        pdlUiLockOnLeave();
+      }
+    }
     if (!root || !root.contains(ev.target)) return;
 
     const toggleBlkEl = ev.target.closest("[data-pdl12-toggle-block]");
@@ -1640,32 +1650,18 @@ function pdlUiBindEventsOnce(containerId) {
         const inp = document.getElementById("pdl12-pin-input");
         const attempt = inp ? inp.value : pdlUiState.pinInput;
         pdlUiState.pinInput = attempt;
-        const ok = typeof pdlUnlock === "function"
-          ? pdlUnlock(attempt, () => pdlRenderLeague12UI(pdlUiState.containerId))
-          : true;
-        pdlUiState.pinError = ok ? "" : "Hibás PIN-kód.";
+        const pinOk = typeof pdlUnlock === "function"
+          ? Boolean(pdlUnlock(attempt, () => {}))
+          : (String(attempt).trim() === "1234");
+        if (pinOk) {
+          pdlUiState.sessionUnlocked = true;
+          pdlUiState.pinError = "";
+          pdlUiState.pinInput = "";
+        } else {
+          pdlUiState.sessionUnlocked = false;
+          pdlUiState.pinError = "Hibás PIN-kód.";
+        }
         pdlRenderLeague12UI(pdlUiState.containerId);
-        return;
-      }
-      if (act === "lock-now") {
-        if (typeof pdlLockNow === "function") pdlLockNow();
-        pdlUiState.pinInput = "";
-        pdlUiState.pinError = "";
-        pdlRenderLeague12UI(pdlUiState.containerId);
-        return;
-      }
-      if (act === "save-pin") {
-        const inp = document.getElementById("pdl12-new-pin");
-        const val = inp ? inp.value : pdlUiState.newPinInput;
-        pdlUiState.newPinInput = val;
-        const ok = typeof pdlSetPin === "function" ? pdlSetPin(val) : false;
-        pdlUiState.newPinMsg = ok ? "PIN frissítve." : "4–8 számjegyű PIN szükséges.";
-        if (ok) pdlUiState.newPinInput = "";
-        pdlRenderLeague12UI(pdlUiState.containerId);
-        return;
-      }
-      if (act === "merge-now") {
-        pdlUiRunMergeAndUpload(null, { skipDownload: true });
         return;
       }
     }
@@ -1713,22 +1709,6 @@ function pdlUiBindEventsOnce(containerId) {
       const kind = extraEl.getAttribute("data-pdl12-extra-kind") || "";
       pdlAddPlayerExtra(sNum, pName, pTeam, kind, 1);
       pdlRenderLeague12UI(pdlUiState.containerId);
-    }
-  });
-
-  document.addEventListener("change", ev => {
-    const root = document.getElementById(pdlUiState.containerId || containerId);
-    if (!root || !root.contains(ev.target)) return;
-
-    if (ev.target.id === "pdl12-json-upload" && ev.target.files?.length) {
-      Promise.all(Array.from(ev.target.files).map(f => f.text().then(t => JSON.parse(t)).catch(() => null)))
-        .then(parsed => {
-          const valid = parsed.filter(Boolean);
-          const mergedUploads = [...pdlUiState.loadedSlotJsons, ...valid];
-          pdlUiState.loadedSlotJsons = mergedUploads;
-          pdlUiSaveUploadedJsons(mergedUploads);
-          pdlUiSetStatus(`Feltöltve ${valid.length} részmeccs-JSON a gyűjtőbe.`);
-        });
     }
   });
 }
