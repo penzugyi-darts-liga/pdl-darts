@@ -888,6 +888,10 @@ async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
   }
 }
 
+function pdlUiRandInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
 function pdlUiSeedAll12TestMatches() {
   const teams = pdlUiGetAvailableTeams();
   if (!pdlBlockState.hazaiCsapat && teams.length) pdlBlockState.hazaiCsapat = teams[0];
@@ -909,28 +913,65 @@ function pdlUiSeedAll12TestMatches() {
     pdlSetStartingLineup("vendeg", v1, v2, v3);
   }
 
+  // Vegyes kimenetel: 0..12 közötti hazai részmeccs-győzelem (döntetlen 6:6, szoros 7:5, simább, akár 12:0)
+  const homeWinsTarget = pdlUiRandInt(0, 12);
+  const awayWinsTarget = 12 - homeWinsTarget;
+  const outcomes = [
+    ...Array.from({ length: homeWinsTarget }, () => true),
+    ...Array.from({ length: awayWinsTarget }, () => false)
+  ];
+  for (let i = outcomes.length - 1; i > 0; i--) {
+    const j = pdlUiRandInt(0, i);
+    const tmp = outcomes[i];
+    outcomes[i] = outcomes[j];
+    outcomes[j] = tmp;
+  }
+
+  const hTeam = typeof normTeam === "function" ? normTeam(pdlBlockState.hazaiCsapat) : pdlBlockState.hazaiCsapat;
+  const vTeam = typeof normTeam === "function" ? normTeam(pdlBlockState.vendegCsapat) : pdlBlockState.vendegCsapat;
+
   for (let s = 1; s <= 12; s++) {
     const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(s) : null;
     if (!rec) continue;
-    const hWin = s % 2 === 1;
-    rec.status = "completed";
-    rec.eredmeny = hWin ? "2:0" : "0:2";
-    rec.h_atlag = 62.5 + (s % 5);
-    rec.v_atlag = 59.0 + (s % 4);
-    rec.h_max_kiszallo = hWin ? 80 : 0;
-    rec.v_max_kiszallo = hWin ? 0 : 72;
+    const hWin = Boolean(outcomes[s - 1]);
+    const closeLeg = Math.random() < 0.35;
 
-    const hTeam = typeof normTeam === "function" ? normTeam(pdlBlockState.hazaiCsapat) : pdlBlockState.hazaiCsapat;
-    const vTeam = typeof normTeam === "function" ? normTeam(pdlBlockState.vendegCsapat) : pdlBlockState.vendegCsapat;
+    rec.status = "completed";
+    rec.eredmeny = hWin ? (closeLeg ? "2:1" : "2:0") : (closeLeg ? "1:2" : "0:2");
+    rec.h_atlag = Number((pdlUiRandInt(540, 760) / 10).toFixed(1));
+    rec.v_atlag = Number((pdlUiRandInt(540, 760) / 10).toFixed(1));
+    rec.h_max_kiszallo = hWin ? pdlUiRandInt(40, 120) : (Math.random() < 0.3 ? pdlUiRandInt(32, 76) : 0);
+    rec.v_max_kiszallo = !hWin ? pdlUiRandInt(40, 120) : (Math.random() < 0.3 ? pdlUiRandInt(32, 76) : 0);
+
     const statsMap = {};
     for (const pName of (rec.hPlayers || []).filter(n => n && n !== "???")) {
+      const d170 = hWin && Math.random() < 0.04 ? 1 : 0;
+      const d140 = Math.random() < 0.25 ? 1 : 0;
+      const do100 = hWin && rec.h_max_kiszallo >= 100 ? 1 : 0;
+      const co70 = hWin && rec.h_max_kiszallo >= 70 && rec.h_max_kiszallo < 100 ? 1 : 0;
       statsMap[`${hTeam}|${pName}`.toLowerCase()] = {
-        nev: pName, csapat: hTeam, d_170: 0, d_140: s % 2 === 0 ? 1 : 0, do_100: 0, co_70: hWin ? 1 : 0, extra_pont: (s % 2 === 0 ? 1 : 0) + (hWin ? 1 : 0)
+        nev: pName,
+        csapat: hTeam,
+        d_170: d170,
+        d_140: d140,
+        do_100: do100,
+        co_70: co70,
+        extra_pont: (d170 * 2) + (do100 * 2) + d140 + co70
       };
     }
     for (const pName of (rec.vPlayers || []).filter(n => n && n !== "???")) {
+      const d170 = !hWin && Math.random() < 0.04 ? 1 : 0;
+      const d140 = Math.random() < 0.25 ? 1 : 0;
+      const do100 = !hWin && rec.v_max_kiszallo >= 100 ? 1 : 0;
+      const co70 = !hWin && rec.v_max_kiszallo >= 70 && rec.v_max_kiszallo < 100 ? 1 : 0;
       statsMap[`${vTeam}|${pName}`.toLowerCase()] = {
-        nev: pName, csapat: vTeam, d_170: 0, d_140: s % 3 === 0 ? 1 : 0, do_100: 0, co_70: !hWin ? 1 : 0, extra_pont: (s % 3 === 0 ? 1 : 0) + (!hWin ? 1 : 0)
+        nev: pName,
+        csapat: vTeam,
+        d_170: d170,
+        d_140: d140,
+        do_100: do100,
+        co_70: co70,
+        extra_pont: (d170 * 2) + (do100 * 2) + d140 + co70
       };
     }
     rec.playerStats = statsMap;
@@ -941,7 +982,7 @@ function pdlUiSeedAll12TestMatches() {
   }
 
   if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-  pdlUiSetStatus("Tesztadatok betöltve mind a 12 részmeccsre (2027-01-15, 1–12 kész).");
+  pdlUiSetStatus(`Véletlen tesztadatok betöltve mind a 12 részmeccsre (${homeWinsTarget}:${awayWinsTarget}).`);
 }
 
 function pdlUiSyncToLegacyScorer(slotNum) {
@@ -1176,7 +1217,7 @@ function pdlUiRender12Grid() {
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <strong>12 részmeccs (3 zárt blokk: 1–4, 5–8, 9–12)</strong>
-        <button type="button" data-pdl12-action="seed-test-12" title="Ideiglenes teszt: 12 meccs betöltése (2027)"
+        <button type="button" data-pdl12-action="seed-test-12" title="Ideiglenes teszt: véletlen 12 meccs betöltése (2027)"
           style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.78rem;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
           <span>📤</span>
           <span>Teszt: 12 meccs</span>
