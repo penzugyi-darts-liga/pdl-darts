@@ -9,7 +9,8 @@ const PDL_UI_CFG = Object.freeze({
   uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1",
   uploadedSlotBadgesKey: "pdl_uploaded_slot_badges_v1",
   workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
-  selectionHoldMs: 500
+  selectionHoldMs: 500,
+  maxSwapsPerTeamPerMatch: 2
 });
 
 const PDL_UI_PICK_CACHE = new Map();
@@ -86,6 +87,54 @@ function pdlUiMarkSlotsUploaded(slotNums, metaOverride = null) {
   prevMap[key] = Array.from(prevSet).sort((a, b) => a - b);
   pdlUiState.uploadedSlotBadges = prevMap;
   pdlUiSaveUploadedSlotBadges(prevMap);
+}
+
+function pdlUiCountTeamSwaps(side) {
+  const stRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : null;
+  if (!stRef || !stRef.lineups || !stRef.lineups[side]) return 0;
+
+  if (Array.isArray(stRef.swaps) && stRef.swaps.length) {
+    return stRef.swaps.filter(s => s && s.side === side).length;
+  }
+
+  const base1 = stRef.lineups[side][1] || {};
+  let swapCount = 0;
+
+  for (const bNum of [2, 3]) {
+    const bMap = stRef.lineups[side][bNum] || {};
+    for (const pos of [1, 2, 3]) {
+      const baseVal = String(base1[pos] || "").trim();
+      const curVal = String(bMap[pos] || "").trim();
+      if (bNum === 2) {
+        if (curVal && baseVal && curVal !== baseVal) {
+          swapCount += 1;
+        }
+      } else if (bNum === 3) {
+        const b2Val = String((stRef.lineups[side][2] || {})[pos] || "").trim();
+        const refVal = b2Val || baseVal;
+        if (curVal && refVal && curVal !== refVal) {
+          swapCount += 1;
+        }
+      }
+    }
+  }
+
+  return swapCount;
+}
+
+function pdlUiCanSwapInSlot(side, blockNum, pos, curVal) {
+  if (blockNum <= 1) return true;
+  const swapCount = pdlUiCountTeamSwaps(side);
+  const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
+    ? pdlIsPositionLockedAtBlock(side, 3, pos)
+    : false;
+  if (isLocked) return false;
+  const baseVal = String((pdlBlockState?.lineups?.[side]?.[1] || {})[pos] || "").trim();
+  const isModifyingExistingSwap = Boolean(curVal && baseVal && String(curVal).trim() !== baseVal);
+  if (swapCount >= PDL_UI_CFG.maxSwapsPerTeamPerMatch && !isModifyingExistingSwap) {
+    return false;
+  }
+  return true;
 }
 
 function pdlUiClearAllLocalMatchData() {
@@ -913,7 +962,6 @@ function pdlUiSeedAll12TestMatches() {
     pdlSetStartingLineup("vendeg", v1, v2, v3);
   }
 
-  // Vegyes kimenetel: 0..12 közötti hazai részmeccs-győzelem (döntetlen 6:6, szoros 7:5, simább, akár 12:0)
   const homeWinsTarget = pdlUiRandInt(0, 12);
   const awayWinsTarget = 12 - homeWinsTarget;
   const outcomes = [
@@ -1085,11 +1133,12 @@ function pdlUiRenderLineupAndSwaps() {
   const renderPosStack = (side, blockNum, canSwap) => {
     const posMap = stRef.lineups[side][blockNum] || { 1: "", 2: "", 3: "" };
     const sideLabel = side === "hazai" ? `Hazai (${stRef.hazaiCsapat || "—"})` : `Vendég (${stRef.vendegCsapat || "—"})`;
+    const swapUsed = pdlUiCountTeamSwaps(side);
     const hintText = blockNum === 1
-      ? "Kezdő (1–4. meccs, csere nélkül)"
+      ? `Kezdő (1–4. meccs, csere nélkül · csere: ${swapUsed}/${PDL_UI_CFG.maxSwapsPerTeamPerMatch})`
       : blockNum === 2
-        ? "2. blokk (5–8.) — csere ezen a sorszámon"
-        : "3. blokk (9–12.) — a már cserélt pozíció fix";
+        ? `2. blokk (5–8.) — max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere/meccs (${swapUsed}/${PDL_UI_CFG.maxSwapsPerTeamPerMatch})`
+        : `3. blokk (9–12.) — max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere/meccs, cserélt pozíció fix`;
 
     return `
       <div style="margin-bottom:12px;max-width:100%;">
@@ -1099,17 +1148,21 @@ function pdlUiRenderLineupAndSwaps() {
             const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
               ? pdlIsPositionLockedAtBlock(side, 3, pos)
               : false;
-            const disabled = (blockNum > 1 && (!canSwap || isLocked));
             const curVal = posMap[pos] || "";
+            const allowedByCap = pdlUiCanSwapInSlot(side, blockNum, pos, curVal);
+            const disabled = (blockNum > 1 && (!canSwap || !allowedByCap));
             const roster = typeof pdlGetAvailablePlayersForSlot === "function"
               ? pdlGetAvailablePlayersForSlot(side, blockNum, pos)
               : (typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(side === "hazai" ? stRef.hazaiCsapat : stRef.vendegCsapat) : ["???"]);
             const pickId = `pdl12_pick_${++pdlUiPickSeq}`;
             PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, roster: [...roster] });
             const hasVal = Boolean(curVal && curVal !== "— Válassz —");
+            const lockNote = isLocked
+              ? " (fix — már cserélve)"
+              : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : "");
             return `
               <div style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;min-width:0;">
-                <span>${pos}. játékos${isLocked ? " (fix — már cserélve)" : ""}</span>
+                <span>${pos}. játékos${lockNote}</span>
                 <button type="button"
                   data-pdl12-pick-id="${pickId}"
                   ${disabled ? "disabled" : ""}
@@ -1525,8 +1578,14 @@ function pdlUiBindEventsOnce(containerId) {
       const meta = PDL_UI_PICK_CACHE.get(pickId);
       if (!meta) return;
       const { side, bNum, pNum, roster } = meta;
-      const opts = ["", ...roster].map(n => ({ value: n, label: n || "— Válassz —" }));
       const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
+
+      if (bNum > 1 && !pdlUiCanSwapInSlot(side, bNum, pNum, curVal)) {
+        pdlUiSetStatus(`Egy mérkőzésen egy csapatban legfeljebb ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere engedélyezett.`);
+        return;
+      }
+
+      const opts = ["", ...roster].map(n => ({ value: n, label: n || "— Válassz —" }));
 
       pdlUiOpenPicker(`${pNum}. játékos választása`, opts, curVal, picked => {
         const cur1 = pdlBlockState.lineups?.[side]?.[1] || { 1: "", 2: "", 3: "" };
