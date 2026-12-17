@@ -1593,6 +1593,10 @@ function renderScorerOverlays() {
     });
     document.getElementById("sc-finish-btn")?.addEventListener("click", () => {
       const finishedSlotNum = sc.leagueSlotNum ? Number(sc.leagueSlotNum) : null;
+      const returnView = finishedSlotNum
+        ? "league12"
+        : (typeof st !== "undefined" && st.prevView && st.prevView !== "scorer" ? st.prevView : "home");
+
       sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
       sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
       sc.activePlayer = 1;
@@ -1604,17 +1608,21 @@ function renderScorerOverlays() {
       sc.isStarterLocked = false;
       sc.starterSelected = false;
       persistScorerLiveState();
-      renderScorer();
+
+      if (typeof switchView === "function") {
+        switchView(returnView);
+      } else {
+        renderScorer();
+      }
 
       if (finishedSlotNum) {
-        const root = document.getElementById("pdl-league12-root");
-        const legacyOut = document.getElementById("scorer-out");
-        if (root) root.style.display = "block";
-        if (legacyOut) legacyOut.style.display = "none";
         if (typeof window.pdlUiRunMergeAndUpload === "function") {
           window.pdlUiRunMergeAndUpload(finishedSlotNum, { skipDownload: true });
         } else if (typeof window.pdlRenderLeague12UI === "function") {
-          window.pdlRenderLeague12UI("pdl-league12-root");
+          const targetId = (typeof pdlUiState !== "undefined" && pdlUiState.containerId)
+            ? pdlUiState.containerId
+            : "pdl-league12-root";
+          window.pdlRenderLeague12UI(targetId);
         }
       }
     });
