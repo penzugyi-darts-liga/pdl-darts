@@ -211,6 +211,20 @@ function pdlUiSetStatus(msg) {
   pdlRenderLeague12UI(pdlUiState.containerId);
 }
 
+function pdlUiRefreshLeagueViews() {
+  if (typeof recomputeAndRenderAll === "function") {
+    recomputeAndRenderAll();
+    return;
+  }
+  if (typeof renderHome === "function") renderHome();
+  if (typeof renderCsapat === "function") renderCsapat();
+  if (typeof renderMatches === "function") renderMatches();
+  if (typeof renderRanglista === "function") renderRanglista();
+  if (typeof renderRekord === "function") renderRekord();
+  if (typeof renderVs === "function") renderVs();
+  if (typeof renderSchedule === "function") renderSchedule();
+}
+
 function pdlUiClearBrowserSelection() {
   try {
     const sel = window.getSelection ? window.getSelection() : null;
@@ -916,6 +930,7 @@ async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
   if (typeof applyMergedLeagueMatchToCurrentData === "function") {
     applyMergedLeagueMatchToCurrentData(mergedWith2027);
   }
+  pdlUiRefreshLeagueViews();
   if (!skipDownload) {
     pdlUiDownloadMergedJson(mergedWith2027);
   }
@@ -927,9 +942,11 @@ async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
       pdlUiMarkSlotsUploaded([slotNum], mergedWith2027);
     }
     pdlUiState.uploadingSlotNum = null;
+    pdlUiRefreshLeagueViews();
     pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
   } catch (err) {
     pdlUiState.uploadingSlotNum = null;
+    pdlUiRefreshLeagueViews();
     pdlUiSetStatus(`${baseMsg} GitHub Inbox hiba: ${err.message || err}.`);
   }
 }
@@ -1027,6 +1044,7 @@ function pdlUiSeedAll12TestMatches() {
   }
 
   if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+  pdlUiRefreshLeagueViews();
   pdlUiSetStatus(`Véletlen tesztadatok betöltve mind a 12 részmeccsre (${homeWinsTarget}:${awayWinsTarget}) — letöltőablak nélkül.`);
 }
 
