@@ -1,0 +1,261 @@
+/* css/theme-live-dark.css
+ * Pénzügyi Darts Liga — Live Dark modern téma (Élő/LIVE jelvények nélkül)
+ * Pontosan a css/base.css osztályneveire igazítva.
+ */
+
+:root {
+  --bg: #0c121d;
+  --bg-grad:
+    radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.14), transparent 40%),
+    radial-gradient(circle at 82% 16%, rgba(168, 85, 247, 0.14), transparent 38%),
+    radial-gradient(circle at 50% 88%, rgba(20, 184, 166, 0.10), transparent 45%),
+    linear-gradient(180deg, #0b111b 0%, #101826 52%, #0a0f18 100%);
+  --card: rgba(20, 29, 43, 0.90);
+  --surface-elevated: rgba(26, 37, 54, 0.94);
+  --text: #f3f6fb;
+  --muted: #9aa7bd;
+  --accent: #38bdf8;
+  --gold: #f59e0b;
+  --border: rgba(148, 163, 184, 0.22);
+  --menu-bg: #141d2b;
+  --menu-border: rgba(148, 163, 184, 0.30);
+  --shadow-dark: rgba(0, 0, 0, 0.55);
+  --shadow-light: rgba(255, 255, 255, 0.06);
+}
+
+html,
+body {
+  background: var(--bg);
+  background-image: var(--bg-grad);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+/* Neumorf kártyák → sötét üveg / fénylő szegélyes kártyák */
+.neu-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.neu-inset {
+  background: rgba(12, 18, 29, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Felső sáv */
+.topbar {
+  background: rgba(13, 20, 32, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.24);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.42);
+}
+
+.brand {
+  color: #f8fafc;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+}
+
+.home-pill {
+  background: rgba(30, 41, 59, 0.92);
+  color: var(--text);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.home-pill:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+}
+
+.gear-btn {
+  background: rgba(30, 41, 59, 0.94);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  color: var(--accent);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.18), 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.gear-dropdown {
+  background: #131c2b;
+  border: 1.5px solid rgba(56, 189, 248, 0.36);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
+}
+
+.gear-item:hover {
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.gear-item.danger {
+  color: #fb7185;
+}
+
+.gear-item.danger svg {
+  fill: #fb7185;
+}
+
+/* Felső 6 menükártya (színkódolt glow) */
+.menu-tile {
+  background: linear-gradient(160deg, rgba(28, 39, 58, 0.94), rgba(16, 24, 38, 0.98));
+  border: 1.5px solid var(--tile-border, rgba(56, 189, 248, 0.45));
+  box-shadow: 0 0 14px var(--tile-icon-bg, rgba(56, 189, 248, 0.16)),
+              0 4px 12px rgba(0, 0, 0, 0.35),
+              inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.menu-tile.active {
+  background: linear-gradient(160deg, rgba(36, 51, 74, 0.98), rgba(18, 28, 44, 0.98));
+  border-color: var(--tile-color, #38bdf8);
+  box-shadow: 0 0 18px var(--tile-border, rgba(56, 189, 248, 0.42)),
+              inset 0 0 16px var(--tile-icon-bg, rgba(56, 189, 248, 0.22));
+}
+
+.menu-icon-box {
+  background: var(--tile-icon-bg, rgba(56, 189, 248, 0.18));
+  border: 1.5px solid var(--tile-border, rgba(56, 189, 248, 0.55));
+  color: var(--tile-color, #38bdf8);
+  box-shadow: 0 0 10px var(--tile-icon-bg, rgba(56, 189, 248, 0.25));
+}
+
+.menu-tile-label {
+  color: #f1f5f9;
+}
+
+.tile-cal { --tile-color: #60a5fa; --tile-border: rgba(96, 165, 250, 0.60); --tile-icon-bg: rgba(59, 130, 246, 0.20); }
+.tile-matches { --tile-color: #4ade80; --tile-border: rgba(74, 222, 128, 0.60); --tile-icon-bg: rgba(34, 197, 94, 0.20); }
+.tile-rank { --tile-color: #c084fc; --tile-border: rgba(192, 132, 252, 0.62); --tile-icon-bg: rgba(168, 85, 247, 0.22); }
+.tile-table { --tile-color: #fb923c; --tile-border: rgba(251, 146, 60, 0.62); --tile-icon-bg: rgba(249, 115, 22, 0.22); }
+.tile-rec { --tile-color: #fb7185; --tile-border: rgba(251, 113, 133, 0.60); --tile-icon-bg: rgba(244, 63, 94, 0.20); }
+.tile-vs { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.60); --tile-icon-bg: rgba(20, 184, 166, 0.20); }
+
+/* Szekciók, választók, chipek */
+.section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+}
+
+.round-picker-btn {
+  background: rgba(25, 36, 53, 0.94);
+  color: var(--text);
+  border: 1.5px solid rgba(148, 163, 184, 0.30);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+}
+
+.compact-round-option {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  color: var(--text);
+}
+
+.compact-round-option.active {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.switch {
+  background: rgba(12, 18, 29, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.50);
+}
+
+.switch::after {
+  background: #64748b;
+}
+
+.switch.on::after {
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+}
+
+.tabs,
+.tabs-2 {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.tab-btn {
+  color: var(--muted);
+}
+
+.tab-btn.active {
+  color: #f8fafc;
+  border-bottom-color: #38bdf8;
+}
+
+input,
+select {
+  background: rgba(15, 23, 36, 0.92);
+  color: var(--text);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.40);
+}
+
+.m-chip {
+  background: rgba(25, 36, 53, 0.92);
+  color: var(--text);
+  border: 1.5px solid rgba(148, 163, 184, 0.26);
+}
+
+.m-chip.active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.35);
+}
+
+.btn-secondary {
+  background: rgba(30, 41, 59, 0.92);
+  color: var(--text);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+}
+
+/* Modálok, keresőjavaslatok, témaválasztó, súgó */
+.modal-backdrop {
+  background: rgba(4, 8, 16, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.modal-box {
+  background: #141d2b;
+  color: var(--text);
+  border: 1.5px solid rgba(56, 189, 248, 0.34);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+}
+
+.suggest-list {
+  background: #172133;
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.suggest-item {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.suggest-item:hover {
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.theme-option {
+  background: rgba(25, 36, 53, 0.88);
+  border: 1.5px solid rgba(148, 163, 184, 0.24);
+}
+
+.theme-option.selected {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.help-acc {
+  background: rgba(25, 36, 53, 0.90);
+  border: 1.5px solid rgba(148, 163, 184, 0.24);
+}
+
+.help-acc-body {
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
