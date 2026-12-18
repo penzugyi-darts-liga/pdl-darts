@@ -34,7 +34,7 @@ body {
 /* Fő szekciók és kártyák */
 .neu-card,
 .section {
-  background: linear-gradient(180deg, rgba(18, 27, 42, 0.94), rgba(11, 18, 29, 0.98)) !important;
+  background: linear-gradient(180deg, rgba(18, 27, 42, 0.92), rgba(11, 18, 29, 0.98)) !important;
   border: 1px solid rgba(148, 163, 184, 0.16) !important;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   color: #f3f6fb !important;
@@ -46,26 +46,33 @@ body {
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55) !important;
 }
 
-/* Felső sáv + alsó cián fénycsík */
+/* Felső sáv + cián fénycsík közvetlenül a felső sor és a 4 menükártya között */
 .topbar {
   position: sticky;
-  background: rgba(11, 17, 27, 0.90) !important;
+  background: rgba(11, 17, 27, 0.92) !important;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.18) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.48) !important;
 }
 
-.topbar::after {
+.top-row {
+  position: relative;
+  padding-bottom: 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+}
+
+.top-row::after {
   content: "";
   position: absolute;
   left: 50%;
   bottom: -1px;
   transform: translateX(-50%);
-  width: 44%;
+  width: 42%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.92), transparent);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
   pointer-events: none;
 }
 
@@ -82,9 +89,9 @@ body {
   font-size: 0.78em !important;
   font-weight: 800 !important;
   color: #7dd3fc !important;
-  background: rgba(14, 165, 233, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.42);
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.16);
+  background: rgba(14, 165, 233, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.20);
 }
 
 .home-pill {
@@ -129,40 +136,40 @@ body {
 
 /* Felső 4 gyorsmenü kártya — lágy 1px keret + belső fény */
 .menu-tile {
-  background: linear-gradient(165deg, rgba(30, 41, 59, 0.82), rgba(15, 23, 38, 0.94)) !important;
-  border: 1px solid var(--tile-border, rgba(56, 189, 248, 0.38)) !important;
+  background: linear-gradient(165deg, rgba(32, 44, 64, 0.86), rgba(15, 23, 38, 0.95)) !important;
+  border: 1px solid var(--tile-border, rgba(56, 189, 248, 0.42)) !important;
   border-radius: 13px !important;
   box-shadow:
     0 6px 16px rgba(0, 0, 0, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    inset 0 0 18px var(--tile-icon-bg, rgba(56, 189, 248, 0.14)) !important;
+    inset 0 0 20px var(--tile-icon-bg, rgba(56, 189, 248, 0.16)) !important;
 }
 
 .menu-tile.active {
-  background: linear-gradient(165deg, rgba(38, 52, 76, 0.94), rgba(17, 26, 42, 0.98)) !important;
+  background: linear-gradient(165deg, rgba(40, 56, 82, 0.94), rgba(18, 28, 44, 0.98)) !important;
   border-color: var(--tile-color, #38bdf8) !important;
   box-shadow:
-    0 0 16px var(--tile-border, rgba(56, 189, 248, 0.36)),
-    inset 0 0 22px var(--tile-icon-bg, rgba(56, 189, 248, 0.24)) !important;
+    0 0 16px var(--tile-border, rgba(56, 189, 248, 0.40)),
+    inset 0 0 24px var(--tile-icon-bg, rgba(56, 189, 248, 0.26)) !important;
 }
 
 .menu-icon-box {
-  background: var(--tile-icon-bg, rgba(56, 189, 248, 0.20)) !important;
-  border: 1px solid var(--tile-border, rgba(56, 189, 248, 0.45)) !important;
+  background: var(--tile-icon-bg, rgba(56, 189, 248, 0.22)) !important;
+  border: 1px solid var(--tile-border, rgba(56, 189, 248, 0.50)) !important;
   color: var(--tile-color, #38bdf8) !important;
-  box-shadow: 0 0 12px var(--tile-icon-bg, rgba(56, 189, 248, 0.25));
+  box-shadow: 0 0 12px var(--tile-icon-bg, rgba(56, 189, 248, 0.28));
 }
 
 .menu-tile-label {
   color: #f1f5f9 !important;
 }
 
-.tile-cal     { --tile-color: #60a5fa; --tile-border: rgba(96, 165, 250, 0.42); --tile-icon-bg: rgba(59, 130, 246, 0.22); }
-.tile-matches { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.42); --tile-icon-bg: rgba(20, 184, 166, 0.22); }
-.tile-rank    { --tile-color: #c084fc; --tile-border: rgba(192, 132, 252, 0.45); --tile-icon-bg: rgba(168, 85, 247, 0.24); }
-.tile-table   { --tile-color: #fb923c; --tile-border: rgba(251, 146, 60, 0.45); --tile-icon-bg: rgba(249, 115, 22, 0.24); }
-.tile-rec     { --tile-color: #fb7185; --tile-border: rgba(251, 113, 133, 0.42); --tile-icon-bg: rgba(244, 63, 94, 0.22); }
-.tile-vs      { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.42); --tile-icon-bg: rgba(20, 184, 166, 0.22); }
+.tile-cal     { --tile-color: #60a5fa; --tile-border: rgba(96, 165, 250, 0.46); --tile-icon-bg: rgba(59, 130, 246, 0.24); }
+.tile-matches { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.46); --tile-icon-bg: rgba(20, 184, 166, 0.24); }
+.tile-rank    { --tile-color: #c084fc; --tile-border: rgba(192, 132, 252, 0.50); --tile-icon-bg: rgba(168, 85, 247, 0.26); }
+.tile-table   { --tile-color: #fb923c; --tile-border: rgba(251, 146, 60, 0.50); --tile-icon-bg: rgba(249, 115, 22, 0.26); }
+.tile-rec     { --tile-color: #fb7185; --tile-border: rgba(251, 113, 133, 0.46); --tile-icon-bg: rgba(244, 63, 94, 0.24); }
+.tile-vs      { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.46); --tile-icon-bg: rgba(20, 184, 166, 0.24); }
 
 /* Menü nézet csempék (.pdl-hub-card) */
 .pdl-hub-card {
@@ -186,19 +193,19 @@ body {
 .hub-vs       { border-color: rgba(45, 212, 191, 0.45) !important; }
 .hub-vs .pdl-hub-icon { background: rgba(20, 184, 166, 0.20) !important; color: #2dd4bf !important; }
 
-/* Darts Számláló kiemelt gomb — átmenetes korall -> cián keret */
+/* Darts Számláló kiemelt gomb — élénkebb korall-piros -> sötétkék -> cián */
 .scorer-launch-btn {
   position: relative;
   border-radius: 14px !important;
   border: 1.5px solid transparent !important;
   background:
-    linear-gradient(105deg, rgba(127, 29, 45, 0.85) 0%, rgba(25, 36, 54, 0.96) 52%, rgba(20, 62, 82, 0.90) 100%) padding-box,
-    linear-gradient(95deg, rgba(244, 63, 94, 0.82) 0%, rgba(251, 146, 60, 0.45) 45%, rgba(56, 189, 248, 0.72) 100%) border-box !important;
+    linear-gradient(100deg, rgba(185, 38, 58, 0.78) 0%, rgba(28, 41, 62, 0.94) 50%, rgba(22, 78, 104, 0.88) 100%) padding-box,
+    linear-gradient(95deg, rgba(251, 113, 133, 0.92) 0%, rgba(251, 146, 60, 0.50) 45%, rgba(56, 189, 248, 0.85) 100%) border-box !important;
   color: #ffffff !important;
   box-shadow:
-    0 0 22px rgba(244, 63, 94, 0.20),
+    0 0 24px rgba(244, 63, 94, 0.24),
     0 10px 24px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
 }
 
 .start-playoff-btn {
@@ -222,16 +229,16 @@ body {
   background: linear-gradient(90deg, rgba(148, 163, 184, 0.34), transparent);
 }
 
-/* Saját statisztika kártya — finom 1px keret + alsó cián fénycsillanás */
+/* Saját statisztika kártya — finom üveg + borostyán körgyűrű + fénylő GY jelvény */
 .my-stat-card {
   position: relative;
   overflow: hidden;
   border-radius: 14px !important;
-  background: linear-gradient(145deg, rgba(28, 40, 60, 0.88), rgba(16, 24, 38, 0.96)) !important;
-  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  background: linear-gradient(145deg, rgba(31, 45, 68, 0.88), rgba(18, 27, 43, 0.96)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
   box-shadow:
     0 10px 24px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
 }
 
 .my-stat-card::after {
@@ -240,11 +247,33 @@ body {
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  width: 56%;
+  width: 60%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.80), transparent);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.65);
   pointer-events: none;
+}
+
+/* Átlag körgyűrű (barna helyett fénylő borostyán-narancs) */
+.my-ring-box svg circle:first-of-type {
+  stroke: rgba(148, 163, 184, 0.22) !important;
+}
+
+.my-ring-box svg circle:last-of-type {
+  stroke: #fb923c !important;
+  filter: drop-shadow(0 0 5px rgba(251, 146, 60, 0.65));
+}
+
+/* Forma jelvények (GY/D/V) — áttetsző fénylő kapszula */
+.my-form-badge {
+  border-radius: 6px !important;
+  padding: 0 6px !important;
+  height: 20px !important;
+  font-size: 0.62rem !important;
+  background: rgba(34, 197, 94, 0.20) !important;
+  border: 1px solid rgba(74, 222, 128, 0.65) !important;
+  color: #86efac !important;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.24);
 }
 
 .my-stat-title,
@@ -267,7 +296,7 @@ body {
   color: #ffffff !important;
   box-shadow:
     0 10px 24px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
 }
 
 .hero-card::after,
@@ -277,9 +306,14 @@ body {
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  width: 58%;
+  width: 62%;
   height: 2px;
   pointer-events: none;
+}
+
+.hero-sub-team,
+.hero-sub-cat {
+  color: rgba(241, 245, 249, 0.80) !important;
 }
 
 .hero-icon,
@@ -291,112 +325,112 @@ body {
 .top3-fav-pill {
   color: #ffffff !important;
   border-radius: 10px !important;
-  padding: 5px 12px !important;
+  padding: 5px 13px !important;
 }
 
-/* Arany (Legmagasabb Átlag) */
+/* Arany (Legmagasabb Átlag) — melegebb borostyán-arany */
 .grad-gold {
-  background: linear-gradient(115deg, rgba(133, 96, 28, 0.62) 0%, rgba(56, 44, 24, 0.78) 54%, rgba(112, 82, 24, 0.60) 100%) !important;
-  border: 1px solid rgba(250, 204, 21, 0.42) !important;
+  background: linear-gradient(112deg, rgba(168, 122, 34, 0.68) 0%, rgba(78, 58, 24, 0.78) 54%, rgba(138, 98, 28, 0.64) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.48) !important;
   color: #fffbeb !important;
 }
 .grad-gold::after {
-  background: linear-gradient(90deg, transparent, rgba(253, 224, 71, 0.90), transparent);
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.65);
+  background: linear-gradient(90deg, transparent, rgba(253, 224, 71, 0.95), transparent);
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.75);
 }
 .grad-gold .hero-icon {
-  background: rgba(245, 158, 11, 0.24) !important;
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  box-shadow: inset 0 0 12px rgba(250, 204, 21, 0.22);
+  background: rgba(245, 158, 11, 0.30) !important;
+  border: 1px solid rgba(253, 224, 71, 0.52);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.28), inset 0 0 12px rgba(253, 224, 71, 0.25);
 }
 .grad-gold .hero-val {
-  background: rgba(245, 158, 11, 0.28) !important;
-  border: 1px solid rgba(253, 224, 71, 0.68) !important;
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.32) !important;
+  border: 1px solid rgba(253, 224, 71, 0.78) !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.42);
 }
 
-/* Piros (Legtöbb Extra Pont) */
+/* Piros (Legtöbb Extra Pont) — melegebb karmazsin-korall */
 .grad-red {
-  background: linear-gradient(115deg, rgba(136, 34, 48, 0.64) 0%, rgba(58, 24, 34, 0.80) 54%, rgba(115, 28, 42, 0.62) 100%) !important;
-  border: 1px solid rgba(251, 113, 133, 0.44) !important;
+  background: linear-gradient(112deg, rgba(168, 42, 56, 0.68) 0%, rgba(76, 26, 36, 0.80) 54%, rgba(142, 34, 48, 0.64) 100%) !important;
+  border: 1px solid rgba(251, 113, 133, 0.50) !important;
 }
 .grad-red::after {
-  background: linear-gradient(90deg, transparent, rgba(251, 113, 133, 0.92), transparent);
-  box-shadow: 0 0 14px rgba(244, 63, 94, 0.65);
+  background: linear-gradient(90deg, transparent, rgba(253, 164, 175, 0.95), transparent);
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.75);
 }
 .grad-red .hero-icon {
-  background: rgba(244, 63, 94, 0.24) !important;
-  border: 1px solid rgba(251, 113, 133, 0.45);
-  box-shadow: inset 0 0 12px rgba(244, 63, 94, 0.24);
+  background: rgba(244, 63, 94, 0.30) !important;
+  border: 1px solid rgba(253, 164, 175, 0.52);
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.30), inset 0 0 12px rgba(253, 164, 175, 0.25);
 }
 .grad-red .hero-val {
-  background: rgba(244, 63, 94, 0.28) !important;
-  border: 1px solid rgba(253, 164, 175, 0.68) !important;
-  box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
+  background: rgba(244, 63, 94, 0.32) !important;
+  border: 1px solid rgba(253, 164, 175, 0.78) !important;
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.42);
 }
 
-/* Zöld (Legtöbb 140+) */
+/* Zöld (Legtöbb 140+) — élénkebb smaragd */
 .grad-green {
-  background: linear-gradient(115deg, rgba(22, 101, 68, 0.62) 0%, rgba(20, 48, 40, 0.80) 54%, rgba(20, 88, 60, 0.60) 100%) !important;
-  border: 1px solid rgba(74, 222, 128, 0.42) !important;
+  background: linear-gradient(112deg, rgba(26, 118, 78, 0.66) 0%, rgba(22, 56, 46, 0.80) 54%, rgba(22, 102, 68, 0.62) 100%) !important;
+  border: 1px solid rgba(74, 222, 128, 0.48) !important;
 }
 .grad-green::after {
-  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, 0.90), transparent);
-  box-shadow: 0 0 14px rgba(34, 197, 94, 0.65);
+  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, 0.95), transparent);
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.75);
 }
 .grad-green .hero-icon {
-  background: rgba(34, 197, 94, 0.22) !important;
-  border: 1px solid rgba(74, 222, 128, 0.45);
-  box-shadow: inset 0 0 12px rgba(34, 197, 94, 0.22);
+  background: rgba(34, 197, 94, 0.28) !important;
+  border: 1px solid rgba(134, 239, 172, 0.50);
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.28), inset 0 0 12px rgba(134, 239, 172, 0.24);
 }
 .grad-green .hero-val {
-  background: rgba(34, 197, 94, 0.26) !important;
-  border: 1px solid rgba(134, 239, 172, 0.65) !important;
-  box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.30) !important;
+  border: 1px solid rgba(134, 239, 172, 0.75) !important;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.42);
 }
 
 /* Lila (Egyéni Ranglista TOP 3) */
 .grad-purple {
-  background: linear-gradient(115deg, rgba(88, 44, 138, 0.62) 0%, rgba(36, 24, 58, 0.82) 54%, rgba(74, 36, 118, 0.60) 100%) !important;
-  border: 1px solid rgba(192, 132, 252, 0.44) !important;
+  background: linear-gradient(115deg, rgba(98, 48, 152, 0.66) 0%, rgba(40, 26, 66, 0.82) 54%, rgba(82, 40, 130, 0.62) 100%) !important;
+  border: 1px solid rgba(192, 132, 252, 0.48) !important;
 }
 .grad-purple::after {
-  background: linear-gradient(90deg, transparent, rgba(216, 180, 254, 0.90), transparent);
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.65);
+  background: linear-gradient(90deg, transparent, rgba(216, 180, 254, 0.92), transparent);
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.70);
 }
 .grad-purple .hero-icon,
 .grad-purple .top3-header-icon {
-  background: rgba(168, 85, 247, 0.24) !important;
-  border: 1px solid rgba(192, 132, 252, 0.48);
-  box-shadow: inset 0 0 12px rgba(168, 85, 247, 0.24);
+  background: rgba(168, 85, 247, 0.28) !important;
+  border: 1px solid rgba(192, 132, 252, 0.52);
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.26), inset 0 0 12px rgba(168, 85, 247, 0.24);
 }
 .grad-purple .hero-val,
 .grad-purple .top3-fav-pill {
-  background: rgba(168, 85, 247, 0.26) !important;
-  border: 1px solid rgba(216, 180, 254, 0.66) !important;
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
+  background: rgba(168, 85, 247, 0.28) !important;
+  border: 1px solid rgba(216, 180, 254, 0.72) !important;
+  box-shadow: 0 0 15px rgba(168, 85, 247, 0.38);
 }
 
 /* Palaszürke-cián (Csapattársak rangsora) */
 .grad-slate {
-  background: linear-gradient(125deg, rgba(30, 48, 72, 0.80) 0%, rgba(16, 25, 40, 0.92) 54%, rgba(24, 42, 64, 0.82) 100%) !important;
-  border: 1px solid rgba(56, 189, 248, 0.36) !important;
+  background: linear-gradient(125deg, rgba(32, 52, 78, 0.82) 0%, rgba(17, 27, 43, 0.92) 54%, rgba(26, 46, 70, 0.82) 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.40) !important;
 }
 .grad-slate::after {
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.60);
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.88), transparent);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.65);
 }
 .grad-slate .hero-icon,
 .grad-slate .top3-header-icon {
-  background: rgba(56, 189, 248, 0.18) !important;
-  border: 1px solid rgba(56, 189, 248, 0.42);
-  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.22);
+  background: rgba(56, 189, 248, 0.20) !important;
+  border: 1px solid rgba(56, 189, 248, 0.46);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.24), inset 0 0 12px rgba(56, 189, 248, 0.22);
 }
 .grad-slate .hero-val,
 .grad-slate .top3-fav-pill {
-  background: rgba(56, 189, 248, 0.20) !important;
-  border: 1px solid rgba(125, 211, 252, 0.58) !important;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+  background: rgba(56, 189, 248, 0.22) !important;
+  border: 1px solid rgba(125, 211, 252, 0.62) !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.30);
 }
 
 .mate-row {
