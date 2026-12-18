@@ -1,6 +1,6 @@
 /* css/theme-live-dark.css
  * Pénzügyi Darts Liga — Live Dark modern téma (Élő/LIVE jelvények nélkül)
- * Finom 1px üvegkeretek, alsó él-csillanások (glow flare), átmenetes szegélyek.
+ * Finom 1px üvegkeretek, alsó él-csillanások (glow flare), átmenetes szegélyek + 501 számláló.
  */
 
 :root {
@@ -502,4 +502,203 @@ select {
 .modal-backdrop {
   background: rgba(4, 8, 16, 0.74) !important;
   backdrop-filter: blur(4px);
+}
+
+/* =========================================================================
+ * 501-ES DARTS SZÁMLÁLÓ (scorer.css felülírásai)
+ * ========================================================================= */
+
+.scorer-exit-btn {
+  background: linear-gradient(135deg, rgba(159, 18, 57, 0.42), rgba(76, 15, 32, 0.75)) !important;
+  border: 1px solid rgba(251, 113, 133, 0.48) !important;
+  color: #ffe4e6 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+
+.sc-shell {
+  background: #0b111c !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62) !important;
+}
+
+.sc-center-divider {
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.32), rgba(148, 163, 184, 0.08)) !important;
+  opacity: 1 !important;
+}
+
+.sc-center-gear {
+  color: #fb7185 !important;
+  text-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
+}
+
+/* Bal oldal (borostyán-arany fénylés) */
+.sc-cols > .sc-col:first-child {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, rgba(180, 83, 9, 0.06) 45%, rgba(11, 17, 28, 0.92) 100%) !important;
+  box-shadow: inset 1px 1px 0 rgba(251, 146, 60, 0.30);
+}
+
+.sc-cols > .sc-col:first-child.is-active {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.24) 0%, rgba(180, 83, 9, 0.10) 48%, rgba(11, 17, 28, 0.90) 100%) !important;
+  box-shadow: inset 0 0 28px rgba(245, 158, 11, 0.16), inset 1px 1px 0 rgba(251, 191, 36, 0.50);
+}
+
+/* Jobb oldal (cián-kék fénylés) */
+.sc-cols > .sc-col:last-child {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.16) 0%, rgba(14, 116, 144, 0.06) 45%, rgba(11, 17, 28, 0.92) 100%) !important;
+  box-shadow: inset -1px 1px 0 rgba(56, 189, 248, 0.30);
+}
+
+.sc-cols > .sc-col:last-child.is-active {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.24) 0%, rgba(14, 116, 144, 0.10) 48%, rgba(11, 17, 28, 0.90) 100%) !important;
+  box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.16), inset -1px 1px 0 rgba(125, 211, 252, 0.50);
+}
+
+/* Csapatnév kapszulák */
+.sc-cols > .sc-col:first-child .sc-team-btn {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border: 1px solid rgba(251, 191, 36, 0.42) !important;
+  color: #fde68a !important;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+}
+
+.sc-cols > .sc-col:last-child .sc-team-btn {
+  background: rgba(56, 189, 248, 0.16) !important;
+  border: 1px solid rgba(56, 189, 248, 0.42) !important;
+  color: #bae6fd !important;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+}
+
+.sc-name-btn,
+.sc-name-btn.sub {
+  color: #ffffff !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* Pont / Kezdő / LEG jelvények */
+.sc-mini-pill,
+.sc-badge-leg {
+  background: rgba(30, 41, 59, 0.72) !important;
+  border: 1px solid rgba(148, 163, 184, 0.26) !important;
+  color: #e2e8f0 !important;
+  border-radius: 8px !important;
+}
+
+.sc-cols > .sc-col:first-child .sc-mini-pill.active {
+  background: rgba(245, 158, 11, 0.24) !important;
+  border-color: rgba(251, 146, 60, 0.75) !important;
+  color: #fef3c7 !important;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.28);
+}
+
+.sc-cols > .sc-col:last-child .sc-mini-pill.active {
+  background: rgba(56, 189, 248, 0.24) !important;
+  border-color: rgba(56, 189, 248, 0.75) !important;
+  color: #e0f2fe !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+/* 501 nagy pontszám dobozok */
+.sc-score-box {
+  border-radius: 14px !important;
+  border-width: 1.5px !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.sc-cols > .sc-col:first-child .sc-score-box {
+  background: linear-gradient(160deg, rgba(245, 158, 11, 0.14), rgba(20, 26, 38, 0.88)) !important;
+  border-color: rgba(251, 146, 60, 0.55) !important;
+  color: #fef3c7 !important;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.18), inset 0 0 16px rgba(245, 158, 11, 0.10) !important;
+}
+
+.sc-cols > .sc-col:first-child .sc-score-box.active {
+  border-color: rgba(251, 191, 36, 0.90) !important;
+  box-shadow: 0 0 26px rgba(245, 158, 11, 0.36), inset 0 0 22px rgba(245, 158, 11, 0.18) !important;
+}
+
+.sc-cols > .sc-col:last-child .sc-score-box {
+  background: linear-gradient(160deg, rgba(56, 189, 248, 0.14), rgba(20, 26, 38, 0.88)) !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  color: #f0f9ff !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.18), inset 0 0 16px rgba(56, 189, 248, 0.10) !important;
+}
+
+.sc-cols > .sc-col:last-child .sc-score-box.active {
+  border-color: rgba(125, 211, 252, 0.92) !important;
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.36), inset 0 0 22px rgba(56, 189, 248, 0.18) !important;
+}
+
+/* Dobáslista, kiszálló tipp, alsó stat sáv */
+.sc-throw-item {
+  color: #94a3b8 !important;
+}
+
+.sc-hint-item,
+.sc-buf-display {
+  color: #38bdf8 !important;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.sc-footer-bar {
+  background: rgba(15, 23, 38, 0.78) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  color: #cbd5e1 !important;
+  border-radius: 10px !important;
+}
+
+/* Numerikus billentyűzet */
+.sc-keypad {
+  background: rgba(10, 16, 26, 0.96) !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.20) !important;
+  padding: 8px 6px !important;
+  gap: 6px !important;
+}
+
+.sc-key-btn {
+  background: linear-gradient(180deg, rgba(35, 48, 70, 0.90), rgba(20, 29, 45, 0.96)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-radius: 10px !important;
+  color: #f8fafc !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.sc-key-btn:active {
+  transform: scale(0.97);
+  border-color: rgba(56, 189, 248, 0.55) !important;
+}
+
+.sc-key-sub {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1 !important;
+  padding: 1px 5px;
+  border-radius: 4px;
+  top: 3px !important;
+  right: 4px !important;
+}
+
+.sc-key-btn.enter {
+  background: linear-gradient(135deg, #2dd4bf 0%, #10b981 100%) !important;
+  border: 1px solid rgba(167, 243, 208, 0.80) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+.sc-sd-box {
+  background: #121b2a !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f8fafc !important;
+}
+
+.sc-sd-box.active {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.30);
+}
+
+.sc-summary-box {
+  background: rgba(20, 29, 45, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18);
 }
