@@ -1998,9 +1998,23 @@ function pdlUiBindEventsOnce(containerId) {
         return;
       }
 
+      const blockLineup = pdlBlockState.lineups?.[side]?.[bNum] || {};
+      const usedInOtherPositions = new Set(
+        [1, 2, 3]
+          .filter(pos => pos !== pNum)
+          .map(pos => String(blockLineup[pos] || "").trim().toLowerCase())
+          .filter(name => name && name !== "???")
+      );
+
+      const filteredRoster = roster.filter(n => {
+        const clean = String(n || "").trim().toLowerCase();
+        if (!clean || clean === "???") return true;
+        return !usedInOtherPositions.has(clean);
+      });
+
       const opts = [
         { value: "", label: "— Válassz —" },
-        ...roster.map(n => ({ value: n, label: n })),
+        ...filteredRoster.map(n => ({ value: n, label: n })),
         { value: "__ADD_NEW_PLAYER__", label: "+ Új játékos megadása...", special: true }
       ];
 
