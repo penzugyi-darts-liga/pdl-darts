@@ -1,31 +1,31 @@
 /* css/theme-live-dark.css
  * Pénzügyi Darts Liga — Live Dark modern téma (Élő/LIVE jelvények nélkül)
- * Inline téma-változókat (ui.js) is felülírva, mély sötétkék-antracit alapokkal és fénylő szegélyekkel.
+ * Finom 1px üvegkeretek, alsó él-csillanások (glow flare), átmenetes szegélyek.
  */
 
 :root {
-  --bg: #0b111b !important;
+  --bg: #0a101a !important;
   --bg-grad:
-    radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.16), transparent 42%),
-    radial-gradient(circle at 82% 16%, rgba(168, 85, 247, 0.14), transparent 38%),
-    radial-gradient(circle at 50% 88%, rgba(20, 184, 166, 0.12), transparent 45%),
-    linear-gradient(180deg, #090e17 0%, #0f1726 52%, #080d15 100%);
+    radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.14), transparent 40%),
+    radial-gradient(circle at 84% 14%, rgba(168, 85, 247, 0.13), transparent 36%),
+    radial-gradient(circle at 50% 92%, rgba(20, 184, 166, 0.10), transparent 44%),
+    linear-gradient(180deg, #090e17 0%, #0e1624 52%, #080d15 100%);
   --card: #111a29 !important;
-  --surface-elevated: #172235 !important;
+  --surface-elevated: #162133 !important;
   --text: #f3f6fb !important;
   --muted: #94a3b8 !important;
   --accent: #38bdf8 !important;
   --gold: #f59e0b !important;
-  --border: rgba(148, 163, 184, 0.22) !important;
+  --border: rgba(148, 163, 184, 0.18) !important;
   --menu-bg: #121b2a !important;
-  --menu-border: rgba(148, 163, 184, 0.28) !important;
+  --menu-border: rgba(148, 163, 184, 0.22) !important;
   --shadow-dark: rgba(0, 0, 0, 0.62) !important;
   --shadow-light: rgba(255, 255, 255, 0.05) !important;
 }
 
 html,
 body {
-  background: #0b111b !important;
+  background: #0a101a !important;
   background-image: var(--bg-grad) !important;
   background-attachment: fixed !important;
   color: #f3f6fb !important;
@@ -34,51 +34,78 @@ body {
 /* Fő szekciók és kártyák */
 .neu-card,
 .section {
-  background: linear-gradient(180deg, rgba(17, 26, 41, 0.96), rgba(12, 19, 31, 0.98)) !important;
-  border: 1px solid rgba(148, 163, 184, 0.20) !important;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  background: linear-gradient(180deg, rgba(18, 27, 42, 0.94), rgba(11, 18, 29, 0.98)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   color: #f3f6fb !important;
 }
 
 .neu-inset {
   background: #0c1320 !important;
-  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55) !important;
 }
 
-/* Felső sáv */
+/* Felső sáv + alsó cián fénycsík */
 .topbar {
+  position: sticky;
   background: rgba(11, 17, 27, 0.90) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.28) !important;
-  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.50) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18) !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.48) !important;
+}
+
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translateX(-50%);
+  width: 44%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+  pointer-events: none;
 }
 
 .brand {
   color: #f8fafc !important;
-  text-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+  text-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+}
+
+.brand-season {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 7px;
+  font-size: 0.78em !important;
+  font-weight: 800 !important;
+  color: #7dd3fc !important;
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.16);
 }
 
 .home-pill {
-  background: #1a2538 !important;
+  background: rgba(30, 41, 59, 0.82) !important;
   color: #f1f5f9 !important;
-  border: 1px solid rgba(148, 163, 184, 0.34) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 .gear-btn {
-  background: #1a2538 !important;
-  border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
-  color: #38bdf8 !important;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.18), 0 4px 10px rgba(0, 0, 0, 0.40) !important;
+  background: rgba(30, 41, 59, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.30) !important;
+  color: #cbd5e1 !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 .gear-dropdown,
 .modal-box {
   background: #121b2a !important;
   color: #f3f6fb !important;
-  border: 1.5px solid rgba(56, 189, 248, 0.36) !important;
+  border: 1px solid rgba(56, 189, 248, 0.30) !important;
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78) !important;
 }
 
@@ -100,89 +127,124 @@ body {
   fill: #fb7185 !important;
 }
 
-/* Felső gyorsmenü kártyák */
+/* Felső 4 gyorsmenü kártya — lágy 1px keret + belső fény */
 .menu-tile {
-  background: linear-gradient(160deg, #1b263b, #101827) !important;
-  border: 1.5px solid var(--tile-border, rgba(56, 189, 248, 0.50)) !important;
+  background: linear-gradient(165deg, rgba(30, 41, 59, 0.82), rgba(15, 23, 38, 0.94)) !important;
+  border: 1px solid var(--tile-border, rgba(56, 189, 248, 0.38)) !important;
+  border-radius: 13px !important;
   box-shadow:
-    0 0 14px var(--tile-icon-bg, rgba(56, 189, 248, 0.18)),
-    0 4px 12px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    0 6px 16px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 0 18px var(--tile-icon-bg, rgba(56, 189, 248, 0.14)) !important;
 }
 
 .menu-tile.active {
-  background: linear-gradient(160deg, #24334d, #131e30) !important;
+  background: linear-gradient(165deg, rgba(38, 52, 76, 0.94), rgba(17, 26, 42, 0.98)) !important;
   border-color: var(--tile-color, #38bdf8) !important;
   box-shadow:
-    0 0 20px var(--tile-border, rgba(56, 189, 248, 0.45)),
-    inset 0 0 18px var(--tile-icon-bg, rgba(56, 189, 248, 0.24)) !important;
+    0 0 16px var(--tile-border, rgba(56, 189, 248, 0.36)),
+    inset 0 0 22px var(--tile-icon-bg, rgba(56, 189, 248, 0.24)) !important;
 }
 
 .menu-icon-box {
-  background: var(--tile-icon-bg, rgba(56, 189, 248, 0.18)) !important;
-  border: 1.5px solid var(--tile-border, rgba(56, 189, 248, 0.58)) !important;
+  background: var(--tile-icon-bg, rgba(56, 189, 248, 0.20)) !important;
+  border: 1px solid var(--tile-border, rgba(56, 189, 248, 0.45)) !important;
   color: var(--tile-color, #38bdf8) !important;
+  box-shadow: 0 0 12px var(--tile-icon-bg, rgba(56, 189, 248, 0.25));
 }
 
 .menu-tile-label {
-  color: #f8fafc !important;
+  color: #f1f5f9 !important;
 }
 
-.tile-cal     { --tile-color: #60a5fa; --tile-border: rgba(96, 165, 250, 0.65); --tile-icon-bg: rgba(59, 130, 246, 0.22); }
-.tile-matches { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.65); --tile-icon-bg: rgba(20, 184, 166, 0.22); }
-.tile-rank    { --tile-color: #c084fc; --tile-border: rgba(192, 132, 252, 0.68); --tile-icon-bg: rgba(168, 85, 247, 0.24); }
-.tile-table   { --tile-color: #fb923c; --tile-border: rgba(251, 146, 60, 0.68); --tile-icon-bg: rgba(249, 115, 22, 0.24); }
-.tile-rec     { --tile-color: #fb7185; --tile-border: rgba(251, 113, 133, 0.65); --tile-icon-bg: rgba(244, 63, 94, 0.22); }
-.tile-vs      { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.65); --tile-icon-bg: rgba(20, 184, 166, 0.22); }
+.tile-cal     { --tile-color: #60a5fa; --tile-border: rgba(96, 165, 250, 0.42); --tile-icon-bg: rgba(59, 130, 246, 0.22); }
+.tile-matches { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.42); --tile-icon-bg: rgba(20, 184, 166, 0.22); }
+.tile-rank    { --tile-color: #c084fc; --tile-border: rgba(192, 132, 252, 0.45); --tile-icon-bg: rgba(168, 85, 247, 0.24); }
+.tile-table   { --tile-color: #fb923c; --tile-border: rgba(251, 146, 60, 0.45); --tile-icon-bg: rgba(249, 115, 22, 0.24); }
+.tile-rec     { --tile-color: #fb7185; --tile-border: rgba(251, 113, 133, 0.42); --tile-icon-bg: rgba(244, 63, 94, 0.22); }
+.tile-vs      { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.42); --tile-icon-bg: rgba(20, 184, 166, 0.22); }
 
 /* Menü nézet csempék (.pdl-hub-card) */
 .pdl-hub-card {
-  background: linear-gradient(155deg, #1b263b, #111927) !important;
+  background: linear-gradient(155deg, rgba(28, 39, 58, 0.90), rgba(15, 23, 38, 0.96)) !important;
   color: #f8fafc !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  border-width: 1px !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
-.hub-cal      { border-color: rgba(96, 165, 250, 0.65) !important; box-shadow: 0 0 16px rgba(59, 130, 246, 0.16) !important; }
-.hub-cal .pdl-hub-icon { background: rgba(59, 130, 246, 0.22) !important; color: #60a5fa !important; }
-.hub-league12 { border-color: rgba(251, 146, 60, 0.68) !important; box-shadow: 0 0 16px rgba(249, 115, 22, 0.16) !important; }
-.hub-league12 .pdl-hub-icon { background: rgba(249, 115, 22, 0.22) !important; color: #fb923c !important; }
-.hub-matches  { border-color: rgba(74, 222, 128, 0.65) !important; box-shadow: 0 0 16px rgba(34, 197, 94, 0.16) !important; }
-.hub-matches .pdl-hub-icon { background: rgba(34, 197, 94, 0.22) !important; color: #4ade80 !important; }
-.hub-rank     { border-color: rgba(192, 132, 252, 0.68) !important; box-shadow: 0 0 16px rgba(168, 85, 247, 0.16) !important; }
-.hub-rank .pdl-hub-icon { background: rgba(168, 85, 247, 0.22) !important; color: #c084fc !important; }
-.hub-table    { border-color: rgba(249, 115, 22, 0.65) !important; box-shadow: 0 0 16px rgba(234, 88, 12, 0.16) !important; }
-.hub-table .pdl-hub-icon { background: rgba(234, 88, 12, 0.22) !important; color: #fb923c !important; }
-.hub-rec      { border-color: rgba(251, 113, 133, 0.65) !important; box-shadow: 0 0 16px rgba(244, 63, 94, 0.16) !important; }
-.hub-rec .pdl-hub-icon { background: rgba(244, 63, 94, 0.22) !important; color: #fb7185 !important; }
-.hub-vs       { border-color: rgba(45, 212, 191, 0.65) !important; box-shadow: 0 0 16px rgba(20, 184, 166, 0.16) !important; }
-.hub-vs .pdl-hub-icon { background: rgba(20, 184, 166, 0.22) !important; color: #2dd4bf !important; }
+.hub-cal      { border-color: rgba(96, 165, 250, 0.45) !important; }
+.hub-cal .pdl-hub-icon { background: rgba(59, 130, 246, 0.20) !important; color: #60a5fa !important; }
+.hub-league12 { border-color: rgba(251, 146, 60, 0.45) !important; }
+.hub-league12 .pdl-hub-icon { background: rgba(249, 115, 22, 0.20) !important; color: #fb923c !important; }
+.hub-matches  { border-color: rgba(74, 222, 128, 0.45) !important; }
+.hub-matches .pdl-hub-icon { background: rgba(34, 197, 94, 0.20) !important; color: #4ade80 !important; }
+.hub-rank     { border-color: rgba(192, 132, 252, 0.45) !important; }
+.hub-rank .pdl-hub-icon { background: rgba(168, 85, 247, 0.20) !important; color: #c084fc !important; }
+.hub-table    { border-color: rgba(249, 115, 22, 0.45) !important; }
+.hub-table .pdl-hub-icon { background: rgba(234, 88, 12, 0.20) !important; color: #fb923c !important; }
+.hub-rec      { border-color: rgba(251, 113, 133, 0.45) !important; }
+.hub-rec .pdl-hub-icon { background: rgba(244, 63, 94, 0.20) !important; color: #fb7185 !important; }
+.hub-vs       { border-color: rgba(45, 212, 191, 0.45) !important; }
+.hub-vs .pdl-hub-icon { background: rgba(20, 184, 166, 0.20) !important; color: #2dd4bf !important; }
 
-/* Darts Számláló kiemelt gomb */
+/* Darts Számláló kiemelt gomb — átmenetes korall -> cián keret */
 .scorer-launch-btn {
-  background: linear-gradient(110deg, #3b1725 0%, #1a2436 48%, #152d3e 100%) !important;
-  border: 1.5px solid rgba(251, 113, 133, 0.72) !important;
+  position: relative;
+  border-radius: 14px !important;
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(105deg, rgba(127, 29, 45, 0.85) 0%, rgba(25, 36, 54, 0.96) 52%, rgba(20, 62, 82, 0.90) 100%) padding-box,
+    linear-gradient(95deg, rgba(244, 63, 94, 0.82) 0%, rgba(251, 146, 60, 0.45) 45%, rgba(56, 189, 248, 0.72) 100%) border-box !important;
   color: #ffffff !important;
   box-shadow:
-    0 0 22px rgba(244, 63, 94, 0.24),
-    0 8px 22px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    0 0 22px rgba(244, 63, 94, 0.20),
+    0 10px 24px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
 }
 
 .start-playoff-btn {
   background: linear-gradient(120deg, #e11d48, #9f1239) !important;
-  box-shadow: 0 0 20px rgba(225, 29, 72, 0.40) !important;
+  box-shadow: 0 0 20px rgba(225, 29, 72, 0.36) !important;
 }
 
+/* Szekciócímek — jobbra kifutó vékony vonallal */
 .dash-sec-title {
-  color: #94a3b8 !important;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #cbd5e1 !important;
+  letter-spacing: 0.9px;
 }
 
-/* Saját statisztika kártya */
+.dash-sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.34), transparent);
+}
+
+/* Saját statisztika kártya — finom 1px keret + alsó cián fénycsillanás */
 .my-stat-card {
-  background: linear-gradient(145deg, #1a263a, #111927) !important;
-  border: 1.5px solid rgba(100, 116, 139, 0.36) !important;
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, rgba(28, 40, 60, 0.88), rgba(16, 24, 38, 0.96)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
   box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.44),
-    inset 0 -1px 0 rgba(56, 189, 248, 0.30) !important;
+    0 10px 24px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.my-stat-card::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 56%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.80), transparent);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  pointer-events: none;
 }
 
 .my-stat-title,
@@ -196,67 +258,116 @@ body {
   color: #94a3b8 !important;
 }
 
-/* A hét játékosai — mély sötét, fénylő kártyák */
+/* A hét játékosai — vékony 1px keret, lágy alsó csillanás, fénylő érték-kapszula */
 .hero-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px !important;
   color: #ffffff !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.46) !important;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.hero-card::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 58%;
+  height: 2px;
+  pointer-events: none;
 }
 
 .hero-icon {
-  background: rgba(255, 255, 255, 0.12) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px !important;
 }
 
+.hero-val {
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  padding: 5px 12px !important;
+}
+
+/* Arany (Legmagasabb Átlag) */
 .grad-gold {
-  background: linear-gradient(115deg, #4b3816 0%, #2b2316 55%, #3f2f12 100%) !important;
-  border: 1.5px solid rgba(250, 204, 21, 0.70) !important;
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.20), inset 0 -1px 0 rgba(253, 224, 71, 0.45) !important;
+  background: linear-gradient(115deg, rgba(133, 96, 28, 0.62) 0%, rgba(56, 44, 24, 0.78) 54%, rgba(112, 82, 24, 0.60) 100%) !important;
+  border: 1px solid rgba(250, 204, 21, 0.42) !important;
   color: #fffbeb !important;
 }
-.grad-gold .hero-val {
+.grad-gold::after {
+  background: linear-gradient(90deg, transparent, rgba(253, 224, 71, 0.90), transparent);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.65);
+}
+.grad-gold .hero-icon {
   background: rgba(245, 158, 11, 0.24) !important;
-  color: #fef08a !important;
-  border: 1.5px solid rgba(250, 204, 21, 0.78) !important;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  box-shadow: inset 0 0 12px rgba(250, 204, 21, 0.22);
+}
+.grad-gold .hero-val {
+  background: rgba(245, 158, 11, 0.28) !important;
+  border: 1px solid rgba(253, 224, 71, 0.68) !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
 }
 
+/* Piros (Legtöbb Extra Pont) */
 .grad-red {
-  background: linear-gradient(115deg, #4d1924 0%, #2b151d 55%, #421520 100%) !important;
-  border: 1.5px solid rgba(251, 113, 133, 0.72) !important;
-  box-shadow: 0 0 20px rgba(244, 63, 94, 0.20), inset 0 -1px 0 rgba(253, 164, 175, 0.45) !important;
+  background: linear-gradient(115deg, rgba(136, 34, 48, 0.64) 0%, rgba(58, 24, 34, 0.80) 54%, rgba(115, 28, 42, 0.62) 100%) !important;
+  border: 1px solid rgba(251, 113, 133, 0.44) !important;
+}
+.grad-red::after {
+  background: linear-gradient(90deg, transparent, rgba(251, 113, 133, 0.92), transparent);
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.65);
+}
+.grad-red .hero-icon {
+  background: rgba(244, 63, 94, 0.24) !important;
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  box-shadow: inset 0 0 12px rgba(244, 63, 94, 0.24);
 }
 .grad-red .hero-val {
-  background: rgba(244, 63, 94, 0.24) !important;
-  color: #fecdd3 !important;
-  border: 1.5px solid rgba(251, 113, 133, 0.78) !important;
-  box-shadow: 0 0 12px rgba(244, 63, 94, 0.25);
+  background: rgba(244, 63, 94, 0.28) !important;
+  border: 1px solid rgba(253, 164, 175, 0.68) !important;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
 }
 
+/* Zöld (Legtöbb 140+) */
 .grad-green {
-  background: linear-gradient(115deg, #143f2c 0%, #132822 55%, #123828 100%) !important;
-  border: 1.5px solid rgba(74, 222, 128, 0.68) !important;
-  box-shadow: 0 0 20px rgba(34, 197, 94, 0.20), inset 0 -1px 0 rgba(134, 239, 172, 0.45) !important;
+  background: linear-gradient(115deg, rgba(22, 101, 68, 0.62) 0%, rgba(20, 48, 40, 0.80) 54%, rgba(20, 88, 60, 0.60) 100%) !important;
+  border: 1px solid rgba(74, 222, 128, 0.42) !important;
+}
+.grad-green::after {
+  background: linear-gradient(90deg, transparent, rgba(134, 239, 172, 0.90), transparent);
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.65);
+}
+.grad-green .hero-icon {
+  background: rgba(34, 197, 94, 0.22) !important;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  box-shadow: inset 0 0 12px rgba(34, 197, 94, 0.22);
 }
 .grad-green .hero-val {
-  background: rgba(34, 197, 94, 0.22) !important;
-  color: #bbf7d0 !important;
-  border: 1.5px solid rgba(74, 222, 128, 0.75) !important;
-  box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+  background: rgba(34, 197, 94, 0.26) !important;
+  border: 1px solid rgba(134, 239, 172, 0.65) !important;
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
 }
 
 .grad-purple {
-  background: linear-gradient(115deg, #351d54 0%, #1f1733 55%, #2f1a4a 100%) !important;
-  border: 1.5px solid rgba(192, 132, 252, 0.68) !important;
+  background: linear-gradient(115deg, rgba(88, 44, 138, 0.62) 0%, rgba(36, 24, 58, 0.80) 54%, rgba(74, 36, 118, 0.60) 100%) !important;
+  border: 1px solid rgba(192, 132, 252, 0.42) !important;
+}
+.grad-purple::after {
+  background: linear-gradient(90deg, transparent, rgba(216, 180, 254, 0.88), transparent);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.60);
 }
 .grad-purple .hero-val {
-  background: rgba(168, 85, 247, 0.24) !important;
-  color: #e9d5ff !important;
-  border: 1.5px solid rgba(192, 132, 252, 0.75) !important;
+  background: rgba(168, 85, 247, 0.26) !important;
+  border: 1px solid rgba(216, 180, 254, 0.65) !important;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.32);
 }
 
 .grad-slate {
-  background: linear-gradient(135deg, #253349 0%, #141d2c 100%) !important;
-  border: 1.5px solid rgba(148, 163, 184, 0.36) !important;
+  background: linear-gradient(135deg, rgba(37, 51, 73, 0.86) 0%, rgba(18, 27, 42, 0.94) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
 }
 
 /* Vezérlők, űrlapok, fülsorok */
@@ -265,9 +376,9 @@ body {
 .btn-secondary,
 .help-acc,
 .suggest-list {
-  background: #172235 !important;
+  background: #162133 !important;
   color: #f1f5f9 !important;
-  border-color: rgba(148, 163, 184, 0.28) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
 }
 
 .compact-round-option {
@@ -279,13 +390,13 @@ body {
 .m-chip.active,
 .theme-option.selected {
   background: rgba(56, 189, 248, 0.18) !important;
-  border-color: #38bdf8 !important;
+  border-color: rgba(56, 189, 248, 0.65) !important;
   color: #7dd3fc !important;
 }
 
 .switch {
   background: #0c1320 !important;
-  border-color: rgba(148, 163, 184, 0.30) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55) !important;
 }
 
@@ -297,7 +408,7 @@ body {
 .tabs,
 .tabs-2,
 .cal-tabs {
-  border-bottom-color: rgba(148, 163, 184, 0.22) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.20) !important;
 }
 
 .tab-btn,
@@ -315,7 +426,7 @@ input,
 select {
   background: #0e1624 !important;
   color: #f1f5f9 !important;
-  border-color: rgba(148, 163, 184, 0.28) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45) !important;
 }
 
@@ -335,9 +446,9 @@ select {
 .vs-p-card,
 .fixer-group,
 .fixer-item {
-  background: linear-gradient(155deg, #182336, #111927) !important;
-  border: 1px solid rgba(148, 163, 184, 0.22) !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36) !important;
+  background: linear-gradient(155deg, rgba(24, 35, 54, 0.90), rgba(15, 23, 38, 0.96)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
   color: #f1f5f9 !important;
 }
 
@@ -347,7 +458,7 @@ select {
 .mh-row,
 .team-expand-box {
   background: rgba(11, 17, 27, 0.78) !important;
-  border-color: rgba(148, 163, 184, 0.20) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
 }
 
 .mc-score-box {
