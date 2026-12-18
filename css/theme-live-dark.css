@@ -1,130 +1,263 @@
 /* css/theme-live-dark.css
  * Pénzügyi Darts Liga — Live Dark modern téma (Élő/LIVE jelvények nélkül)
- * A base.css és views.css osztályaira hangolva.
+ * Inline téma-változókat (ui.js) is felülírva, mély sötétkék-antracit alapokkal és fénylő szegélyekkel.
  */
 
 :root {
-  --bg: #0b111b;
+  --bg: #0b111b !important;
   --bg-grad:
-    radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.14), transparent 40%),
+    radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.16), transparent 42%),
     radial-gradient(circle at 82% 16%, rgba(168, 85, 247, 0.14), transparent 38%),
-    radial-gradient(circle at 50% 88%, rgba(20, 184, 166, 0.10), transparent 45%),
-    linear-gradient(180deg, #0a1019 0%, #101826 52%, #090e17 100%);
-  --card: rgba(19, 28, 42, 0.90);
-  --surface-elevated: rgba(25, 36, 54, 0.94);
-  --text: #f3f6fb;
-  --muted: #9aa7bd;
-  --accent: #38bdf8;
-  --gold: #f59e0b;
-  --border: rgba(148, 163, 184, 0.22);
-  --menu-bg: #131c2b;
-  --menu-border: rgba(148, 163, 184, 0.30);
-  --shadow-dark: rgba(0, 0, 0, 0.58);
-  --shadow-light: rgba(255, 255, 255, 0.06);
+    radial-gradient(circle at 50% 88%, rgba(20, 184, 166, 0.12), transparent 45%),
+    linear-gradient(180deg, #090e17 0%, #0f1726 52%, #080d15 100%);
+  --card: #111a29 !important;
+  --surface-elevated: #172235 !important;
+  --text: #f3f6fb !important;
+  --muted: #94a3b8 !important;
+  --accent: #38bdf8 !important;
+  --gold: #f59e0b !important;
+  --border: rgba(148, 163, 184, 0.22) !important;
+  --menu-bg: #121b2a !important;
+  --menu-border: rgba(148, 163, 184, 0.28) !important;
+  --shadow-dark: rgba(0, 0, 0, 0.62) !important;
+  --shadow-light: rgba(255, 255, 255, 0.05) !important;
 }
 
 html,
 body {
-  background: var(--bg);
-  background-image: var(--bg-grad);
-  background-attachment: fixed;
-  color: var(--text);
+  background: #0b111b !important;
+  background-image: var(--bg-grad) !important;
+  background-attachment: fixed !important;
+  color: #f3f6fb !important;
 }
 
-/* Base kártyák és sávok */
+/* Fő szekciók és kártyák */
 .neu-card,
 .section {
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(17, 26, 41, 0.96), rgba(12, 19, 31, 0.98)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.20) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  color: #f3f6fb !important;
 }
 
 .neu-inset {
-  background: rgba(11, 17, 27, 0.86);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.48);
+  background: #0c1320 !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55) !important;
 }
 
+/* Felső sáv */
 .topbar {
-  background: rgba(12, 19, 31, 0.86);
+  background: rgba(11, 17, 27, 0.90) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.24);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28) !important;
+  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.50) !important;
 }
 
 .brand {
-  color: #f8fafc;
-  text-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+  color: #f8fafc !important;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
 }
 
 .home-pill {
-  background: rgba(30, 41, 59, 0.94);
-  color: var(--text);
-  border: 1px solid rgba(148, 163, 184, 0.34);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: #1a2538 !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(148, 163, 184, 0.34) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 .gear-btn {
-  background: rgba(30, 41, 59, 0.94);
-  border: 1.5px solid rgba(56, 189, 248, 0.42);
-  color: var(--accent);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.18), 0 4px 10px rgba(0, 0, 0, 0.35);
+  background: #1a2538 !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
+  color: #38bdf8 !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.18), 0 4px 10px rgba(0, 0, 0, 0.40) !important;
 }
 
 .gear-dropdown,
 .modal-box {
-  background: #131c2b;
-  color: var(--text);
-  border: 1.5px solid rgba(56, 189, 248, 0.34);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+  background: #121b2a !important;
+  color: #f3f6fb !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.36) !important;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78) !important;
+}
+
+.gear-item,
+.suggest-item {
+  color: #f1f5f9 !important;
 }
 
 .gear-item:hover,
 .suggest-item:hover {
-  background: rgba(56, 189, 248, 0.14);
+  background: rgba(56, 189, 248, 0.14) !important;
 }
 
 .gear-item.danger {
-  color: #fb7185;
+  color: #fb7185 !important;
 }
 
 .gear-item.danger svg {
-  fill: #fb7185;
+  fill: #fb7185 !important;
 }
 
-/* Felső 6 menükártya */
+/* Felső gyorsmenü kártyák */
 .menu-tile {
-  background: linear-gradient(160deg, rgba(28, 39, 58, 0.94), rgba(16, 24, 38, 0.98));
-  border: 1.5px solid var(--tile-border, rgba(56, 189, 248, 0.45));
-  box-shadow: 0 0 14px var(--tile-icon-bg, rgba(56, 189, 248, 0.16)),
-              0 4px 12px rgba(0, 0, 0, 0.35),
-              inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(160deg, #1b263b, #101827) !important;
+  border: 1.5px solid var(--tile-border, rgba(56, 189, 248, 0.50)) !important;
+  box-shadow:
+    0 0 14px var(--tile-icon-bg, rgba(56, 189, 248, 0.18)),
+    0 4px 12px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 .menu-tile.active {
-  background: linear-gradient(160deg, rgba(36, 51, 74, 0.98), rgba(18, 28, 44, 0.98));
-  border-color: var(--tile-color, #38bdf8);
-  box-shadow: 0 0 18px var(--tile-border, rgba(56, 189, 248, 0.42)),
-              inset 0 0 16px var(--tile-icon-bg, rgba(56, 189, 248, 0.22));
+  background: linear-gradient(160deg, #24334d, #131e30) !important;
+  border-color: var(--tile-color, #38bdf8) !important;
+  box-shadow:
+    0 0 20px var(--tile-border, rgba(56, 189, 248, 0.45)),
+    inset 0 0 18px var(--tile-icon-bg, rgba(56, 189, 248, 0.24)) !important;
 }
 
 .menu-icon-box {
-  background: var(--tile-icon-bg, rgba(56, 189, 248, 0.18));
-  border: 1.5px solid var(--tile-border, rgba(56, 189, 248, 0.55));
-  color: var(--tile-color, #38bdf8);
+  background: var(--tile-icon-bg, rgba(56, 189, 248, 0.18)) !important;
+  border: 1.5px solid var(--tile-border, rgba(56, 189, 248, 0.58)) !important;
+  color: var(--tile-color, #38bdf8) !important;
 }
 
 .menu-tile-label {
-  color: #f1f5f9;
+  color: #f8fafc !important;
 }
 
-.tile-cal { --tile-color: #60a5fa; --tile-border: rgba(96, 165, 250, 0.60); --tile-icon-bg: rgba(59, 130, 246, 0.20); }
-.tile-matches { --tile-color: #4ade80; --tile-border: rgba(74, 222, 128, 0.60); --tile-icon-bg: rgba(34, 197, 94, 0.20); }
-.tile-rank { --tile-color: #c084fc; --tile-border: rgba(192, 132, 252, 0.62); --tile-icon-bg: rgba(168, 85, 247, 0.22); }
-.tile-table { --tile-color: #fb923c; --tile-border: rgba(251, 146, 60, 0.62); --tile-icon-bg: rgba(249, 115, 22, 0.22); }
-.tile-rec { --tile-color: #fb7185; --tile-border: rgba(251, 113, 133, 0.60); --tile-icon-bg: rgba(244, 63, 94, 0.20); }
-.tile-vs { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.60); --tile-icon-bg: rgba(20, 184, 166, 0.20); }
+.tile-cal     { --tile-color: #60a5fa; --tile-border: rgba(96, 165, 250, 0.65); --tile-icon-bg: rgba(59, 130, 246, 0.22); }
+.tile-matches { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.65); --tile-icon-bg: rgba(20, 184, 166, 0.22); }
+.tile-rank    { --tile-color: #c084fc; --tile-border: rgba(192, 132, 252, 0.68); --tile-icon-bg: rgba(168, 85, 247, 0.24); }
+.tile-table   { --tile-color: #fb923c; --tile-border: rgba(251, 146, 60, 0.68); --tile-icon-bg: rgba(249, 115, 22, 0.24); }
+.tile-rec     { --tile-color: #fb7185; --tile-border: rgba(251, 113, 133, 0.65); --tile-icon-bg: rgba(244, 63, 94, 0.22); }
+.tile-vs      { --tile-color: #2dd4bf; --tile-border: rgba(45, 212, 191, 0.65); --tile-icon-bg: rgba(20, 184, 166, 0.22); }
+
+/* Menü nézet csempék (.pdl-hub-card) */
+.pdl-hub-card {
+  background: linear-gradient(155deg, #1b263b, #111927) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+.hub-cal      { border-color: rgba(96, 165, 250, 0.65) !important; box-shadow: 0 0 16px rgba(59, 130, 246, 0.16) !important; }
+.hub-cal .pdl-hub-icon { background: rgba(59, 130, 246, 0.22) !important; color: #60a5fa !important; }
+.hub-league12 { border-color: rgba(251, 146, 60, 0.68) !important; box-shadow: 0 0 16px rgba(249, 115, 22, 0.16) !important; }
+.hub-league12 .pdl-hub-icon { background: rgba(249, 115, 22, 0.22) !important; color: #fb923c !important; }
+.hub-matches  { border-color: rgba(74, 222, 128, 0.65) !important; box-shadow: 0 0 16px rgba(34, 197, 94, 0.16) !important; }
+.hub-matches .pdl-hub-icon { background: rgba(34, 197, 94, 0.22) !important; color: #4ade80 !important; }
+.hub-rank     { border-color: rgba(192, 132, 252, 0.68) !important; box-shadow: 0 0 16px rgba(168, 85, 247, 0.16) !important; }
+.hub-rank .pdl-hub-icon { background: rgba(168, 85, 247, 0.22) !important; color: #c084fc !important; }
+.hub-table    { border-color: rgba(249, 115, 22, 0.65) !important; box-shadow: 0 0 16px rgba(234, 88, 12, 0.16) !important; }
+.hub-table .pdl-hub-icon { background: rgba(234, 88, 12, 0.22) !important; color: #fb923c !important; }
+.hub-rec      { border-color: rgba(251, 113, 133, 0.65) !important; box-shadow: 0 0 16px rgba(244, 63, 94, 0.16) !important; }
+.hub-rec .pdl-hub-icon { background: rgba(244, 63, 94, 0.22) !important; color: #fb7185 !important; }
+.hub-vs       { border-color: rgba(45, 212, 191, 0.65) !important; box-shadow: 0 0 16px rgba(20, 184, 166, 0.16) !important; }
+.hub-vs .pdl-hub-icon { background: rgba(20, 184, 166, 0.22) !important; color: #2dd4bf !important; }
+
+/* Darts Számláló kiemelt gomb */
+.scorer-launch-btn {
+  background: linear-gradient(110deg, #3b1725 0%, #1a2436 48%, #152d3e 100%) !important;
+  border: 1.5px solid rgba(251, 113, 133, 0.72) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 22px rgba(244, 63, 94, 0.24),
+    0 8px 22px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.start-playoff-btn {
+  background: linear-gradient(120deg, #e11d48, #9f1239) !important;
+  box-shadow: 0 0 20px rgba(225, 29, 72, 0.40) !important;
+}
+
+.dash-sec-title {
+  color: #94a3b8 !important;
+}
+
+/* Saját statisztika kártya */
+.my-stat-card {
+  background: linear-gradient(145deg, #1a263a, #111927) !important;
+  border: 1.5px solid rgba(100, 116, 139, 0.36) !important;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.44),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.30) !important;
+}
+
+.my-stat-title,
+.my-ring-val,
+.my-rank-num {
+  color: #f8fafc !important;
+}
+
+.my-ring-lbl,
+.my-rank-lbl {
+  color: #94a3b8 !important;
+}
+
+/* A hét játékosai — mély sötét, fénylő kártyák */
+.hero-card {
+  color: #ffffff !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.46) !important;
+}
+
+.hero-icon {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.grad-gold {
+  background: linear-gradient(115deg, #4b3816 0%, #2b2316 55%, #3f2f12 100%) !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.70) !important;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.20), inset 0 -1px 0 rgba(253, 224, 71, 0.45) !important;
+  color: #fffbeb !important;
+}
+.grad-gold .hero-val {
+  background: rgba(245, 158, 11, 0.24) !important;
+  color: #fef08a !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.78) !important;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+}
+
+.grad-red {
+  background: linear-gradient(115deg, #4d1924 0%, #2b151d 55%, #421520 100%) !important;
+  border: 1.5px solid rgba(251, 113, 133, 0.72) !important;
+  box-shadow: 0 0 20px rgba(244, 63, 94, 0.20), inset 0 -1px 0 rgba(253, 164, 175, 0.45) !important;
+}
+.grad-red .hero-val {
+  background: rgba(244, 63, 94, 0.24) !important;
+  color: #fecdd3 !important;
+  border: 1.5px solid rgba(251, 113, 133, 0.78) !important;
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.25);
+}
+
+.grad-green {
+  background: linear-gradient(115deg, #143f2c 0%, #132822 55%, #123828 100%) !important;
+  border: 1.5px solid rgba(74, 222, 128, 0.68) !important;
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.20), inset 0 -1px 0 rgba(134, 239, 172, 0.45) !important;
+}
+.grad-green .hero-val {
+  background: rgba(34, 197, 94, 0.22) !important;
+  color: #bbf7d0 !important;
+  border: 1.5px solid rgba(74, 222, 128, 0.75) !important;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+}
+
+.grad-purple {
+  background: linear-gradient(115deg, #351d54 0%, #1f1733 55%, #2f1a4a 100%) !important;
+  border: 1.5px solid rgba(192, 132, 252, 0.68) !important;
+}
+.grad-purple .hero-val {
+  background: rgba(168, 85, 247, 0.24) !important;
+  color: #e9d5ff !important;
+  border: 1.5px solid rgba(192, 132, 252, 0.75) !important;
+}
+
+.grad-slate {
+  background: linear-gradient(135deg, #253349 0%, #141d2c 100%) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.36) !important;
+}
 
 /* Vezérlők, űrlapok, fülsorok */
 .round-picker-btn,
@@ -132,108 +265,67 @@ body {
 .btn-secondary,
 .help-acc,
 .suggest-list {
-  background: var(--surface-elevated);
-  color: var(--text);
-  border-color: rgba(148, 163, 184, 0.28);
+  background: #172235 !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+.compact-round-option {
+  color: #f1f5f9 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.14) !important;
 }
 
 .compact-round-option.active,
 .m-chip.active,
 .theme-option.selected {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: #38bdf8;
-  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.18) !important;
+  border-color: #38bdf8 !important;
+  color: #7dd3fc !important;
 }
 
 .switch {
-  background: rgba(11, 17, 27, 0.92);
-  border-color: rgba(148, 163, 184, 0.28);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.50);
+  background: #0c1320 !important;
+  border-color: rgba(148, 163, 184, 0.30) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55) !important;
 }
 
 .switch.on::after {
-  background: #38bdf8;
+  background: #38bdf8 !important;
   box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
 }
 
 .tabs,
 .tabs-2,
 .cal-tabs {
-  border-bottom-color: rgba(148, 163, 184, 0.22);
+  border-bottom-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+.tab-btn,
+.cal-tab-btn {
+  color: #94a3b8 !important;
 }
 
 .tab-btn.active,
 .cal-tab-btn.active {
-  color: #f8fafc;
-  border-bottom-color: #38bdf8;
+  color: #f8fafc !important;
+  border-bottom-color: #38bdf8 !important;
 }
 
 input,
 select {
-  background: rgba(14, 22, 35, 0.92);
-  color: var(--text);
-  border-color: rgba(148, 163, 184, 0.28);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42);
+  background: #0e1624 !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45) !important;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #0ea5e9, #2563eb);
-  box-shadow: 0 0 14px rgba(14, 165, 233, 0.35);
+  background: linear-gradient(135deg, #0ea5e9, #2563eb) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.35) !important;
 }
 
-/* Főoldali bannerek, hős- és TOP3-kártyák */
-.start-playoff-btn {
-  background: linear-gradient(120deg, #e11d48, #9f1239);
-  box-shadow: 0 0 20px rgba(225, 29, 72, 0.38);
-}
-
-.scorer-launch-btn {
-  background: linear-gradient(110deg, rgba(244, 63, 94, 0.34) 0%, rgba(24, 34, 52, 0.96) 48%, rgba(56, 189, 248, 0.28) 100%);
-  border: 1.5px solid rgba(251, 146, 60, 0.72);
-  box-shadow: 0 0 22px rgba(251, 146, 60, 0.24), 0 8px 20px rgba(0, 0, 0, 0.45);
-}
-
-.hero-card,
-.top3-card {
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
-}
-
-.hero-val {
-  background: rgba(11, 17, 27, 0.78);
-  color: #f8fafc;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-}
-
-.grad-gold {
-  background: linear-gradient(115deg, rgba(245, 158, 11, 0.38), rgba(146, 64, 14, 0.36));
-  border: 1.5px solid rgba(251, 191, 36, 0.65);
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.18);
-  color: #fffbeb;
-}
-
-.grad-red {
-  background: linear-gradient(115deg, rgba(244, 63, 94, 0.36), rgba(136, 19, 55, 0.36));
-  border: 1.5px solid rgba(251, 113, 133, 0.62);
-  box-shadow: 0 0 20px rgba(244, 63, 94, 0.18);
-}
-
-.grad-green {
-  background: linear-gradient(115deg, rgba(34, 197, 94, 0.34), rgba(20, 83, 45, 0.36));
-  border: 1.5px solid rgba(74, 222, 128, 0.60);
-  box-shadow: 0 0 20px rgba(34, 197, 94, 0.18);
-}
-
-.grad-purple {
-  background: linear-gradient(115deg, rgba(168, 85, 247, 0.35), rgba(88, 28, 135, 0.38));
-  border: 1.5px solid rgba(192, 132, 252, 0.62);
-}
-
-.grad-slate {
-  background: linear-gradient(135deg, rgba(51, 65, 85, 0.85), rgba(15, 23, 42, 0.94));
-  border: 1.5px solid rgba(148, 163, 184, 0.38);
-}
-
-.my-stat-card,
+/* Tabella, ranglista, mérkőzések, naptár, VS */
 .cal-round-card,
 .match-card,
 .p-card,
@@ -243,70 +335,60 @@ select {
 .vs-p-card,
 .fixer-group,
 .fixer-item {
-  background: var(--surface-elevated);
-  border-color: rgba(148, 163, 184, 0.24);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+  background: linear-gradient(155deg, #182336, #111927) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36) !important;
+  color: #f1f5f9 !important;
 }
 
 .cal-match-row,
-.team-sub-item {
-  background: rgba(13, 20, 32, 0.86);
-  border-color: rgba(148, 163, 184, 0.18);
-}
-
-.mc-score-box {
-  background: linear-gradient(135deg, #0ea5e9, #0284c7);
-  box-shadow: 0 0 12px rgba(14, 165, 233, 0.35);
-}
-
+.team-sub-item,
 .chart-box,
 .mh-row,
 .team-expand-box {
-  background: rgba(13, 20, 32, 0.72);
-  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(11, 17, 27, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.20) !important;
 }
 
-.p-details,
-.team-expand-box,
-.match-card-body {
-  border-top-color: rgba(148, 163, 184, 0.22);
+.mc-score-box {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7) !important;
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.35);
 }
 
 .trend-up,
 .tc-sz.pos,
 .mh-res.win {
-  color: #4ade80;
+  color: #4ade80 !important;
 }
 
 .trend-down,
 .tc-sz.neg,
 .relegated-lbl,
 .team-section-divider.relegation {
-  color: #fb7185;
+  color: #fb7185 !important;
 }
 
-/* Ranglista jelvényei sötét háttéren */
-.sb-matches { background: rgba(20, 184, 166, 0.18); color: #5eead4; }
-.sb-gy      { background: rgba(34, 197, 94, 0.18);  color: #86efac; }
-.sb-avg     { background: rgba(168, 85, 247, 0.20); color: #d8b4fe; }
-.sb-maxavg  { background: rgba(245, 158, 11, 0.20); color: #fcd34d; }
-.sb-pts     { background: rgba(56, 189, 248, 0.20); color: #7dd3fc; }
-.sb-win     { background: rgba(251, 146, 60, 0.18); color: #fdba74; }
-.sb-170     { background: rgba(244, 63, 94, 0.20);  color: #fda4af; }
-.sb-140     { background: rgba(74, 222, 128, 0.18); color: #86efac; }
-.sb-do100   { background: rgba(59, 130, 246, 0.20); color: #93c5fd; }
-.sb-co70    { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+.sb-matches { background: rgba(20, 184, 166, 0.18) !important; color: #5eead4 !important; }
+.sb-gy      { background: rgba(34, 197, 94, 0.18) !important;  color: #86efac !important; }
+.sb-avg     { background: rgba(168, 85, 247, 0.20) !important; color: #d8b4fe !important; }
+.sb-maxavg  { background: rgba(245, 158, 11, 0.20) !important; color: #fcd34d !important; }
+.sb-pts     { background: rgba(56, 189, 248, 0.20) !important; color: #7dd3fc !important; }
+.sb-win     { background: rgba(251, 146, 60, 0.18) !important; color: #fdba74 !important; }
+.sb-170     { background: rgba(244, 63, 94, 0.20) !important;  color: #fda4af !important; }
+.sb-140     { background: rgba(74, 222, 128, 0.18) !important; color: #86efac !important; }
+.sb-do100   { background: rgba(59, 130, 246, 0.20) !important; color: #93c5fd !important; }
+.sb-co70    { background: rgba(251, 191, 36, 0.18) !important; color: #fde68a !important; }
 
 .rec-badge,
 .team-detail-pts,
 .team-sub-score,
 .vs-pill,
 .vs-p-rank {
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.18) !important;
+  color: #7dd3fc !important;
 }
 
 .modal-backdrop {
-  background: rgba(4, 8, 16, 0.72);
+  background: rgba(4, 8, 16, 0.74) !important;
   backdrop-filter: blur(4px);
 }
