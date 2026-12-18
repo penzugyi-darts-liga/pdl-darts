@@ -258,8 +258,9 @@ body {
   color: #94a3b8 !important;
 }
 
-/* A hét játékosai — vékony 1px keret, lágy alsó csillanás, fénylő érték-kapszula */
-.hero-card {
+/* A hét játékosai + Egyéni Ranglista + Csapattársak rangsora egységes kártya alap */
+.hero-card,
+.top3-card {
   position: relative;
   overflow: hidden;
   border-radius: 14px !important;
@@ -269,7 +270,8 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 
-.hero-card::after {
+.hero-card::after,
+.top3-card::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -280,11 +282,13 @@ body {
   pointer-events: none;
 }
 
-.hero-icon {
+.hero-icon,
+.top3-header-icon {
   border-radius: 10px !important;
 }
 
-.hero-val {
+.hero-val,
+.top3-fav-pill {
   color: #ffffff !important;
   border-radius: 10px !important;
   padding: 5px 12px !important;
@@ -351,23 +355,56 @@ body {
   box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
 }
 
+/* Lila (Egyéni Ranglista TOP 3) */
 .grad-purple {
-  background: linear-gradient(115deg, rgba(88, 44, 138, 0.62) 0%, rgba(36, 24, 58, 0.80) 54%, rgba(74, 36, 118, 0.60) 100%) !important;
-  border: 1px solid rgba(192, 132, 252, 0.42) !important;
+  background: linear-gradient(115deg, rgba(88, 44, 138, 0.62) 0%, rgba(36, 24, 58, 0.82) 54%, rgba(74, 36, 118, 0.60) 100%) !important;
+  border: 1px solid rgba(192, 132, 252, 0.44) !important;
 }
 .grad-purple::after {
-  background: linear-gradient(90deg, transparent, rgba(216, 180, 254, 0.88), transparent);
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.60);
+  background: linear-gradient(90deg, transparent, rgba(216, 180, 254, 0.90), transparent);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.65);
 }
-.grad-purple .hero-val {
+.grad-purple .hero-icon,
+.grad-purple .top3-header-icon {
+  background: rgba(168, 85, 247, 0.24) !important;
+  border: 1px solid rgba(192, 132, 252, 0.48);
+  box-shadow: inset 0 0 12px rgba(168, 85, 247, 0.24);
+}
+.grad-purple .hero-val,
+.grad-purple .top3-fav-pill {
   background: rgba(168, 85, 247, 0.26) !important;
-  border: 1px solid rgba(216, 180, 254, 0.65) !important;
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.32);
+  border: 1px solid rgba(216, 180, 254, 0.66) !important;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
 }
 
+/* Palaszürke-cián (Csapattársak rangsora) */
 .grad-slate {
-  background: linear-gradient(135deg, rgba(37, 51, 73, 0.86) 0%, rgba(18, 27, 42, 0.94) 100%) !important;
-  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  background: linear-gradient(125deg, rgba(30, 48, 72, 0.80) 0%, rgba(16, 25, 40, 0.92) 54%, rgba(24, 42, 64, 0.82) 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.36) !important;
+}
+.grad-slate::after {
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.60);
+}
+.grad-slate .hero-icon,
+.grad-slate .top3-header-icon {
+  background: rgba(56, 189, 248, 0.18) !important;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.22);
+}
+.grad-slate .hero-val,
+.grad-slate .top3-fav-pill {
+  background: rgba(56, 189, 248, 0.20) !important;
+  border: 1px solid rgba(125, 211, 252, 0.58) !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+}
+
+.mate-row {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+}
+
+.mate-legs {
+  color: #94a3b8 !important;
 }
 
 /* Vezérlők, űrlapok, fülsorok */
