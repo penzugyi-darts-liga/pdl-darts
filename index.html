@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/base.css?v=14" />
   <link rel="stylesheet" href="css/views.css?v=14" />
   <link rel="stylesheet" href="css/scorer.css?v=14" />
+  <link rel="stylesheet" href="css/theme-live-dark.css?v=14" id="pdl-theme-live-dark-link" />
   <style>
     body.app-booting {
       overflow: hidden;
@@ -24,8 +25,8 @@
       align-items: center;
       justify-content: center;
       gap: 14px;
-      background: var(--bg, #f7f2e7);
-      color: var(--text, #241c15);
+      background: var(--bg, #0b111b);
+      color: var(--text, #f3f6fb);
       transition: opacity 0.22s ease;
     }
     body:not(.app-booting) #pdl-loading-screen {
@@ -36,8 +37,8 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      border: 3px solid rgba(120, 90, 50, 0.22);
-      border-top-color: var(--accent, #6f4c2b);
+      border: 3px solid rgba(56, 189, 248, 0.24);
+      border-top-color: var(--accent, #38bdf8);
       animation: pdlSpin 0.8s linear infinite;
     }
     .pdl-loading-title {
@@ -47,7 +48,7 @@
     }
     .pdl-loading-sub {
       font-size: 0.82rem;
-      color: var(--muted, #6e6254);
+      color: var(--muted, #9aa7bd);
     }
     @keyframes pdlSpin {
       to { transform: rotate(360deg); }
@@ -183,12 +184,27 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script>
+    const PDL_LIVE_DARK_THEME_ENABLED = true;
+
+    (function syncLiveDarkThemeLink() {
+      const link = document.getElementById("pdl-theme-live-dark-link");
+      if (link) {
+        link.disabled = !PDL_LIVE_DARK_THEME_ENABLED;
+        if (!PDL_LIVE_DARK_THEME_ENABLED) {
+          link.remove();
+        }
+      }
+    })();
+
     (function () {
       const cssFiles = [
         "css/base.css",
         "css/views.css",
         "css/scorer.css"
       ];
+      if (PDL_LIVE_DARK_THEME_ENABLED) {
+        cssFiles.push("css/theme-live-dark.css");
+      }
       const jsFiles = [
         "data.js",
         "scorer.js",
