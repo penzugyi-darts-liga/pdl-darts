@@ -917,7 +917,7 @@ function handleGearAction(action) {
         <button type="button" class="switch ${pickedScorerShow ? "on" : ""}" id="theme-scorer-switch" aria-pressed="${pickedScorerShow}"></button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:10px;">
-        <span style="font-size:0.84rem;font-weight:800;">3 nyilas átlag (${esc(st.season)})</span>
+        <span style="font-size:0.84rem;font-weight:800;">Mérkőzés átlag (${esc(st.season)})</span>
         <button type="button" class="switch ${pickedThreeDartAvg ? "on" : ""}" id="theme-3dart-avg-switch" aria-pressed="${pickedThreeDartAvg}"></button>
       </div>
       <div class="muted" style="margin-bottom:6px;font-weight:800;">Téma választása:</div>
@@ -998,7 +998,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 6</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 5</div>
         </div>
       `
     );
