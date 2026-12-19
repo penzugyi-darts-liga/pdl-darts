@@ -24,6 +24,7 @@ function openCompactRoundModal() {
 function renderMatches() {
   const mOut = document.getElementById("matches-out");
   const rLbl = document.getElementById("matches-round-label");
+  const branchChipsEl = document.getElementById("matches-branch-chips");
   const d = st.data;
   if (!d) return;
 
@@ -34,10 +35,27 @@ function renderMatches() {
     String(b.datum || "").localeCompare(String(a.datum || ""))
   );
 
+  const hasPlayoffBranches = allRaw.some(m => {
+    const tip = String(m.tipus || "").toLowerCase();
+    const fn = String(m.forduloNev || "").toLowerCase();
+    return tip.includes("felso") || tip.includes("also") || fn.includes("felsőház") || fn.includes("alsóház");
+  });
+
+  if (branchChipsEl) {
+    branchChipsEl.style.display = hasPlayoffBranches ? "" : "none";
+  }
+
+  if (!hasPlayoffBranches && st.matchBranch !== "all") {
+    st.matchBranch = "all";
+    branchChipsEl?.querySelectorAll(".m-chip").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mbranch === "all");
+    });
+  }
+
   let branchFiltered = allRaw;
-  if (st.matchBranch === "upper") {
+  if (hasPlayoffBranches && st.matchBranch === "upper") {
     branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("felso") || String(m.forduloNev || "").toLowerCase().includes("felsőház"));
-  } else if (st.matchBranch === "lower") {
+  } else if (hasPlayoffBranches && st.matchBranch === "lower") {
     branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("also") || String(m.forduloNev || "").toLowerCase().includes("alsóház"));
   }
 
