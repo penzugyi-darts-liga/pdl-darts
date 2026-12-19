@@ -68,6 +68,24 @@ function getTeamRecentForm(tName, rawMatches) {
   return resList.slice(-5);
 }
 
+function renderHeroWinnersHtml(winners, categoryLabel) {
+  if (!winners || !winners.length) return "";
+  if (winners.length === 1) {
+    const w = winners[0];
+    return `
+      <div class="hero-name">${esc(w.name)}</div>
+      <div class="hero-sub-team">${esc(w.team)}</div>
+      <div class="hero-sub-cat">${esc(categoryLabel)}</div>
+    `;
+  }
+  return `
+    ${winners.map(w => `
+      <div class="hero-name" style="line-height:1.25;">${esc(w.name)} <span class="hero-sub-team" style="font-weight:600;">(${esc(w.team)})</span></div>
+    `).join("")}
+    <div class="hero-sub-cat" style="margin-top:2px;">${esc(categoryLabel)}</div>
+  `;
+}
+
 function renderHome() {
   const out = document.getElementById("home-out");
   const d = st.data;
@@ -101,29 +119,74 @@ function renderHome() {
   const lastRound = d.rawMatches.length ? (d.rawMatches[d.rawMatches.length - 1].forduloNev || "") : "";
   const lastRoundMatches = d.rawMatches.filter(m => (m.forduloNev || "") === lastRound);
 
-  let bestRoundAvg = null;
-  let bestRoundExtra = null;
-  let bestRound140 = null;
+  const avgByPlayer = new Map();
+  const extraByPlayer = new Map();
+  const c140ByPlayer = new Map();
 
   for (const m of lastRoundMatches) {
     const ht = normTeam(m.hazai_csapat);
     const vt = normTeam(m.vendeg_csapat);
+
     if (showAvg) {
       for (const g of (m.meccsek || [])) {
         if (isPairName(g.hazai) || isPairName(g.vendeg)) continue;
         const ha = Number(g.h_atlag || 0);
         const va = Number(g.v_atlag || 0);
-        if (ha > 0 && (!bestRoundAvg || ha > bestRoundAvg.val)) bestRoundAvg = { name: normName(g.hazai), team: ht, val: ha };
-        if (va > 0 && (!bestRoundAvg || va > bestRoundAvg.val)) bestRoundAvg = { name: normName(g.vendeg), team: vt, val: va };
+
+        if (ha > 0) {
+          const hName = normName(g.hazai);
+          const hKey = `${ht}|${hName}`.toLowerCase();
+          const prev = avgByPlayer.get(hKey);
+          if (!prev || ha > prev.val) {
+            avgByPlayer.set(hKey, { name: hName, team: ht, val: ha });
+          }
+        }
+        if (va > 0) {
+          const vName = normName(g.vendeg);
+          const vKey = `${vt}|${vName}`.toLowerCase();
+          const prev = avgByPlayer.get(vKey);
+          if (!prev || va > prev.val) {
+            avgByPlayer.set(vKey, { name: vName, team: vt, val: va });
+          }
+        }
       }
     }
+
     for (const s of (m.statisztikak || [])) {
+      const pName = normName(s.nev);
+      const pTeam = normTeam(s.csapat);
+      if (!pName) continue;
+      const pKey = `${pTeam}|${pName}`.toLowerCase();
+
       const ex = (Number(s.d_170 || 0) * 2) + (Number(s.do_100 || 0) * 2) + (Number(s.d_140 || 0) * 1) + (Number(s.co_70 || 0) * 1);
-      if (ex > 0 && (!bestRoundExtra || ex > bestRoundExtra.val)) bestRoundExtra = { name: normName(s.nev), team: normTeam(s.csapat), val: ex };
+      if (ex > 0) {
+        const prev = extraByPlayer.get(pKey) || { name: pName, team: pTeam, val: 0 };
+        prev.val += ex;
+        extraByPlayer.set(pKey, prev);
+      }
+
       const c140 = Number(s.d_140 || 0);
-      if (c140 > 0 && (!bestRound140 || c140 > bestRound140.val)) bestRound140 = { name: normName(s.nev), team: normTeam(s.csapat), val: c140 };
+      if (c140 > 0) {
+        const prev = c140ByPlayer.get(pKey) || { name: pName, team: pTeam, val: 0 };
+        prev.val += c140;
+        c140ByPlayer.set(pKey, prev);
+      }
     }
   }
+
+  const pickBestGroup = (mapObj, isFloat = false) => {
+    const list = Array.from(mapObj.values()).filter(x => x.val > 0);
+    if (!list.length) return null;
+    const maxVal = Math.max(...list.map(x => x.val));
+    const winners = list
+      .filter(x => isFloat ? Math.abs(x.val - maxVal) < 0.005 : x.val === maxVal)
+      .sort((a, b) => a.name.localeCompare(b.name, "hu"));
+    return { val: maxVal, winners };
+  };
+
+  const bestRoundAvg = showAvg ? pickBestGroup(avgByPlayer, true) : null;
+  const bestRoundExtra = pickBestGroup(extraByPlayer, false);
+  const bestRound140 = pickBestGroup(c140ByPlayer, false);
 
   const top3 = d.players.slice(0, 3);
   const medals = ["🥇", "🥈", "🥉"];
@@ -231,9 +294,7 @@ function renderHome() {
           <div class="hero-left">
             <div class="hero-icon">🏆</div>
             <div style="min-width:0;">
-              <div class="hero-name">${esc(bestRoundAvg.name)}</div>
-              <div class="hero-sub-team">${esc(bestRoundAvg.team)}</div>
-              <div class="hero-sub-cat">Legmagasabb Átlag</div>
+              ${renderHeroWinnersHtml(bestRoundAvg.winners, "Legmagasabb Átlag")}
             </div>
           </div>
           <div class="hero-val">${fmtAvg(bestRoundAvg.val)}</div>
@@ -244,9 +305,7 @@ function renderHome() {
           <div class="hero-left">
             <div class="hero-icon">🔥</div>
             <div style="min-width:0;">
-              <div class="hero-name">${esc(bestRoundExtra.name)}</div>
-              <div class="hero-sub-team">${esc(bestRoundExtra.team)}</div>
-              <div class="hero-sub-cat">Legtöbb Extra Pont</div>
+              ${renderHeroWinnersHtml(bestRoundExtra.winners, "Legtöbb Extra Pont")}
             </div>
           </div>
           <div class="hero-val">${bestRoundExtra.val} pont</div>
@@ -257,9 +316,7 @@ function renderHome() {
           <div class="hero-left">
             <div class="hero-icon">🎯</div>
             <div style="min-width:0;">
-              <div class="hero-name">${esc(bestRound140.name)}</div>
-              <div class="hero-sub-team">${esc(bestRound140.team)}</div>
-              <div class="hero-sub-cat">Legtöbb 140+</div>
+              ${renderHeroWinnersHtml(bestRound140.winners, "Legtöbb 140+")}
             </div>
           </div>
           <div class="hero-val">${bestRound140.val} db</div>
