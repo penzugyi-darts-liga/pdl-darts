@@ -701,6 +701,10 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
 function openWelcomeSetupModal() {
   ensureSeasonRosterLoaded(st.season);
   let pickedTheme = st.themeKey;
+  const initTeamsVal = Number(st.leagueTeams) > 0 ? st.leagueTeams : "";
+  const initRoundsVal = Number(st.leagueRounds) > 0 ? st.leagueRounds : "";
+  const initRelVal = Number(st.leagueRelegated) > 0 ? st.leagueRelegated : "";
+
   const themeListHtml = Object.entries(THEMES).map(([k, th]) => `
     <div class="theme-option ${pickedTheme === k ? "selected" : ""}" data-setup-theme="${k}">
       <span>${esc(th.name)}</span>
@@ -720,15 +724,15 @@ function openWelcomeSetupModal() {
       <div class="form-grid-3">
         <div class="form-field">
           <label>Csapatok</label>
-          <input type="number" id="init-teams" value="${st.leagueTeams}" min="0" max="32" />
+          <input type="number" id="init-teams" value="${initTeamsVal}" min="0" max="32" />
         </div>
         <div class="form-field">
           <label>Fordulók</label>
-          <input type="number" id="init-rounds" value="${st.leagueRounds}" min="0" max="50" />
+          <input type="number" id="init-rounds" value="${initRoundsVal}" min="0" max="50" />
         </div>
         <div class="form-field">
           <label>Kiesők</label>
-          <input type="number" id="init-rel" value="${st.leagueRelegated}" min="0" max="10" />
+          <input type="number" id="init-rel" value="${initRelVal}" min="0" max="10" />
         </div>
       </div>
       <div class="form-field">
@@ -822,21 +826,25 @@ function handleGearAction(action) {
 
   if (action === "league-settings") {
     ensureSeasonRosterLoaded(st.season);
+    const cfgTeamsVal = Number(st.leagueTeams) > 0 ? st.leagueTeams : "";
+    const cfgRoundsVal = Number(st.leagueRounds) > 0 ? st.leagueRounds : "";
+    const cfgRelVal = Number(st.leagueRelegated) > 0 ? st.leagueRelegated : "";
+
     openModal(
       "Liga Beállítások",
       `
         <div class="form-grid-3">
           <div class="form-field">
             <label>Csapatok</label>
-            <input type="number" id="cfg-teams" value="${st.leagueTeams}" min="0" max="32" />
+            <input type="number" id="cfg-teams" value="${cfgTeamsVal}" min="0" max="32" />
           </div>
           <div class="form-field">
             <label>Fordulók</label>
-            <input type="number" id="cfg-rounds" value="${st.leagueRounds}" min="0" max="50" />
+            <input type="number" id="cfg-rounds" value="${cfgRoundsVal}" min="0" max="50" />
           </div>
           <div class="form-field">
             <label>Kiesők</label>
-            <input type="number" id="cfg-rel" value="${st.leagueRelegated}" min="0" max="10" />
+            <input type="number" id="cfg-rel" value="${cfgRelVal}" min="0" max="10" />
           </div>
         </div>
         <div class="form-field">
