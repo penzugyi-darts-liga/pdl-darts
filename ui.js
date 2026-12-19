@@ -241,9 +241,17 @@ function applyChosenPlayoffMode(chosenMode) {
   syncResetPlayoffMenuItem();
 
   const ts = st.data?.teamStandings || {};
-  const upperCount = (ts.playoffUpper || []).length;
-  const lowerCount = (ts.playoffLower || []).length;
-  const relText = ts.relegatedTeam || "Nincs";
+  const baseRows = ts.baseRows || [];
+  const totalBase = baseRows.length;
+  const relCount = st.leagueRelegated > 0 && totalBase > st.leagueRelegated ? st.leagueRelegated : 0;
+  const activeCount = Math.max(0, totalBase - relCount);
+  const fallbackUpperCount = Math.floor(activeCount / 2) + (activeCount % 2);
+  const fallbackLowerCount = Math.max(0, activeCount - fallbackUpperCount);
+  const fallbackRelText = relCount > 0 ? baseRows.slice(-relCount).map(x => x.team).join(", ") : "Nincs";
+
+  const upperCount = (ts.playoffUpper || []).length || fallbackUpperCount;
+  const lowerCount = (ts.playoffLower || []).length || fallbackLowerCount;
+  const relText = ts.relegatedTeam || fallbackRelText;
 
   openModal(
     `<span>🔔</span><span>Értesítés</span>`,
