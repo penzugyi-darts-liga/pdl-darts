@@ -127,6 +127,7 @@ function savePrefs() {
       relegatedCount: st.leagueRelegated,
       favoriteName: st.favoriteName,
       playoffCleared: st.playoffCleared,
+      playoffStarted: Boolean(st.playoffStarted),
       playoffMode: st.playoffMode,
       showThreeDartAvgBySeason: st.showThreeDartAvgBySeason
     }));
@@ -157,6 +158,7 @@ const st = {
   leagueRelegated: saved.relegatedCount !== undefined ? toZeroOrNum(saved.relegatedCount) : 0,
   favoriteName: String(saved.favoriteName || ""),
   playoffCleared: Boolean(saved.playoffCleared),
+  playoffStarted: Boolean(saved.playoffStarted),
   playoffMode: Object.values(PLAYOFF_MODES).includes(saved.playoffMode) ? saved.playoffMode : PLAYOFF_MODES.FULL_CARRY,
   showThreeDartAvgBySeason: normalizedSeasonAvgMap,
   tab: "Férfi",
@@ -999,7 +1001,7 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
   const prevBase = lastBaseDate ? computeRawTeamTable(baseMatches.filter(x => (x.datum || "") !== lastBaseDate), teamRosterMap) : [];
   const baseWithTrend = attachTrend(currBase, prevBase);
 
-  const hasPlayoff = !st.playoffCleared && playoffMatches.some(m => parsePair(m.papir_vegeredmeny) !== null);
+  const hasPlayoff = !st.playoffCleared && (Boolean(st.playoffStarted) || playoffMatches.some(m => parsePair(m.papir_vegeredmeny) !== null));
 
   const upperSet = new Set();
   const lowerSet = new Set();
