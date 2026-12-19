@@ -99,7 +99,6 @@ function renderHome() {
     <div class="scorer-launch-banner">
       <button type="button" class="scorer-launch-btn" id="home-open-scorer-btn">
         <span class="scorer-btn-content">
-          <span class="scorer-btn-icon">🎯</span>
           <span class="scorer-btn-text">DARTS SZÁMLÁLÓ</span>
         </span>
         <img src="img/scorer-dartboard.webp" alt="" class="scorer-btn-dartboard" aria-hidden="true" />
