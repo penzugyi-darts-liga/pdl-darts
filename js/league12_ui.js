@@ -482,8 +482,11 @@ function pdlUiClearAllLocalMatchData() {
   pdlUiState.loadedSlotJsons = [];
   pdlUiState.uploadedSlotBadges = {};
   pdlUiState.uploadingSlotNum = null;
+  pdlUiState.userPickedRound = false;
 
   if (typeof pdlBlockState !== "undefined") {
+    const openRounds = pdlUiGetAvailableRounds();
+    pdlBlockState.fordulo = openRounds[0] || "1. Forduló";
     pdlBlockState.hazaiCsapat = "";
     pdlBlockState.vendegCsapat = "";
     pdlBlockState.activeSlot = 1;
@@ -502,6 +505,7 @@ function pdlUiResetPairingSelection() {
 const pdlUiState = {
   containerId: PDL_UI_CFG.defaultContainerId,
   sessionUnlocked: false,
+  userPickedRound: false,
   pinInput: "",
   pinError: "",
   statusMsg: "",
@@ -555,6 +559,7 @@ function pdlUiResetIdleTimer() {
 function pdlUiLockOnLeave() {
   pdlUiClearIdleTimer();
   pdlUiState.sessionUnlocked = false;
+  pdlUiState.userPickedRound = false;
   pdlUiState.pinInput = "";
   pdlUiState.pinError = "";
   if (typeof pdlPinState !== "undefined") {
@@ -859,6 +864,22 @@ function pdlUiIsRoundFullyCompleted(roundLabel) {
   const pairs = pdlUiGetPairingsForRound(roundLabel);
   if (!pairs.length) return false;
   return pairs.every(p => pdlUiGetPairProgressInfo(roundLabel, p.hazai, p.vendeg).isFinished);
+}
+
+function pdlUiHasRoundStarted(roundLabel) {
+  if (!roundLabel) return false;
+  const pairs = pdlUiGetPairingsForRound(roundLabel);
+  if (pairs.some(p => pdlUiGetPairProgressInfo(roundLabel, p.hazai, p.vendeg).playedCount > 0)) {
+    return true;
+  }
+  if (
+    typeof pdlBlockState !== "undefined" &&
+    String(pdlBlockState.fordulo || "").trim().toLowerCase() === String(roundLabel).trim().toLowerCase() &&
+    pdlUiHasAnyLineupOrSlotData(pdlBlockState)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function pdlUiGetAvailableRounds() {
@@ -2086,6 +2107,7 @@ function pdlUiBindEventsOnce(containerId) {
         if (pdlBlockState.szakasz === "rajatszas" && !pdlBlockState.ag) pdlBlockState.ag = "felso";
         if (pdlBlockState.szakasz === "alapszakasz") pdlBlockState.ag = "";
         if (changed) {
+          pdlUiState.userPickedRound = false;
           const openRounds = pdlUiGetAvailableRounds();
           if (openRounds.length) {
             pdlBlockState.fordulo = openRounds[0];
@@ -2131,6 +2153,7 @@ function pdlUiBindEventsOnce(containerId) {
         const changed = pdlBlockState.fordulo !== picked;
         if (changed) pdlUiSaveCurrentPairDraft();
         pdlBlockState.fordulo = picked;
+        pdlUiState.userPickedRound = true;
         if (changed) {
           pdlUiResetPairingSelection();
         } else {
@@ -2301,8 +2324,12 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
   pdlUiResetIdleTimer();
 
   if (typeof pdlBlockState !== "undefined") {
-    if (pdlBlockState.fordulo && pdlUiIsRoundFullyCompleted(pdlBlockState.fordulo)) {
-      const openRounds = pdlUiGetAvailableRounds();
+    const openRounds = pdlUiGetAvailableRounds();
+    const curRound = pdlBlockState.fordulo || "";
+    const curRoundDone = curRound ? pdlUiIsRoundFullyCompleted(curRound) : false;
+    const curRoundInOpen = openRounds.some(r => r.toLowerCase() === curRound.toLowerCase());
+
+    if (!curRound || curRoundDone || !curRoundInOpen) {
       if (openRounds.length) {
         pdlBlockState.fordulo = openRounds[0];
         pdlUiSwitchPairing("", "");
@@ -2310,6 +2337,14 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
         pdlUiSwitchPairing("", "");
         pdlUiState.statusMsg = "Ebben a szakaszban már minden forduló lejátszásra került (12/12).";
       }
+    } else if (
+      !pdlUiState.userPickedRound &&
+      openRounds.length &&
+      curRound.toLowerCase() !== openRounds[0].toLowerCase() &&
+      !pdlUiHasRoundStarted(curRound)
+    ) {
+      pdlBlockState.fordulo = openRounds[0];
+      pdlUiSwitchPairing("", "");
     } else if (pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat) {
       const curProg = pdlUiGetPairProgressInfo(
         pdlBlockState.fordulo,
