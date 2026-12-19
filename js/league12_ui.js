@@ -25,6 +25,17 @@ let pdlUiIdleTimerId = null;
 let pdlUiLineupSyncTimerId = null;
 const pdlUiLastRemoteUpdatedAt = {};
 
+function pdlUiIsPlayoffText(text) {
+  return /rájátszás|rajatszas|felsőház|felsohaz|alsóház|alsohaz|\br\s*\d+/i.test(String(text || ""));
+}
+
+function pdlUiGetBranchFromText(text) {
+  const s = String(text || "").toLowerCase();
+  if (/felső|felso/.test(s)) return "felso";
+  if (/alsó|also/.test(s)) return "also";
+  return "";
+}
+
 function pdlUiLoadPairDrafts() {
   try {
     const raw = localStorage.getItem(PDL_UI_CFG.pairDraftsKey);
@@ -1002,13 +1013,22 @@ function pdlUiIsPairingFinishedOnServer(roundLabel, hazaiTeam, vendegTeam) {
   if (typeof cachedContext === "undefined" || !Array.isArray(cachedContext.baseRawMatches)) return false;
 
   const rLow = String(roundLabel || "").trim().toLowerCase();
+  const rIsPlayoff = pdlUiIsPlayoffText(rLow);
+  const rBranch = pdlUiGetBranchFromText(rLow);
   const rNumMatch = rLow.match(/\d+/);
   const rNum = rNumMatch ? Number(rNumMatch[0]) : null;
   const completedSlotNums = new Set();
 
   for (const m of cachedContext.baseRawMatches) {
     if (normT(m?.hazai_csapat) !== h || normT(m?.vendeg_csapat) !== v) continue;
+    const fRaw = `${m?.tipus || ""} ${m?.forduloNev || m?.fordulo || ""}`.trim().toLowerCase();
     const fLow = String(m?.forduloNev || m?.fordulo || "").trim().toLowerCase();
+    const fIsPlayoff = pdlUiIsPlayoffText(fRaw);
+    if (rIsPlayoff !== fIsPlayoff) continue;
+
+    const fBranch = pdlUiGetBranchFromText(fRaw);
+    if (rBranch && fBranch && rBranch !== fBranch) continue;
+
     const fNumMatch = fLow.match(/\d+/);
     const fNum = fNumMatch ? Number(fNumMatch[0]) : null;
     const sameRound = !rLow || !fLow || fLow === rLow || fLow.includes(rLow) || rLow.includes(fLow) ||
@@ -1045,35 +1065,45 @@ function pdlUiHasRoundStarted(roundLabel) {
 
 function pdlUiGetAvailableRounds() {
   const isPlayoff = typeof pdlBlockState !== "undefined" && pdlBlockState.szakasz === "rajatszas";
+  const activeBranch = isPlayoff ? (pdlBlockState.ag === "also" ? "also" : "felso") : "";
   const list = [];
   const seen = new Set();
 
-  if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound) {
-    for (const key of cachedContext.calendarByRound.keys()) {
-      const isKeyPlayoff = /rájátszás|rajatszas|\br\s*\d+/i.test(String(key || ""));
+  if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound instanceof Map) {
+    for (const [key, calEntry] of cachedContext.calendarByRound.entries()) {
+      const origLabel = String(calEntry?.forduloNev || key || "").trim();
+      const isKeyPlayoff = pdlUiIsPlayoffText(origLabel);
       if (isPlayoff !== isKeyPlayoff) continue;
-      const label = key.replace(/\b\w/g, ch => ch.toLocaleUpperCase("hu"));
-      if (!seen.has(label.toLowerCase())) {
-        seen.add(label.toLowerCase());
-        list.push(label);
+
+      if (isPlayoff) {
+        const entryBranch = pdlUiGetBranchFromText(origLabel);
+        if (entryBranch && entryBranch !== activeBranch) continue;
+      }
+
+      if (origLabel && !seen.has(origLabel.toLowerCase())) {
+        seen.add(origLabel.toLowerCase());
+        list.push(origLabel);
       }
     }
   }
 
-  if (isPlayoff) {
-    for (let i = 1; i <= 5; i++) {
-      const def = `Rájátszás ${i}. Forduló`;
-      if (!seen.has(def.toLowerCase())) {
-        seen.add(def.toLowerCase());
-        list.push(def);
+  if (!list.length) {
+    if (isPlayoff) {
+      const branchLabel = activeBranch === "also" ? "Alsóház" : "Felsőház";
+      for (let i = 1; i <= 5; i++) {
+        const def = `Rájátszás - ${i}. Forduló (${branchLabel})`;
+        if (!seen.has(def.toLowerCase())) {
+          seen.add(def.toLowerCase());
+          list.push(def);
+        }
       }
-    }
-  } else {
-    for (let i = 1; i <= 13; i++) {
-      const def = `${i}. Forduló`;
-      if (!seen.has(def.toLowerCase())) {
-        seen.add(def.toLowerCase());
-        list.push(def);
+    } else {
+      for (let i = 1; i <= 13; i++) {
+        const def = `${i}. Forduló`;
+        if (!seen.has(def.toLowerCase())) {
+          seen.add(def.toLowerCase());
+          list.push(def);
+        }
       }
     }
   }
@@ -1086,6 +1116,8 @@ function pdlUiGetPairingsForRound(roundLabel) {
     ? normTeam
     : (t => String(t || "").trim().toUpperCase());
   const targetRound = String(roundLabel || "").trim().toLowerCase();
+  const targetIsPlayoff = pdlUiIsPlayoffText(targetRound);
+  const targetBranch = pdlUiGetBranchFromText(targetRound);
   const targetNumMatch = targetRound.match(/\d+/);
   const targetNum = targetNumMatch ? Number(targetNumMatch[0]) : null;
 
@@ -1111,6 +1143,12 @@ function pdlUiGetPairingsForRound(roundLabel) {
     for (const [k, calEntry] of cachedContext.calendarByRound.entries()) {
       const keyStr = String(k || "").trim().toLowerCase();
       const entryName = String(calEntry?.forduloNev || calEntry?.nev || k || "").trim().toLowerCase();
+      const entryIsPlayoff = pdlUiIsPlayoffText(entryName) || pdlUiIsPlayoffText(keyStr);
+      if (targetIsPlayoff !== entryIsPlayoff) continue;
+
+      const entryBranch = pdlUiGetBranchFromText(entryName) || pdlUiGetBranchFromText(keyStr);
+      if (targetBranch && entryBranch && targetBranch !== entryBranch) continue;
+
       const entryNumMatch = entryName.match(/\d+/) || keyStr.match(/\d+/);
       const entryNum = entryNumMatch ? Number(entryNumMatch[0]) : (Number(calEntry?.fordulo) || null);
       const sameRound = (targetRound && (entryName === targetRound || keyStr === targetRound)) ||
@@ -1139,12 +1177,19 @@ function pdlUiGetPairProgressInfo(roundLabel, hazaiTeam, vendegTeam) {
   const h = normT(hazaiTeam);
   const v = normT(vendegTeam);
   const rLow = String(roundLabel || "").trim().toLowerCase();
+  const rIsPlayoff = pdlUiIsPlayoffText(rLow);
+  const rBranch = pdlUiGetBranchFromText(rLow);
   const rNumMatch = rLow.match(/\d+/);
   const rNum = rNumMatch ? Number(rNumMatch[0]) : null;
 
-  const sameRoundCheck = rawFord => {
+  const sameRoundCheck = (rawFord, rawTipus = "") => {
     const fLow = String(rawFord || "").trim().toLowerCase();
+    const combined = `${rawTipus || ""} ${fLow}`.trim().toLowerCase();
     if (!rLow || !fLow) return true;
+    const fIsPlayoff = pdlUiIsPlayoffText(combined);
+    if (rIsPlayoff !== fIsPlayoff) return false;
+    const fBranch = pdlUiGetBranchFromText(combined);
+    if (rBranch && fBranch && rBranch !== fBranch) return false;
     if (fLow === rLow || fLow.includes(rLow) || rLow.includes(fLow)) return true;
     const fNumMatch = fLow.match(/\d+/);
     const fNum = fNumMatch ? Number(fNumMatch[0]) : null;
@@ -1156,7 +1201,7 @@ function pdlUiGetPairProgressInfo(roundLabel, hazaiTeam, vendegTeam) {
   if (typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
     for (const m of cachedContext.baseRawMatches) {
       if (normT(m?.hazai_csapat) !== h || normT(m?.vendeg_csapat) !== v) continue;
-      if (!sameRoundCheck(m?.forduloNev || m?.fordulo)) continue;
+      if (!sameRoundCheck(m?.forduloNev || m?.fordulo, m?.tipus)) continue;
       const list = Array.isArray(m?.meccsek) ? m.meccsek : [];
       list.forEach((g, idx) => {
         if (g && pdlUiHasScore(g.eredmeny)) {
@@ -1170,7 +1215,7 @@ function pdlUiGetPairProgressInfo(roundLabel, hazaiTeam, vendegTeam) {
   for (const item of (pdlUiState.loadedSlotJsons || [])) {
     if (!item || typeof item !== "object") continue;
     if (normT(item?.hazai_csapat) !== h || normT(item?.vendeg_csapat) !== v) continue;
-    if (!sameRoundCheck(item?.fordulo || item?.forduloNev)) continue;
+    if (!sameRoundCheck(item?.fordulo || item?.forduloNev, `${item?.szakasz || ""} ${item?.ag || ""}`)) continue;
 
     if (Array.isArray(item.meccsek)) {
       item.meccsek.forEach((g, idx) => {
@@ -1188,7 +1233,11 @@ function pdlUiGetPairProgressInfo(roundLabel, hazaiTeam, vendegTeam) {
   }
 
   if (typeof pdlBlockState !== "undefined" && pdlBlockState && pdlBlockState.slots) {
-    if (normT(pdlBlockState.hazaiCsapat) === h && normT(pdlBlockState.vendegCsapat) === v && sameRoundCheck(pdlBlockState.fordulo)) {
+    if (
+      normT(pdlBlockState.hazaiCsapat) === h &&
+      normT(pdlBlockState.vendegCsapat) === v &&
+      sameRoundCheck(pdlBlockState.fordulo, `${pdlBlockState.szakasz || ""} ${pdlBlockState.ag || ""}`)
+    ) {
       for (let s = 1; s <= 12; s++) {
         const rec = pdlBlockState.slots[s];
         if (!rec) continue;
@@ -1229,10 +1278,14 @@ function pdlUiSyncExistingMatchesIntoSlots() {
   const h = normT(pdlBlockState.hazaiCsapat);
   const v = normT(pdlBlockState.vendegCsapat);
   const f = String(pdlBlockState.fordulo || "").trim().toLowerCase();
+  const fIsPlayoff = pdlBlockState.szakasz === "rajatszas" || pdlUiIsPlayoffText(f);
   if (!h || !v) return;
 
   const matchingTeamMatches = cachedContext.baseRawMatches.filter(m => {
     if (normT(m.hazai_csapat) !== h || normT(m.vendeg_csapat) !== v) return false;
+    const mRaw = `${m.tipus || ""} ${m.forduloNev || m.fordulo || ""}`.trim().toLowerCase();
+    const mIsPlayoff = pdlUiIsPlayoffText(mRaw);
+    if (fIsPlayoff !== mIsPlayoff) return false;
     const mFord = String(m.forduloNev || m.fordulo || "").trim().toLowerCase();
     if (f && mFord && mFord !== f && !mFord.includes(f) && !f.includes(mFord)) return false;
     return Array.isArray(m.meccsek) && m.meccsek.some(g => pdlUiHasScore(g?.eredmeny));
@@ -1478,17 +1531,19 @@ async function pdlUiFetchRemoteMergedIfAvailable(metaObj) {
   const h = normT(metaObj?.hazai_csapat || pdlBlockState?.hazaiCsapat || "");
   const v = normT(metaObj?.vendeg_csapat || pdlBlockState?.vendegCsapat || "");
   const f = String(metaObj?.fordulo || pdlBlockState?.fordulo || "").trim();
+  const isPlayoff = (metaObj?.szakasz || pdlBlockState?.szakasz) === "rajatszas" || pdlUiIsPlayoffText(f);
   if (!h || !v) return [];
 
   const found = [];
   if (typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
-    const existingMatches = cachedContext.baseRawMatches.filter(m =>
-      normT(m.hazai_csapat) === h &&
-      normT(m.vendeg_csapat) === v &&
-      (!f || String(m.forduloNev || m.fordulo || "").toLowerCase().includes(f.toLowerCase())) &&
-      Array.isArray(m.meccsek) &&
-      m.meccsek.some(g => pdlUiHasScore(g?.eredmeny))
-    );
+    const existingMatches = cachedContext.baseRawMatches.filter(m => {
+      if (normT(m.hazai_csapat) !== h || normT(m.vendeg_csapat) !== v) return false;
+      const mIsPlayoff = pdlUiIsPlayoffText(`${m.tipus || ""} ${m.forduloNev || m.fordulo || ""}`);
+      if (isPlayoff !== mIsPlayoff) return false;
+      return (!f || String(m.forduloNev || m.fordulo || "").toLowerCase().includes(f.toLowerCase())) &&
+        Array.isArray(m.meccsek) &&
+        m.meccsek.some(g => pdlUiHasScore(g?.eredmeny));
+    });
     for (const existingInSeason of existingMatches) {
       found.push({
         datum: existingInSeason.datum || metaObj?.datum || "2027-01-15",
@@ -2287,6 +2342,9 @@ function pdlUiBindEventsOnce(containerId) {
         if (changed) pdlUiSaveCurrentPairDraft();
         pdlBlockState.ag = nextAg;
         if (changed) {
+          pdlUiState.userPickedRound = false;
+          const openRounds = pdlUiGetAvailableRounds();
+          if (openRounds.length) pdlBlockState.fordulo = openRounds[0];
           pdlUiResetPairingSelection();
         } else {
           if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
