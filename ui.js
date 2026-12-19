@@ -899,6 +899,8 @@ function handleGearAction(action) {
     document.getElementById("confirm-reset-btn")?.addEventListener("click", () => {
       st.playoffStarted = false;
       st.playoffCleared = true;
+      st.playoffUpperTeams = [];
+      st.playoffLowerTeams = [];
       st.showBaseArchive = false;
       savePrefs();
       syncSeasonInPrefs();
