@@ -236,6 +236,35 @@ function pdlUiGetRosterForTeam(teamName) {
   return merged;
 }
 
+function pdlUiGetSubstitutedOutPlayers(side, currentBlock) {
+  const outSet = new Set();
+  const sideLineups = pdlBlockState?.lineups?.[side] || {};
+
+  for (let b = 1; b < currentBlock; b++) {
+    const prevMap = sideLineups[b] || {};
+    const nextMap = sideLineups[b + 1] || {};
+    for (const pos of [1, 2, 3]) {
+      const prevName = String(prevMap[pos] || "").trim().toLowerCase();
+      const nextName = String(nextMap[pos] || "").trim().toLowerCase();
+      if (prevName && prevName !== "???" && nextName && nextName !== prevName) {
+        outSet.add(prevName);
+      }
+    }
+  }
+
+  if (Array.isArray(pdlBlockState?.swaps)) {
+    for (const sw of pdlBlockState.swaps) {
+      if (!sw || sw.side !== side) continue;
+      const outName = String(sw.outPlayer || sw.oldPlayer || sw.from || "").trim().toLowerCase();
+      if (outName && outName !== "???") {
+        outSet.add(outName);
+      }
+    }
+  }
+
+  return outSet;
+}
+
 function pdlUiCollectUnregisteredPlayers(mergedObj, slotList = []) {
   const normT = typeof normTeam === "function"
     ? normTeam
@@ -1630,10 +1659,14 @@ function pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, autoAdvance = false) 
       .filter(name => name && name !== "???")
   );
 
+  const substitutedOutSet = bNum > 1 ? pdlUiGetSubstitutedOutPlayers(side, bNum) : new Set();
+
   const filteredRoster = roster.filter(n => {
     const clean = String(n || "").trim().toLowerCase();
     if (!clean || clean === "???") return true;
-    return !usedInOtherPositions.has(clean);
+    if (usedInOtherPositions.has(clean)) return false;
+    if (substitutedOutSet.has(clean)) return false;
+    return true;
   });
 
   const opts = [
@@ -1747,7 +1780,7 @@ function pdlUiRenderLineupAndSwaps() {
         ` : ""}
 
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
-         <span>Forduló <span style="font-weight:400;color:var(--muted,#aaa);font-size:0.75rem;"> (Lejátszott fordulók nem jelennek meg)</span></span>
+          <span>Forduló <span style="font-weight:400;color:var(--muted,#aaa);font-size:0.75rem;">(Lejátszott fordulók nem jelennek meg)</span></span>
           <button type="button" id="pdl12-fordulo-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.fordulo))}">
             <span>${pdlUiEsc(stRef.fordulo)}</span>
             <span>▾</span>
