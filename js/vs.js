@@ -50,7 +50,11 @@ function renderVs() {
   const aForm = getTeamRecentCodes(a, d.rawMatches);
 
   const formHtml = list => list.length
-    ? list.map(c => `<span class="form-dot ${c === "GY" ? "fd-gy" : (c === "V" ? "fd-v" : "fd-d")}">${c}</span>`).join("")
+    ? list.map(c => {
+      const code = String(c || "").trim().toUpperCase();
+      const cls = code === "GY" ? "fd-gy" : (code === "V" ? "fd-v" : "fd-d");
+      return `<span class="form-dot ${cls}" data-res="${esc(code)}">${esc(code)}</span>`;
+    }).join("")
     : `<span class="muted">-</span>`;
 
   const renderCol = list => list.map(p => {
