@@ -866,6 +866,41 @@ function pdlUiIsRoundFullyCompleted(roundLabel) {
   return pairs.every(p => pdlUiGetPairProgressInfo(roundLabel, p.hazai, p.vendeg).isFinished);
 }
 
+function pdlUiIsPairingFinishedOnServer(roundLabel, hazaiTeam, vendegTeam) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const h = normT(hazaiTeam);
+  const v = normT(vendegTeam);
+  if (!h || !v) return false;
+  if (typeof cachedContext === "undefined" || !Array.isArray(cachedContext.baseRawMatches)) return false;
+
+  const rLow = String(roundLabel || "").trim().toLowerCase();
+  const rNumMatch = rLow.match(/\d+/);
+  const rNum = rNumMatch ? Number(rNumMatch[0]) : null;
+  const completedSlotNums = new Set();
+
+  for (const m of cachedContext.baseRawMatches) {
+    if (normT(m?.hazai_csapat) !== h || normT(m?.vendeg_csapat) !== v) continue;
+    const fLow = String(m?.forduloNev || m?.fordulo || "").trim().toLowerCase();
+    const fNumMatch = fLow.match(/\d+/);
+    const fNum = fNumMatch ? Number(fNumMatch[0]) : null;
+    const sameRound = !rLow || !fLow || fLow === rLow || fLow.includes(rLow) || rLow.includes(fLow) ||
+      (rNum !== null && fNum !== null && rNum === fNum);
+    if (!sameRound) continue;
+
+    const list = Array.isArray(m?.meccsek) ? m.meccsek : [];
+    list.forEach((g, idx) => {
+      if (g && pdlUiHasScore(g.eredmeny)) {
+        const sNum = Number(g.reszmeccs_sorszam || g.szam) || (idx + 1);
+        if (sNum >= 1 && sNum <= 12) completedSlotNums.add(sNum);
+      }
+    });
+  }
+
+  return completedSlotNums.size >= 12;
+}
+
 function pdlUiHasRoundStarted(roundLabel) {
   if (!roundLabel) return false;
   const pairs = pdlUiGetPairingsForRound(roundLabel);
@@ -1458,8 +1493,12 @@ async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
 
   try {
     const workerRes = await pdlUiSendMergedToWorker(mergedWith2027);
-    if (slotNum) {
-      pdlUiMarkSlotsUploaded([slotNum], mergedWith2027);
+    const uploadedNums = (mergedWith2027.meccsek || [])
+      .map(g => Number(g.reszmeccs_sorszam))
+      .filter(n => n >= 1 && n <= 12);
+    if (slotNum && !uploadedNums.includes(slotNum)) uploadedNums.push(slotNum);
+    if (uploadedNums.length) {
+      pdlUiMarkSlotsUploaded(uploadedNums, mergedWith2027);
     }
     pdlUiState.uploadingSlotNum = null;
     pdlUiRefreshLeagueViews();
@@ -1566,7 +1605,7 @@ function pdlUiSeedAll12TestMatches() {
   pdlUiSaveCurrentPairDraft();
   if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
   pdlUiRefreshLeagueViews();
-  pdlUiSetStatus(`Véletlen tesztadatok betöltve mind a 12 részmeccsre (${homeWinsTarget}:${awayWinsTarget}) — letöltőablak nélkül.`);
+  pdlUiRunMergeAndUpload(null, { skipDownload: true });
 }
 
 function pdlUiSyncToLegacyScorer(slotNum) {
@@ -2346,12 +2385,12 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
       pdlBlockState.fordulo = openRounds[0];
       pdlUiSwitchPairing("", "");
     } else if (pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat) {
-      const curProg = pdlUiGetPairProgressInfo(
+      const finishedOnServer = pdlUiIsPairingFinishedOnServer(
         pdlBlockState.fordulo,
         pdlBlockState.hazaiCsapat,
         pdlBlockState.vendegCsapat
       );
-      if (curProg.isFinished) {
+      if (finishedOnServer) {
         pdlUiSwitchPairing("", "");
         pdlUiState.statusMsg = "A korábban megnyitott párosítás időközben lezárult (12/12) — válassz új párosítást.";
       }
