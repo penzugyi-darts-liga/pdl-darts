@@ -1000,9 +1000,6 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
   const baseWithTrend = attachTrend(currBase, prevBase);
 
   const hasPlayoff = !st.playoffCleared && playoffMatches.some(m => parsePair(m.papir_vegeredmeny) !== null);
-  if (!hasPlayoff) {
-    return { hasPlayoff: false, baseRows: baseWithTrend, playoffUpper: [], playoffLower: [], relegatedTeam: "" };
-  }
 
   const upperSet = new Set();
   const lowerSet = new Set();
@@ -1105,7 +1102,7 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
   const prevLower = buildBranch(lowerSet, prevPlayoff, mode);
 
   return {
-    hasPlayoff: true,
+    hasPlayoff,
     baseRows: baseWithTrend,
     playoffUpper: attachTrend(currUpper, prevUpper),
     playoffLower: attachTrend(currLower, prevLower),
