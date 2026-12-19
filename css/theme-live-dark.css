@@ -1,6 +1,6 @@
 /* css/theme-live-dark.css
- * Pénzügyi Darts Liga — Live Dark modern téma (Élő/LIVE jelvények nélkül)
- * Finom 1px üvegkeretek, alsó él-csillanások (glow flare), átmenetes szegélyek + 501 számláló.
+- Pénzügyi Darts Liga — Live Dark modern téma (Élő/LIVE jelvények nélkül)
+- Finom 1px üvegkeretek, alsó él-csillanások (glow flare), átmenetes szegélyek + 501 számláló.
  */
 
 :root {
@@ -195,19 +195,98 @@ body {
 .hub-vs       { border-color: rgba(45, 212, 191, 0.45) !important; }
 .hub-vs .pdl-hub-icon { background: rgba(20, 184, 166, 0.20) !important; color: #2dd4bf !important; }
 
-/* Darts Számláló kiemelt gomb — élénkebb korall-piros -> sötétkék -> cián */
+/* 3D Darts Számláló gomb (neon piros -> cián keret + kilógó 3D tábla) */
+.scorer-launch-banner {
+  position: relative;
+  margin: 14px 0 18px;
+  overflow: visible !important;
+}
+
 .scorer-launch-btn {
   position: relative;
-  border-radius: 14px !important;
+  width: 100%;
+  min-height: 74px;
+  padding: 14px 128px 14px 18px !important;
+  border-radius: 16px !important;
   border: 1.5px solid transparent !important;
   background:
-    linear-gradient(100deg, rgba(185, 38, 58, 0.78) 0%, rgba(28, 41, 62, 0.94) 50%, rgba(22, 78, 104, 0.88) 100%) padding-box,
-    linear-gradient(95deg, rgba(251, 113, 133, 0.92) 0%, rgba(251, 146, 60, 0.50) 45%, rgba(56, 189, 248, 0.85) 100%) border-box !important;
+    linear-gradient(115deg, rgba(160, 28, 34, 0.34) 0%, rgba(28, 36, 50, 0.88) 46%, rgba(16, 48, 66, 0.88) 100%) padding-box,
+    linear-gradient(90deg, #ff4b4b 0%, #ff6b6b 25%, #55b8d4 65%, #38e8ff 100%) border-box !important;
   color: #ffffff !important;
   box-shadow:
-    0 0 24px rgba(244, 63, 94, 0.24),
-    0 10px 24px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+    -6px 0 18px rgba(255, 65, 65, 0.32),
+    6px 0 20px rgba(56, 232, 255, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  overflow: visible !important;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.scorer-launch-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.03) 48%, transparent 48.5%);
+  pointer-events: none;
+}
+
+.scorer-launch-btn:active {
+  transform: scale(0.985);
+}
+
+.scorer-btn-content {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.scorer-btn-icon {
+  font-size: 1.45rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+.scorer-btn-text {
+  font-size: 1.12rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.scorer-btn-dartboard {
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 112px;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+}
+
+@media (max-width: 400px) {
+  .scorer-launch-btn {
+    min-height: 66px;
+    padding: 12px 110px 12px 14px !important;
+  }
+  .scorer-btn-text {
+    font-size: 0.98rem;
+  }
+  .scorer-btn-dartboard {
+    height: 98px;
+    right: -6px;
+  }
 }
 
 .start-playoff-btn {
@@ -594,8 +673,8 @@ select {
 }
 
 /* =========================================================================
- * 501-ES DARTS SZÁMLÁLÓ (scorer.css felülírásai)
- * ========================================================================= */
+- 501-ES DARTS SZÁMLÁLÓ (scorer.css felülírásai)
+- ========================================================================= */
 
 .scorer-exit-btn {
   background: linear-gradient(135deg, rgba(159, 18, 57, 0.42), rgba(76, 15, 32, 0.75)) !important;
