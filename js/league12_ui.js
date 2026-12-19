@@ -862,10 +862,14 @@ function pdlUiIsRoundFullyCompleted(roundLabel) {
 }
 
 function pdlUiGetAvailableRounds() {
+  const isPlayoff = typeof pdlBlockState !== "undefined" && pdlBlockState.szakasz === "rajatszas";
   const list = [];
   const seen = new Set();
+
   if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound) {
     for (const key of cachedContext.calendarByRound.keys()) {
+      const isKeyPlayoff = /rájátszás|rajatszas|\br\s*\d+/i.test(String(key || ""));
+      if (isPlayoff !== isKeyPlayoff) continue;
       const label = key.replace(/\b\w/g, ch => ch.toLocaleUpperCase("hu"));
       if (!seen.has(label.toLowerCase())) {
         seen.add(label.toLowerCase());
@@ -873,13 +877,25 @@ function pdlUiGetAvailableRounds() {
       }
     }
   }
-  for (let i = 1; i <= 13; i++) {
-    const def = `${i}. Forduló`;
-    if (!seen.has(def.toLowerCase())) {
-      seen.add(def.toLowerCase());
-      list.push(def);
+
+  if (isPlayoff) {
+    for (let i = 1; i <= 5; i++) {
+      const def = `Rájátszás ${i}. Forduló`;
+      if (!seen.has(def.toLowerCase())) {
+        seen.add(def.toLowerCase());
+        list.push(def);
+      }
+    }
+  } else {
+    for (let i = 1; i <= 13; i++) {
+      const def = `${i}. Forduló`;
+      if (!seen.has(def.toLowerCase())) {
+        seen.add(def.toLowerCase());
+        list.push(def);
+      }
     }
   }
+
   return list.filter(roundLabel => !pdlUiIsRoundFullyCompleted(roundLabel));
 }
 
@@ -2070,6 +2086,10 @@ function pdlUiBindEventsOnce(containerId) {
         if (pdlBlockState.szakasz === "rajatszas" && !pdlBlockState.ag) pdlBlockState.ag = "felso";
         if (pdlBlockState.szakasz === "alapszakasz") pdlBlockState.ag = "";
         if (changed) {
+          const openRounds = pdlUiGetAvailableRounds();
+          if (openRounds.length) {
+            pdlBlockState.fordulo = openRounds[0];
+          }
           pdlUiResetPairingSelection();
         } else {
           if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
@@ -2102,7 +2122,11 @@ function pdlUiBindEventsOnce(containerId) {
     }
 
     if (ev.target.closest("#pdl12-fordulo-btn")) {
-      pdlUiOpenPicker("Forduló választása", pdlUiGetAvailableRounds(), pdlBlockState.fordulo, picked => {
+      const openRounds = pdlUiGetAvailableRounds();
+      const roundItems = openRounds.length
+        ? openRounds
+        : [{ value: "", label: "Minden forduló lejátszva (12/12)", disabled: true }];
+      pdlUiOpenPicker("Forduló választása", roundItems, pdlBlockState.fordulo, picked => {
         if (!picked) return;
         const changed = pdlBlockState.fordulo !== picked;
         if (changed) pdlUiSaveCurrentPairDraft();
@@ -2276,11 +2300,26 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
 
   pdlUiResetIdleTimer();
 
-  if (typeof pdlBlockState !== "undefined" && pdlBlockState.fordulo && pdlUiIsRoundFullyCompleted(pdlBlockState.fordulo)) {
-    const openRounds = pdlUiGetAvailableRounds();
-    if (openRounds.length) {
-      pdlBlockState.fordulo = openRounds[0];
-      pdlUiSwitchPairing("", "");
+  if (typeof pdlBlockState !== "undefined") {
+    if (pdlBlockState.fordulo && pdlUiIsRoundFullyCompleted(pdlBlockState.fordulo)) {
+      const openRounds = pdlUiGetAvailableRounds();
+      if (openRounds.length) {
+        pdlBlockState.fordulo = openRounds[0];
+        pdlUiSwitchPairing("", "");
+      } else if (pdlBlockState.hazaiCsapat || pdlBlockState.vendegCsapat) {
+        pdlUiSwitchPairing("", "");
+        pdlUiState.statusMsg = "Ebben a szakaszban már minden forduló lejátszásra került (12/12).";
+      }
+    } else if (pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat) {
+      const curProg = pdlUiGetPairProgressInfo(
+        pdlBlockState.fordulo,
+        pdlBlockState.hazaiCsapat,
+        pdlBlockState.vendegCsapat
+      );
+      if (curProg.isFinished) {
+        pdlUiSwitchPairing("", "");
+        pdlUiState.statusMsg = "A korábban megnyitott párosítás időközben lezárult (12/12) — válassz új párosítást.";
+      }
     }
   }
 
