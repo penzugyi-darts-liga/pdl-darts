@@ -179,7 +179,7 @@ if (typeof st.showScorerBtn === "undefined") {
 function syncResetPlayoffMenuItem() {
   const resetBtn = document.querySelector('.gear-item[data-gaction="reset-playoff"]');
   if (!resetBtn) return;
-  const hasActivePlayoff = Boolean(st.data?.teamStandings?.hasPlayoff) && !Boolean(st.playoffCleared);
+  const hasActivePlayoff = (Boolean(st.data?.teamStandings?.hasPlayoff) || Boolean(st.playoffStarted)) && !Boolean(st.playoffCleared);
   resetBtn.classList.toggle("hidden-item", !hasActivePlayoff);
 }
 
@@ -194,7 +194,7 @@ function hasPlayoffRoundsInMatches() {
 function isRegularSeasonFinished() {
   const d = st.data;
   if (!d || !d.teamStandings) return false;
-  if (d.teamStandings.hasPlayoff) return false;
+  if (d.teamStandings.hasPlayoff || (Boolean(st.playoffStarted) && !Boolean(st.playoffCleared))) return false;
 
   const baseRows = d.teamStandings.baseRows || [];
   if (!baseRows.length) return false;
@@ -233,6 +233,7 @@ function getPlayoffModeDescription(chosenMode) {
 
 function applyChosenPlayoffMode(chosenMode) {
   st.playoffMode = chosenMode;
+  st.playoffStarted = true;
   st.playoffCleared = false;
   st.showBaseArchive = false;
   savePrefs();
@@ -896,6 +897,7 @@ function handleGearAction(action) {
     );
     document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
     document.getElementById("confirm-reset-btn")?.addEventListener("click", () => {
+      st.playoffStarted = false;
       st.playoffCleared = true;
       st.showBaseArchive = false;
       savePrefs();
