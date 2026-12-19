@@ -1,146 +1,2141 @@
-let currentRoundOptions = [];
+// js/league12_ui.js
+// Önáló UI-réteg a 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), blokkhatári cserés,
+// "???" hiányzó játékos (2:0), "+ Új játékos megadása..." + nem nevezett játékos figyelmeztetés,
+// kilépéskor és 5 perc inaktivitás után PIN-zárolós, valamint JSON-összefűzős funkciókhoz.
+// Visszafelé kompatibilis: nem írja felül a meglévő nézeteket és adatbetöltést.
 
-function openCompactRoundModal() {
-  const optionsHtml = [`<button type="button" class="compact-round-option ${!st.matchRound ? "active" : ""}" data-pick-round=""><span>Összes forduló</span><span>${!st.matchRound ? "✓" : ""}</span></button>`]
-    .concat(currentRoundOptions.map(rn => `
-      <button type="button" class="compact-round-option ${st.matchRound === rn ? "active" : ""}" data-pick-round="${esc(rn)}">
-        <span>${esc(formatShortRoundHeader(rn))}</span>
-        <span>${st.matchRound === rn ? "✓" : ""}</span>
-      </button>
-    `)).join("");
+const PDL_UI_CFG = Object.freeze({
+  defaultContainerId: "pdl-league12-root",
+  mergedStorageKey: "pdl_merged_12_latest_v1",
+  uploadedSlotsKey: "pdl_uploaded_slot_jsons_v1",
+  uploadedSlotBadgesKey: "pdl_uploaded_slot_badges_v1",
+  customRosterKey: "pdl_custom_team_players_2027_v1",
+  workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
+  selectionHoldMs: 500,
+  maxSwapsPerTeamPerMatch: 2,
+  idleTimeoutMs: 5 * 60 * 1000
+});
 
-  openModal("Forduló választása", `<div class="compact-round-scroll">${optionsHtml}</div>`, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
-  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
-  document.querySelectorAll("[data-pick-round]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      st.matchRound = btn.dataset.pickRound || "";
-      st.expandedMatchKey = null;
-      closeModal();
-      renderMatches();
-    });
-  });
+const PDL_UI_PICK_CACHE = new Map();
+let pdlUiPickSeq = 0;
+let pdlUiIdleTimerId = null;
+
+function pdlUiLoadCustomRosterMap() {
+  try {
+    const raw = localStorage.getItem(PDL_UI_CFG.customRosterKey);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === "object" ? obj : {};
+  } catch {
+    return {};
+  }
 }
 
-function renderMatches() {
-  const mOut = document.getElementById("matches-out");
-  const rLbl = document.getElementById("matches-round-label");
-  const branchChipsEl = document.getElementById("matches-branch-chips");
-  const d = st.data;
-  if (!d) return;
+function pdlUiSaveCustomRosterMap(mapObj) {
+  try {
+    localStorage.setItem(PDL_UI_CFG.customRosterKey, JSON.stringify(mapObj || {}));
+  } catch {}
+}
 
-  const showAvg = isThreeDartAvgEnabled();
+function pdlUiGetTeamCustomPlayers(teamName) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const t = normT(teamName);
+  if (!t) return [];
+  const mapObj = pdlUiState.customPlayersByTeam || {};
+  const arr = Array.isArray(mapObj[t]) ? mapObj[t] : [];
+  return arr.filter(x => x && typeof x === "object" && x.nev);
+}
 
-  const allRaw = [...(d.rawMatches || [])].sort((a, b) =>
-    (getRoundSortKey(b.forduloNev, b.fordulo) - getRoundSortKey(a.forduloNev, a.fordulo)) ||
-    String(b.datum || "").localeCompare(String(a.datum || ""))
-  );
+function pdlUiAddCustomPlayerToTeam(teamName, playerData) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const t = normT(teamName);
+  const cleanName = String(playerData?.nev || "").trim();
+  if (!t || !cleanName) return null;
 
-  const hasPlayoffBranches = allRaw.some(m => {
-    const tip = String(m.tipus || "").toLowerCase();
-    const fn = String(m.forduloNev || "").toLowerCase();
-    return tip.includes("felso") || tip.includes("also") || fn.includes("felsőház") || fn.includes("alsóház");
-  });
+  const entry = {
+    nev: cleanName,
+    becenev: String(playerData?.becenev || "").trim() || cleanName.split(/\s+/).slice(-1)[0] || cleanName,
+    csapat: t,
+    nem: String(playerData?.nem || "").trim() || "Ismeretlen",
+    nem_nevezett: true,
+    hozzaadva: new Date().toISOString()
+  };
 
-  if (branchChipsEl) {
-    branchChipsEl.style.display = hasPlayoffBranches ? "" : "none";
+  const nextMap = { ...(pdlUiState.customPlayersByTeam || {}) };
+  const curList = Array.isArray(nextMap[t]) ? [...nextMap[t]] : [];
+  const exists = curList.some(item => String(item?.nev || "").trim().toLowerCase() === cleanName.toLowerCase());
+  if (!exists) {
+    curList.push(entry);
+    nextMap[t] = curList;
+    pdlUiState.customPlayersByTeam = nextMap;
+    pdlUiSaveCustomRosterMap(nextMap);
   }
 
-  if (!hasPlayoffBranches && st.matchBranch !== "all") {
-    st.matchBranch = "all";
-    branchChipsEl?.querySelectorAll(".m-chip").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.mbranch === "all");
+  if (typeof cachedContext !== "undefined" && cachedContext.teamRosterMap instanceof Map) {
+    const rosterSet = cachedContext.teamRosterMap.get(t);
+    if (rosterSet && typeof rosterSet.add === "function") {
+      rosterSet.add(cleanName);
+    } else {
+      cachedContext.teamRosterMap.set(t, new Set([cleanName]));
+    }
+  }
+
+  return entry;
+}
+
+function pdlUiGetRosterForTeam(teamName) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const t = normT(teamName);
+  const baseRoster = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(t) : [];
+  const customNames = pdlUiGetTeamCustomPlayers(t).map(x => x.nev);
+  const merged = [];
+  const seen = new Set();
+
+  for (const name of [...(Array.isArray(baseRoster) ? baseRoster : []), ...customNames]) {
+    const n = String(name || "").trim();
+    if (!n || n === "???") continue;
+    const low = n.toLowerCase();
+    if (seen.has(low)) continue;
+    seen.add(low);
+    merged.push(n);
+  }
+
+  merged.sort((a, b) => a.localeCompare(b, "hu"));
+  merged.push("???");
+  return merged;
+}
+
+function pdlUiCollectUnregisteredPlayers(mergedObj, slotList = []) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const hTeam = normT(mergedObj?.hazai_csapat || pdlBlockState?.hazaiCsapat || "");
+  const vTeam = normT(mergedObj?.vendeg_csapat || pdlBlockState?.vendegCsapat || "");
+
+  const officialSet = new Set();
+  for (const teamKey of [hTeam, vTeam]) {
+    if (!teamKey) continue;
+    const baseList = typeof pdlGetTeamRoster === "function" ? pdlGetTeamRoster(teamKey) : [];
+    for (const p of (Array.isArray(baseList) ? baseList : [])) {
+      const clean = String(p || "").trim().toLowerCase();
+      if (clean && clean !== "???") officialSet.add(`${teamKey}|${clean}`);
+    }
+  }
+
+  const customEntries = [
+    ...pdlUiGetTeamCustomPlayers(hTeam),
+    ...pdlUiGetTeamCustomPlayers(vTeam)
+  ];
+  const customByKey = new Map();
+  for (const c of customEntries) {
+    customByKey.set(`${normT(c.csapat)}|${String(c.nev || "").trim().toLowerCase()}`, c);
+  }
+
+  const foundMap = new Map();
+  const addCandidate = (rawName, rawTeam, slotNum) => {
+    const pName = String(rawName || "").trim();
+    if (!pName || pName === "???") return;
+    const pTeam = normT(rawTeam) || hTeam || vTeam || "";
+    const key = `${pTeam}|${pName.toLowerCase()}`;
+    if (officialSet.has(key)) return;
+
+    const customMeta = customByKey.get(key) || {};
+    const existing = foundMap.get(key) || {
+      nev: pName,
+      becenev: customMeta.becenev || pName.split(/\s+/).slice(-1)[0] || pName,
+      csapat: pTeam,
+      nem: customMeta.nem || "Ismeretlen",
+      nem_nevezett: true,
+      reszmeccsek: [],
+      figyelmeztetes: `Figyelem: ${pName} még nem szerepelt a hivatalos névsorban (${pTeam || "ismeretlen csapat"}), felvétele a 2027/jatekosok.json listába ellenőrizendő.`
+    };
+    const sNum = Number(slotNum) || 0;
+    if (sNum >= 1 && sNum <= 12 && !existing.reszmeccsek.includes(sNum)) {
+      existing.reszmeccsek.push(sNum);
+      existing.reszmeccsek.sort((a, b) => a - b);
+    }
+    foundMap.set(key, existing);
+  };
+
+  for (const g of (Array.isArray(mergedObj?.meccsek) ? mergedObj.meccsek : [])) {
+    const sNum = Number(g?.reszmeccs_sorszam) || 0;
+    for (const hName of String(g?.hazai || "").split("&").map(x => x.trim()).filter(Boolean)) {
+      addCandidate(hName, hTeam, sNum);
+    }
+    for (const vName of String(g?.vendeg || "").split("&").map(x => x.trim()).filter(Boolean)) {
+      addCandidate(vName, vTeam, sNum);
+    }
+  }
+
+  for (const stRow of (Array.isArray(mergedObj?.statisztikak) ? mergedObj.statisztikak : [])) {
+    addCandidate(stRow?.nev, stRow?.csapat, 0);
+  }
+
+  for (const sl of (Array.isArray(slotList) ? slotList : [])) {
+    const sNum = Number(sl?.reszmeccs_sorszam) || 0;
+    for (const pName of (sl?.h_jatekosok || [])) addCandidate(pName, sl?.hazai_csapat || hTeam, sNum);
+    for (const pName of (sl?.v_jatekosok || [])) addCandidate(pName, sl?.vendeg_csapat || vTeam, sNum);
+  }
+
+  return Array.from(foundMap.values());
+}
+
+function pdlUiLoadUploadedJsons() {
+  try {
+    const raw = localStorage.getItem(PDL_UI_CFG.uploadedSlotsKey);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function pdlUiSaveUploadedJsons(list) {
+  try {
+    localStorage.setItem(PDL_UI_CFG.uploadedSlotsKey, JSON.stringify(list || []));
+  } catch {}
+}
+
+function pdlUiLoadSavedMergedPreview() {
+  try {
+    const raw = localStorage.getItem(PDL_UI_CFG.mergedStorageKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function pdlUiLoadUploadedSlotBadges() {
+  try {
+    const raw = localStorage.getItem(PDL_UI_CFG.uploadedSlotBadgesKey);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === "object" ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+function pdlUiSaveUploadedSlotBadges(mapObj) {
+  try {
+    localStorage.setItem(PDL_UI_CFG.uploadedSlotBadgesKey, JSON.stringify(mapObj || {}));
+  } catch {}
+}
+
+function pdlUiGetCurrentMatchContextKey(metaOverride = null) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const stRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : {};
+  const szakasz = String(metaOverride?.szakasz || stRef.szakasz || "alapszakasz").trim().toLowerCase();
+  const ag = szakasz === "rajatszas" ? String(metaOverride?.ag || stRef.ag || "felso").trim().toLowerCase() : "";
+  const fordulo = String(metaOverride?.fordulo || stRef.fordulo || "").trim().toLowerCase();
+  const hazai = normT(metaOverride?.hazai_csapat || stRef.hazaiCsapat || "");
+  const vendeg = normT(metaOverride?.vendeg_csapat || stRef.vendegCsapat || "");
+  return `${szakasz}|${ag}|${fordulo}|${hazai}|${vendeg}`;
+}
+
+function pdlUiIsSlotUploaded(slotNum, metaOverride = null) {
+  const key = pdlUiGetCurrentMatchContextKey(metaOverride);
+  const doneList = pdlUiState.uploadedSlotBadges?.[key];
+  return Array.isArray(doneList) && doneList.includes(Number(slotNum));
+}
+
+function pdlUiMarkSlotsUploaded(slotNums, metaOverride = null) {
+  const key = pdlUiGetCurrentMatchContextKey(metaOverride);
+  const prevMap = { ...(pdlUiState.uploadedSlotBadges || {}) };
+  const prevSet = new Set((Array.isArray(prevMap[key]) ? prevMap[key] : []).map(Number));
+  for (const n of (Array.isArray(slotNums) ? slotNums : [slotNums])) {
+    const num = Number(n);
+    if (num >= 1 && num <= 12) prevSet.add(num);
+  }
+  prevMap[key] = Array.from(prevSet).sort((a, b) => a - b);
+  pdlUiState.uploadedSlotBadges = prevMap;
+  pdlUiSaveUploadedSlotBadges(prevMap);
+}
+
+function pdlUiCountTeamSwaps(side) {
+  const stRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : null;
+  if (!stRef || !stRef.lineups || !stRef.lineups[side]) return 0;
+
+  if (Array.isArray(stRef.swaps) && stRef.swaps.length) {
+    return stRef.swaps.filter(s => s && s.side === side).length;
+  }
+
+  const base1 = stRef.lineups[side][1] || {};
+  let swapCount = 0;
+
+  for (const bNum of [2, 3]) {
+    const bMap = stRef.lineups[side][bNum] || {};
+    for (const pos of [1, 2, 3]) {
+      const baseVal = String(base1[pos] || "").trim();
+      const curVal = String(bMap[pos] || "").trim();
+      if (bNum === 2) {
+        if (curVal && baseVal && curVal !== baseVal) {
+          swapCount += 1;
+        }
+      } else if (bNum === 3) {
+        const b2Val = String((stRef.lineups[side][2] || {})[pos] || "").trim();
+        const refVal = b2Val || baseVal;
+        if (curVal && refVal && curVal !== refVal) {
+          swapCount += 1;
+        }
+      }
+    }
+  }
+
+  return swapCount;
+}
+
+function pdlUiCanSwapInSlot(side, blockNum, pos, curVal) {
+  if (blockNum <= 1) return true;
+  const swapCount = pdlUiCountTeamSwaps(side);
+  const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
+    ? pdlIsPositionLockedAtBlock(side, 3, pos)
+    : false;
+  if (isLocked) return false;
+  const baseVal = String((pdlBlockState?.lineups?.[side]?.[1] || {})[pos] || "").trim();
+  const isModifyingExistingSwap = Boolean(curVal && baseVal && String(curVal).trim() !== baseVal);
+  if (swapCount >= PDL_UI_CFG.maxSwapsPerTeamPerMatch && !isModifyingExistingSwap) {
+    return false;
+  }
+  return true;
+}
+
+function pdlUiClearAllLocalMatchData() {
+  const matchKeys = [
+    "pdl_league12_blocks_state_v1",
+    "pdl_league12_matchup_archive_v1",
+    "pdl_merged_12_latest_v1",
+    "pdl_uploaded_slot_jsons_v1",
+    "pdl_uploaded_slot_badges_v1",
+    "pdl_scorer_live_state_v1",
+    "pdl_scorer_saved_matchups_v1"
+  ];
+  try {
+    for (const k of matchKeys) {
+      localStorage.removeItem(k);
+    }
+  } catch {}
+
+  pdlUiState.mergedPreview = null;
+  pdlUiState.loadedSlotJsons = [];
+  pdlUiState.uploadedSlotBadges = {};
+  pdlUiState.uploadingSlotNum = null;
+
+  if (typeof pdlBlockState !== "undefined") {
+    pdlBlockState.hazaiCsapat = "";
+    pdlBlockState.vendegCsapat = "";
+    pdlBlockState.activeSlot = 1;
+    pdlBlockState.slots = {};
+    if (typeof pdlCreateEmptyLineups === "function") {
+      pdlBlockState.lineups = pdlCreateEmptyLineups();
+    }
+    if (typeof pdlCreateEmptyLockedPositions === "function") {
+      pdlBlockState.lockedPositions = pdlCreateEmptyLockedPositions();
+    }
+  }
+
+  pdlUiSetStatus("Minden helyi teszt- és meccsadat törölve (a program beállításai megmaradtak).");
+}
+
+function pdlUiResetPairingSelection() {
+  if (typeof pdlOnTeamOrRoundChanged === "function") {
+    pdlOnTeamOrRoundChanged(null, null);
+  }
+  if (typeof pdlBlockState !== "undefined") {
+    pdlBlockState.hazaiCsapat = "";
+    pdlBlockState.vendegCsapat = "";
+    pdlBlockState.activeSlot = 1;
+    pdlBlockState.slots = {};
+    if (typeof pdlCreateEmptyLineups === "function") {
+      pdlBlockState.lineups = pdlCreateEmptyLineups();
+    }
+    if (typeof pdlCreateEmptyLockedPositions === "function") {
+      pdlBlockState.lockedPositions = pdlCreateEmptyLockedPositions();
+    }
+    if (typeof pdlRefreshPendingSlots === "function") {
+      pdlRefreshPendingSlots();
+    }
+    if (typeof pdlPersistBlockState === "function") {
+      pdlPersistBlockState();
+    }
+    if (typeof pdlTouchActivity === "function") {
+      pdlTouchActivity(pdlBlockState);
+    }
+  }
+}
+
+const pdlUiState = {
+  containerId: PDL_UI_CFG.defaultContainerId,
+  sessionUnlocked: false,
+  pinInput: "",
+  pinError: "",
+  statusMsg: "",
+  uploadingSlotNum: null,
+  mergedPreview: pdlUiLoadSavedMergedPreview(),
+  loadedSlotJsons: pdlUiLoadUploadedJsons(),
+  uploadedSlotBadges: pdlUiLoadUploadedSlotBadges(),
+  customPlayersByTeam: pdlUiLoadCustomRosterMap(),
+  openBlocks: { 1: true, 2: false, 3: false },
+  scorerBridge: null,
+  _bound: false
+};
+
+window.pdlRegisterScorerBridge = function pdlRegisterScorerBridge(bridgeObj) {
+  pdlUiState.scorerBridge = bridgeObj && typeof bridgeObj === "object" ? bridgeObj : null;
+};
+
+function pdlUiEsc(val) {
+  if (typeof esc === "function") return esc(val);
+  return String(val || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function pdlUiIsUnlocked() {
+  if (!pdlUiState.sessionUnlocked) return false;
+  if (typeof pdlPinState !== "undefined") return Boolean(pdlPinState.unlocked);
+  return true;
+}
+
+function pdlUiClearIdleTimer() {
+  if (pdlUiIdleTimerId !== null) {
+    clearTimeout(pdlUiIdleTimerId);
+    pdlUiIdleTimerId = null;
+  }
+}
+
+function pdlUiResetIdleTimer() {
+  pdlUiClearIdleTimer();
+  if (!pdlUiIsUnlocked()) return;
+  pdlUiIdleTimerId = setTimeout(() => {
+    pdlUiIdleTimerId = null;
+    pdlUiLockOnLeave();
+    const host = document.getElementById(pdlUiState.containerId);
+    if (host && host.offsetParent !== null) {
+      pdlRenderLeague12UI(pdlUiState.containerId);
+    }
+  }, PDL_UI_CFG.idleTimeoutMs);
+}
+
+function pdlUiLockOnLeave() {
+  pdlUiClearIdleTimer();
+  pdlUiState.sessionUnlocked = false;
+  pdlUiState.pinInput = "";
+  pdlUiState.pinError = "";
+  if (typeof pdlPinState !== "undefined") {
+    pdlPinState.unlocked = false;
+  }
+  if (typeof pdlLockNow === "function") {
+    try { pdlLockNow(); } catch {}
+  }
+}
+
+function pdlUiSetStatus(msg) {
+  pdlUiState.statusMsg = String(msg || "");
+  pdlRenderLeague12UI(pdlUiState.containerId);
+}
+
+function pdlUiRefreshLeagueViews() {
+  if (typeof recomputeAndRenderAll === "function") {
+    recomputeAndRenderAll();
+    return;
+  }
+  if (typeof renderHome === "function") renderHome();
+  if (typeof renderCsapat === "function") renderCsapat();
+  if (typeof renderMatches === "function") renderMatches();
+  if (typeof renderRanglista === "function") renderRanglista();
+  if (typeof renderRekord === "function") renderRekord();
+  if (typeof renderVs === "function") renderVs();
+  if (typeof renderSchedule === "function") renderSchedule();
+}
+
+function pdlUiClearBrowserSelection() {
+  try {
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
+  } catch {}
+}
+
+function pdlUiGetPickerBtnStyle(hasSelection, extraCss = "") {
+  const activeHighlight = hasSelection
+    ? "border-color:var(--accent,#8b4513);background:rgba(139,69,19,0.12);"
+    : "";
+  return `box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#555));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;font-weight:700;cursor:pointer;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${activeHighlight}${extraCss}`;
+}
+
+function pdlUiApplyListHighlight(btn) {
+  const list = btn.parentElement;
+  if (list) {
+    list.querySelectorAll(".compact-round-option").forEach(el => {
+      if (el.dataset.pdl12Disabled === "1") return;
+      el.classList.remove("active");
+      el.style.background = "";
+      el.style.borderLeft = "";
+      el.style.fontWeight = "";
+      const mark = el.querySelector("[data-pdl12-mark]");
+      if (mark) mark.textContent = "";
     });
   }
+  btn.classList.add("active");
+  btn.style.background = "rgba(139,69,19,0.2)";
+  btn.style.borderLeft = "4px solid var(--accent,#8b4513)";
+  btn.style.fontWeight = "900";
+  const mark = btn.querySelector("[data-pdl12-mark]");
+  if (mark) mark.textContent = "✓ Kiválasztva";
+  pdlUiClearBrowserSelection();
+}
 
-  let branchFiltered = allRaw;
-  if (hasPlayoffBranches && st.matchBranch === "upper") {
-    branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("felso") || String(m.forduloNev || "").toLowerCase().includes("felsőház"));
-  } else if (hasPlayoffBranches && st.matchBranch === "lower") {
-    branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("also") || String(m.forduloNev || "").toLowerCase().includes("alsóház"));
-  }
+function pdlUiOpenPicker(title, items, currentValue, onSelect) {
+  pdlUiClearBrowserSelection();
+  if (typeof openModal === "function") {
+    const optionsHtml = items.map((it, idx) => {
+      const val = typeof it === "string" ? it : it.value;
+      const lbl = typeof it === "string" ? it : it.label;
+      const badgeText = typeof it === "object" && it && it.badge ? String(it.badge) : "";
+      const isDisabled = Boolean(typeof it === "object" && it && it.disabled);
+      const isSpecial = Boolean(typeof it === "object" && it && it.special);
+      const isSel = !isDisabled && !isSpecial && String(val) === String(currentValue) && String(val) !== "";
 
-  const roundNames = Array.from(new Set(branchFiltered.map(m => String(m.forduloNev || "Forduló").trim())));
-  currentRoundOptions = roundNames;
-  const prevR = st.matchRound && roundNames.includes(st.matchRound) ? st.matchRound : "";
-  st.matchRound = prevR;
-  if (rLbl) {
-    rLbl.textContent = st.matchRound ? formatShortRoundHeader(st.matchRound) : "Összes forduló";
-  }
+      const extraStyle = isDisabled
+        ? "opacity:0.52;cursor:not-allowed;background:rgba(128,128,128,0.08);"
+        : (isSpecial
+          ? "background:rgba(33,150,243,0.14);border-left:4px solid var(--accent,#2196f3);font-weight:800;"
+          : (isSel
+            ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent,#8b4513);font-weight:900;"
+            : ""));
 
-  const finalMatches = st.matchRound
-    ? branchFiltered.filter(m => String(m.forduloNev || "Forduló").trim() === st.matchRound)
-    : branchFiltered;
+      const rightText = badgeText || (isSel ? "✓ Kiválasztva" : "");
+      const rightColor = isDisabled ? "var(--muted,#888)" : "var(--accent,#8b4513)";
 
-  if (!mOut) return;
+      return `
+        <button type="button"
+          class="compact-round-option ${isSel ? "active" : ""}"
+          data-pdl12-pick-idx="${idx}"
+          data-pdl12-disabled="${isDisabled ? "1" : "0"}"
+          ${isDisabled ? 'aria-disabled="true"' : ""}
+          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${extraStyle}">
+          <span>${pdlUiEsc(lbl)}</span>
+          <span data-pdl12-mark="1" style="font-weight:${isDisabled ? "700" : "900"};color:${rightColor};">${pdlUiEsc(rightText)}</span>
+        </button>
+      `;
+    }).join("");
 
-  if (!finalMatches.length) {
-    mOut.innerHTML = `<div class="muted">Nincs megjeleníthető mérkőzés.</div>`;
+    openModal(
+      pdlUiEsc(title),
+      `<div class="compact-round-scroll" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
+      `<button type="button" class="btn-secondary" id="pdl12-modal-close" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">Bezár</button>`
+    );
+
+    const modalRoot = document.getElementById("modal-box") || document.getElementById("modal-backdrop") || document;
+    const closeBtn = modalRoot.querySelector("#pdl12-modal-close");
+    if (closeBtn && typeof closeModal === "function") {
+      closeBtn.onclick = ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        pdlUiClearBrowserSelection();
+        closeModal();
+      };
+    }
+
+    modalRoot.querySelectorAll("[data-pdl12-pick-idx]").forEach(btn => {
+      if (btn.getAttribute("data-pdl12-disabled") === "1") {
+        btn.addEventListener("pointerdown", ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          pdlUiClearBrowserSelection();
+        });
+        btn.addEventListener("click", ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          pdlUiClearBrowserSelection();
+        });
+        return;
+      }
+
+      let committed = false;
+      let pointerStarted = false;
+      let startY = 0;
+      let moved = false;
+
+      const markPressed = ev => {
+        pdlUiClearBrowserSelection();
+        pointerStarted = true;
+        moved = false;
+        startY = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
+      };
+
+      const trackMove = ev => {
+        if (!pointerStarted) return;
+        const y = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
+        if (Math.abs(y - startY) > 10) moved = true;
+      };
+
+      const commitChoice = ev => {
+        if (committed) return;
+        if (pointerStarted && moved) {
+          pointerStarted = false;
+          return;
+        }
+        committed = true;
+        pointerStarted = false;
+        ev.preventDefault();
+        ev.stopPropagation();
+        pdlUiApplyListHighlight(btn);
+        const idx = Number(btn.getAttribute("data-pdl12-pick-idx"));
+        const chosen = items[idx];
+        const pickedVal = typeof chosen === "string" ? chosen : (chosen?.value ?? "");
+        setTimeout(() => {
+          if (typeof closeModal === "function") closeModal();
+          onSelect(pickedVal);
+        }, PDL_UI_CFG.selectionHoldMs);
+      };
+
+      btn.addEventListener("pointerdown", markPressed);
+      btn.addEventListener("pointermove", trackMove);
+      btn.addEventListener("pointerup", commitChoice);
+      btn.addEventListener("click", ev => {
+        if (pointerStarted) return;
+        commitChoice(ev);
+      });
+    });
     return;
   }
 
-  const grouped = new Map();
-  for (const m of finalMatches) {
-    const rn = String(m.forduloNev || "Forduló").trim();
-    if (!grouped.has(rn)) grouped.set(rn, []);
-    grouped.get(rn).push(m);
+  const fallback = prompt(`${title}\n${items.map(i => (typeof i === "string" ? i : i.label)).join(", ")}`, currentValue || "");
+  if (fallback !== null) onSelect(fallback);
+}
+
+function pdlUiOpenNewPlayerModal(teamName, onAdded) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const teamClean = normT(teamName || "");
+
+  if (!teamClean) {
+    pdlUiSetStatus("Előbb válassz csapatot, mielőtt új játékost adsz hozzá.");
+    return;
   }
 
-  let html = "";
-  grouped.forEach((items, rn) => {
-    html += `<div class="round-group-title">${esc(formatShortRoundHeader(rn))}</div>`;
-    items.forEach((m, idx) => {
-      const mKey = `${rn}__${idx}__${m.hazai_csapat}__${m.vendeg_csapat}`;
-      const isOpen = st.expandedMatchKey === mKey;
-      const hName = normTeam(m.hazai_csapat);
-      const vName = normTeam(m.vendeg_csapat);
-      const resStr = String(m.papir_vegeredmeny || "-").replace(/\s*:\s*/, " : ");
-
-      const subRows = (m.meccsek || []).map(g => {
-        const isPair = isPairName(g.hazai) || isPairName(g.vendeg);
-        const pr = parsePair(g.eredmeny);
-        const hWin = pr ? pr.a > pr.b : false;
-        const vWin = pr ? pr.b > pr.a : false;
-        const hLines = String(g.hazai || "").split(/[-–—−/&]/).map(x => normName(x)).filter(Boolean);
-        const vLines = String(g.vendeg || "").split(/[-–—−/&]/).map(x => normName(x)).filter(Boolean);
-        const ha = Number(g.h_atlag || 0);
-        const va = Number(g.v_atlag || 0);
-
-        return `
-          <div class="mc-sub-row ${isPair ? "pair" : ""}">
-            <div class="mc-p-home">
-              ${hLines.map(l => `<div class="mc-p-line ${hWin ? "win" : ""}">${esc(l)}</div>`).join("")}
-              ${showAvg && !isPair && ha > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(ha)}</div>` : ""}
-            </div>
-            <div class="mc-sub-score">${esc(g.eredmeny || "")}</div>
-            <div class="mc-p-away">
-              ${vLines.map(l => `<div class="mc-p-line ${vWin ? "win" : ""}">${esc(l)}</div>`).join("")}
-              ${showAvg && !isPair && va > 0 ? `<div class="mc-p-avg">Átl: ${fmtAvg(va)}</div>` : ""}
-            </div>
+  if (typeof openModal === "function") {
+    openModal(
+      `+ Új játékos megadása (${teamClean})`,
+      `
+        <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
+          <div style="font-size:0.82rem;color:var(--muted,#aaa);">
+            A név bekerül a csapat aktuális névsorába, és a feltöltött JSON-ban figyelmeztetés + <strong>nem_nevezett_jatekosok</strong> jelzés is lesz róla.
           </div>
-        `;
-      }).join("");
-
-      html += `
-        <div class="match-card" data-mkey="${esc(mKey)}">
-          <div class="match-card-top">
-            <div class="mc-home">${esc(hName)}</div>
-            <div class="mc-score-box">${esc(resStr)}</div>
-            <div class="mc-away">${esc(vName)}</div>
-            <div class="mc-arrow">${isOpen ? "▴" : "▾"}</div>
-          </div>
-          ${isOpen ? `<div class="match-card-body">${subRows || `<div class="muted">Nincs adat.</div>`}</div>` : ""}
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+            <span>Teljes név *</span>
+            <input id="pdl12-new-player-name" type="text" placeholder="pl. Nagy Péter"
+              style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+            <span>Becenév (opcionális)</span>
+            <input id="pdl12-new-player-nick" type="text" placeholder="pl. Peti"
+              style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+            <span>Nem (opcionális)</span>
+            <select id="pdl12-new-player-gender"
+              style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
+              <option value="Ismeretlen">— Nem megadva —</option>
+              <option value="Férfi">Férfi</option>
+              <option value="Női">Női</option>
+            </select>
+          </label>
+          <div id="pdl12-new-player-err" style="color:#ef5350;font-size:0.82rem;min-height:16px;"></div>
         </div>
-      `;
+      `,
+      `
+        <button type="button" class="btn-secondary" id="pdl12-new-player-cancel">Mégse</button>
+        <button type="button" id="pdl12-new-player-save"
+          style="padding:8px 14px;border-radius:8px;border:none;background:var(--accent,#2196f3);color:#fff;font-weight:700;cursor:pointer;">
+          Hozzáadás
+        </button>
+      `
+    );
+
+    const modalRoot = document.getElementById("modal-box") || document.getElementById("modal-backdrop") || document;
+    const cancelBtn = modalRoot.querySelector("#pdl12-new-player-cancel");
+    const saveBtn = modalRoot.querySelector("#pdl12-new-player-save");
+    const nameInp = modalRoot.querySelector("#pdl12-new-player-name");
+    const nickInp = modalRoot.querySelector("#pdl12-new-player-nick");
+    const genderSel = modalRoot.querySelector("#pdl12-new-player-gender");
+    const errEl = modalRoot.querySelector("#pdl12-new-player-err");
+
+    if (nameInp) setTimeout(() => nameInp.focus(), 50);
+
+    if (cancelBtn && typeof closeModal === "function") {
+      cancelBtn.onclick = ev => {
+        ev.preventDefault();
+        closeModal();
+      };
+    }
+
+    if (saveBtn) {
+      saveBtn.onclick = ev => {
+        ev.preventDefault();
+        const nev = String(nameInp?.value || "").trim();
+        if (!nev) {
+          if (errEl) errEl.textContent = "Add meg a játékos nevét.";
+          return;
+        }
+        const created = pdlUiAddCustomPlayerToTeam(teamClean, {
+          nev,
+          becenev: String(nickInp?.value || "").trim(),
+          nem: String(genderSel?.value || "Ismeretlen").trim()
+        });
+        if (typeof closeModal === "function") closeModal();
+        if (created && typeof onAdded === "function") {
+          onAdded(created.nev);
+        }
+      };
+    }
+    return;
+  }
+
+  const typedName = prompt(`Új játékos neve (${teamClean}):`);
+  if (!typedName || !typedName.trim()) return;
+  const created = pdlUiAddCustomPlayerToTeam(teamClean, { nev: typedName.trim() });
+  if (created && typeof onAdded === "function") {
+    onAdded(created.nev);
+  }
+}
+
+function pdlUiGetAvailableTeams() {
+  const set = new Set();
+  if (typeof cachedContext !== "undefined" && cachedContext.teamRosterMap) {
+    for (const k of cachedContext.teamRosterMap.keys()) {
+      const clean = typeof normTeam === "function" ? normTeam(k) : String(k || "").toUpperCase();
+      if (clean) set.add(clean);
+    }
+  }
+  if (typeof FULL_TEAM_DISPLAY_MAP !== "undefined") {
+    for (const k of Object.keys(FULL_TEAM_DISPLAY_MAP)) set.add(k);
+  }
+  if (typeof pdlBlockState !== "undefined") {
+    if (pdlBlockState.hazaiCsapat) set.add(pdlBlockState.hazaiCsapat);
+    if (pdlBlockState.vendegCsapat) set.add(pdlBlockState.vendegCsapat);
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, "hu"));
+}
+
+function pdlUiGetAvailableRounds() {
+  const list = [];
+  const seen = new Set();
+  if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound) {
+    for (const key of cachedContext.calendarByRound.keys()) {
+      const label = key.replace(/\b\w/g, ch => ch.toLocaleUpperCase("hu"));
+      if (!seen.has(label.toLowerCase())) {
+        seen.add(label.toLowerCase());
+        list.push(label);
+      }
+    }
+  }
+  for (let i = 1; i <= 13; i++) {
+    const def = `${i}. Forduló`;
+    if (!seen.has(def.toLowerCase())) {
+      seen.add(def.toLowerCase());
+      list.push(def);
+    }
+  }
+  return list;
+}
+
+function pdlUiGetPairingsForRound(roundLabel) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const targetRound = String(roundLabel || "").trim().toLowerCase();
+  const targetNumMatch = targetRound.match(/\d+/);
+  const targetNum = targetNumMatch ? Number(targetNumMatch[0]) : null;
+
+  const pairs = [];
+  const seen = new Set();
+
+  const pushPair = (hRaw, vRaw) => {
+    const h = normT(hRaw);
+    const v = normT(vRaw);
+    if (!h || !v) return;
+    const key = `${h}__${v}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pairs.push({
+      hazai: h,
+      vendeg: v,
+      value: `${h}|||${v}`,
+      label: `${h} vs ${v}`
     });
+  };
+
+  if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound instanceof Map) {
+    for (const [k, calEntry] of cachedContext.calendarByRound.entries()) {
+      const keyStr = String(k || "").trim().toLowerCase();
+      const entryName = String(calEntry?.forduloNev || calEntry?.nev || k || "").trim().toLowerCase();
+      const entryNumMatch = entryName.match(/\d+/) || keyStr.match(/\d+/);
+      const entryNum = entryNumMatch ? Number(entryNumMatch[0]) : (Number(calEntry?.fordulo) || null);
+      const sameRound = (targetRound && (entryName === targetRound || keyStr === targetRound)) ||
+        (targetNum !== null && entryNum !== null && targetNum === entryNum);
+      if (!sameRound) continue;
+
+      for (const m of (calEntry?.meccsek || [])) {
+        if (typeof m === "string") {
+          const parts = m.split(/\s+vs\s+/i);
+          if (parts.length === 2) {
+            pushPair(parts[0], parts[1]);
+          }
+        } else if (m && typeof m === "object") {
+          pushPair(m.hazai_csapat || m.hazai, m.vendeg_csapat || m.vendeg);
+        }
+      }
+      if (pairs.length) break;
+    }
+  }
+
+  return pairs;
+}
+
+function pdlUiGetPairProgressInfo(roundLabel, hazaiTeam, vendegTeam) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const h = normT(hazaiTeam);
+  const v = normT(vendegTeam);
+  const rLow = String(roundLabel || "").trim().toLowerCase();
+  const rNumMatch = rLow.match(/\d+/);
+  const rNum = rNumMatch ? Number(rNumMatch[0]) : null;
+
+  const sameRoundCheck = rawFord => {
+    const fLow = String(rawFord || "").trim().toLowerCase();
+    if (!rLow || !fLow) return true;
+    if (fLow === rLow || fLow.includes(rLow) || rLow.includes(fLow)) return true;
+    const fNumMatch = fLow.match(/\d+/);
+    const fNum = fNumMatch ? Number(fNumMatch[0]) : null;
+    return rNum !== null && fNum !== null && rNum === fNum;
+  };
+
+  const completedSlotNums = new Set();
+
+  if (typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
+    for (const m of cachedContext.baseRawMatches) {
+      if (normT(m?.hazai_csapat) !== h || normT(m?.vendeg_csapat) !== v) continue;
+      if (!sameRoundCheck(m?.forduloNev || m?.fordulo)) continue;
+      const list = Array.isArray(m?.meccsek) ? m.meccsek : [];
+      list.forEach((g, idx) => {
+        if (g && pdlUiHasScore(g.eredmeny)) {
+          const sNum = Number(g.reszmeccs_sorszam || g.szam) || (idx + 1);
+          if (sNum >= 1 && sNum <= 12) completedSlotNums.add(sNum);
+        }
+      });
+    }
+  }
+
+  for (const item of (pdlUiState.loadedSlotJsons || [])) {
+    if (!item || typeof item !== "object") continue;
+    if (normT(item?.hazai_csapat) !== h || normT(item?.vendeg_csapat) !== v) continue;
+    if (!sameRoundCheck(item?.fordulo || item?.forduloNev)) continue;
+
+    if (Array.isArray(item.meccsek)) {
+      item.meccsek.forEach((g, idx) => {
+        if (g && pdlUiHasScore(g.eredmeny)) {
+          const sNum = Number(g.reszmeccs_sorszam || g.szam) || (idx + 1);
+          if (sNum >= 1 && sNum <= 12) completedSlotNums.add(sNum);
+        }
+      });
+    } else {
+      const sNum = Number(item.reszmeccs_sorszam) || 0;
+      if (sNum >= 1 && sNum <= 12 && pdlUiHasScore(item?.meccs?.eredmeny)) {
+        completedSlotNums.add(sNum);
+      }
+    }
+  }
+
+  if (typeof pdlBlockState !== "undefined" && pdlBlockState && pdlBlockState.slots) {
+    if (normT(pdlBlockState.hazaiCsapat) === h && normT(pdlBlockState.vendegCsapat) === v && sameRoundCheck(pdlBlockState.fordulo)) {
+      for (let s = 1; s <= 12; s++) {
+        const rec = pdlBlockState.slots[s];
+        if (!rec) continue;
+        if (rec.status === "completed" || rec.status === "forfeit_missing" || pdlUiHasScore(rec.eredmeny)) {
+          completedSlotNums.add(s);
+        }
+      }
+    }
+  }
+
+  const playedCount = Math.min(12, completedSlotNums.size);
+  const isFinished = playedCount >= 12;
+
+  return {
+    playedCount,
+    totalCount: 12,
+    isFinished,
+    badge: isFinished ? "Vége (12/12)" : (playedCount > 0 ? `12/${playedCount}` : "")
+  };
+}
+
+function pdlUiHasScore(eredmenyStr) {
+  const s = String(eredmenyStr || "").trim();
+  if (!s || s === "0:0" || s === "0 : 0") return false;
+  const parts = s.split(":").map(x => Number(x.trim()));
+  if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return false;
+  return (parts[0] > 0 || parts[1] > 0);
+}
+
+function pdlUiSyncExistingMatchesIntoSlots() {
+  if (typeof pdlBlockState === "undefined" || !pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return;
+  if (typeof cachedContext === "undefined" || !Array.isArray(cachedContext.baseRawMatches)) return;
+
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+
+  const h = normT(pdlBlockState.hazaiCsapat);
+  const v = normT(pdlBlockState.vendegCsapat);
+  const f = String(pdlBlockState.fordulo || "").trim().toLowerCase();
+  if (!h || !v) return;
+
+  const matchingTeamMatches = cachedContext.baseRawMatches.filter(m => {
+    if (normT(m.hazai_csapat) !== h || normT(m.vendeg_csapat) !== v) return false;
+    const mFord = String(m.forduloNev || m.fordulo || "").trim().toLowerCase();
+    if (f && mFord && mFord !== f && !mFord.includes(f) && !f.includes(mFord)) return false;
+    return Array.isArray(m.meccsek) && m.meccsek.some(g => pdlUiHasScore(g?.eredmeny));
   });
 
-  mOut.innerHTML = html;
+  if (!matchingTeamMatches.length) return;
 
-  mOut.querySelectorAll(".match-card").forEach(card => {
-    card.addEventListener("click", () => {
-      const mk = card.dataset.mkey;
-      st.expandedMatchKey = st.expandedMatchKey === mk ? null : mk;
-      renderMatches();
-    });
+  const syncedSlotNums = [];
+  let changed = false;
+
+  for (const m of matchingTeamMatches) {
+    for (let idx = 0; idx < (m.meccsek || []).length; idx++) {
+      const g = m.meccsek[idx];
+      if (!g || !pdlUiHasScore(g.eredmeny)) continue;
+      const sNum = Number(g.reszmeccs_sorszam || g.szam) || (idx + 1);
+      if (sNum < 1 || sNum > 12) continue;
+
+      const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : null;
+      if (!rec) continue;
+
+      const isForfeit = String(g.hazai || "").includes("???") || String(g.vendeg || "").includes("???");
+      const nextStatus = isForfeit ? "forfeit_missing" : "completed";
+
+      if (rec.status !== nextStatus || rec.eredmeny !== g.eredmeny) {
+        rec.status = nextStatus;
+        rec.eredmeny = g.eredmeny || "0:0";
+        rec.h_atlag = Number(g.h_atlag) || 0;
+        rec.v_atlag = Number(g.v_atlag) || 0;
+        rec.h_max_kiszallo = Number(g.h_max_kiszallo) || 0;
+        rec.v_max_kiszallo = Number(g.v_max_kiszallo) || 0;
+        if (g.hazai) rec.hazai = g.hazai;
+        if (g.vendeg) rec.vendeg = g.vendeg;
+        changed = true;
+      }
+
+      if (!pdlUiIsSlotUploaded(sNum)) {
+        syncedSlotNums.push(sNum);
+      }
+    }
+  }
+
+  if (syncedSlotNums.length) {
+    pdlUiMarkSlotsUploaded(syncedSlotNums);
+  }
+  if (changed && typeof pdlPersistBlockState === "function") {
+    pdlPersistBlockState();
+  }
+}
+
+function pdlUiSlotScoreWeight(slotObj) {
+  let w = 0;
+  if (slotObj?.started) w += 1;
+  if (slotObj?.jatek_nelkul_hianyzo) w += 3;
+  if (pdlUiHasScore(slotObj?.meccs?.eredmeny)) w += 5;
+  if (Array.isArray(slotObj?.statisztikak) && slotObj.statisztikak.some(x =>
+    (Number(x?.d_170) || 0) + (Number(x?.d_140) || 0) + (Number(x?.do_100) || 0) + (Number(x?.co_70) || 0) > 0
+  )) {
+    w += 2;
+  }
+  return w;
+}
+
+function pdlUiPutSlotIntoMap(bySlot, candidateSlot, baseMeta) {
+  if (!candidateSlot || typeof candidateSlot !== "object") return;
+  const slotNum = Number(candidateSlot.reszmeccs_sorszam) || 0;
+  if (slotNum < 1 || slotNum > 12) return;
+
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+
+  const stateRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : {};
+  const szakasz = candidateSlot.szakasz || baseMeta.szakasz || stateRef.szakasz || "alapszakasz";
+  const ag = szakasz === "rajatszas" ? (candidateSlot.ag || baseMeta.ag || stateRef.ag || "felso") : null;
+  const fordulo = candidateSlot.fordulo || baseMeta.fordulo || stateRef.fordulo || "1. Forduló";
+  const datum = candidateSlot.datum || baseMeta.datum || stateRef.datum || "2027-01-15";
+  const hazaiCsapat = normT(candidateSlot.hazai_csapat || baseMeta.hazai_csapat || stateRef.hazaiCsapat);
+  const vendegCsapat = normT(candidateSlot.vendeg_csapat || baseMeta.vendeg_csapat || stateRef.vendegCsapat);
+
+  const normalized = {
+    ...candidateSlot,
+    forras: candidateSlot.forras || "web_scorer_501",
+    datum,
+    szakasz,
+    ag,
+    fordulo,
+    blokk: Number(candidateSlot.blokk) || (typeof pdlGetBlockForSlot === "function" ? pdlGetBlockForSlot(slotNum) : 1),
+    reszmeccs_sorszam: slotNum,
+    tabla: candidateSlot.tabla || stateRef.activeBoard || "1-es tábla",
+    jatek_nelkul_hianyzo: Boolean(candidateSlot.jatek_nelkul_hianyzo),
+    hazai_csapat: hazaiCsapat,
+    vendeg_csapat: vendegCsapat,
+    meccs: {
+      hazai: candidateSlot.meccs?.hazai || "",
+      vendeg: candidateSlot.meccs?.vendeg || "",
+      eredmeny: candidateSlot.meccs?.eredmeny || "0:0",
+      h_atlag: Number(candidateSlot.meccs?.h_atlag) || 0,
+      v_atlag: Number(candidateSlot.meccs?.v_atlag) || 0,
+      h_max_kiszallo: Number(candidateSlot.meccs?.h_max_kiszallo) || 0,
+      v_max_kiszallo: Number(candidateSlot.meccs?.v_max_kiszallo) || 0
+    },
+    statisztikak: Array.isArray(candidateSlot.statisztikak) ? candidateSlot.statisztikak : [],
+    started: true
+  };
+
+  const existing = bySlot.get(slotNum);
+  if (!existing) {
+    bySlot.set(slotNum, normalized);
+    return;
+  }
+
+  const existingWeight = pdlUiSlotScoreWeight(existing);
+  const nextWeight = pdlUiSlotScoreWeight(normalized);
+  if (nextWeight >= existingWeight) {
+    bySlot.set(slotNum, normalized);
+  }
+}
+
+function pdlUiExpandMergedIntoSlots(mergedObj, bySlot, baseMeta) {
+  if (!mergedObj || typeof mergedObj !== "object" || !Array.isArray(mergedObj.meccsek)) return;
+  const statsArr = Array.isArray(mergedObj.statisztikak) ? mergedObj.statisztikak : [];
+  const meta = {
+    szakasz: mergedObj.szakasz || baseMeta.szakasz,
+    ag: mergedObj.ag || baseMeta.ag,
+    fordulo: mergedObj.fordulo || mergedObj.forduloNev || baseMeta.fordulo,
+    datum: mergedObj.datum || baseMeta.datum,
+    hazai_csapat: mergedObj.hazai_csapat || baseMeta.hazai_csapat,
+    vendeg_csapat: mergedObj.vendeg_csapat || baseMeta.vendeg_csapat
+  };
+
+  const assignedStatKeys = new Set();
+
+  for (const g of mergedObj.meccsek) {
+    const sNum = Number(g?.reszmeccs_sorszam) || 0;
+    if (sNum < 1 || sNum > 12) continue;
+
+    const hNames = String(g.hazai || "").split("&").map(x => x.trim().toLowerCase()).filter(Boolean);
+    const vNames = String(g.vendeg || "").split("&").map(x => x.trim().toLowerCase()).filter(Boolean);
+    const slotStats = [];
+
+    for (const stRow of statsArr) {
+      const nLow = String(stRow?.nev || "").trim().toLowerCase();
+      const cLow = String(stRow?.csapat || "").trim().toLowerCase();
+      const rowKey = `${cLow}|${nLow}`;
+      if (!nLow || assignedStatKeys.has(rowKey)) continue;
+      if (hNames.includes(nLow) || vNames.includes(nLow)) {
+        assignedStatKeys.add(rowKey);
+        slotStats.push(stRow);
+      }
+    }
+
+    pdlUiPutSlotIntoMap(bySlot, {
+      forras: mergedObj.forras || "merged_import",
+      datum: meta.datum,
+      szakasz: meta.szakasz,
+      ag: meta.ag,
+      fordulo: meta.fordulo,
+      blokk: Number(g.blokk) || (typeof pdlGetBlockForSlot === "function" ? pdlGetBlockForSlot(sNum) : 1),
+      reszmeccs_sorszam: sNum,
+      hazai_csapat: meta.hazai_csapat,
+      vendeg_csapat: meta.vendeg_csapat,
+      meccs: {
+        hazai: g.hazai || "",
+        vendeg: g.vendeg || "",
+        eredmeny: g.eredmeny || "0:0",
+        h_atlag: Number(g.h_atlag) || 0,
+        v_atlag: Number(g.v_atlag) || 0,
+        h_max_kiszallo: Number(g.h_max_kiszallo) || 0,
+        v_max_kiszallo: Number(g.v_max_kiszallo) || 0
+      },
+      statisztikak: slotStats,
+      started: true
+    }, meta);
+  }
+}
+
+function pdlUiMatchesCurrentContext(item, baseMeta) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const ih = normT(item?.hazai_csapat || "");
+  const iv = normT(item?.vendeg_csapat || "");
+  const iford = String(item?.fordulo || item?.forduloNev || "").trim().toLowerCase();
+  const bh = normT(baseMeta.hazai_csapat || "");
+  const bv = normT(baseMeta.vendeg_csapat || "");
+  const bford = String(baseMeta.fordulo || "").trim().toLowerCase();
+  if (bh && ih && ih !== bh) return false;
+  if (bv && iv && iv !== bv) return false;
+  if (bford && iford && iford !== bford) return false;
+  return true;
+}
+
+function pdlUiCollectSavedSlotJsons(remoteOrExtraMergedList = []) {
+  const bySlot = new Map();
+  const stateRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : {};
+  const baseMeta = {
+    szakasz: stateRef.szakasz || "alapszakasz",
+    ag: stateRef.ag || null,
+    fordulo: stateRef.fordulo || "1. Forduló",
+    datum: stateRef.datum || "2027-01-15",
+    hazai_csapat: stateRef.hazaiCsapat || "",
+    vendeg_csapat: stateRef.vendegCsapat || ""
+  };
+
+  for (const extraMerged of (Array.isArray(remoteOrExtraMergedList) ? remoteOrExtraMergedList : [])) {
+    if (pdlUiMatchesCurrentContext(extraMerged, baseMeta)) {
+      pdlUiExpandMergedIntoSlots(extraMerged, bySlot, baseMeta);
+    }
+  }
+
+  for (const item of pdlUiState.loadedSlotJsons) {
+    if (!item || typeof item !== "object") continue;
+    if (!pdlUiMatchesCurrentContext(item, baseMeta)) continue;
+    if (Array.isArray(item.meccsek) && !item.reszmeccs_sorszam) {
+      pdlUiExpandMergedIntoSlots(item, bySlot, baseMeta);
+    } else {
+      pdlUiPutSlotIntoMap(bySlot, item, baseMeta);
+    }
+  }
+
+  if (stateRef.slots) {
+    for (let s = 1; s <= 12; s++) {
+      const rec = stateRef.slots[s];
+      if (!rec) continue;
+      if (rec.status === "completed" || rec.status === "forfeit_missing") {
+        if (typeof pdlBuildSlotJson === "function") {
+          pdlUiPutSlotIntoMap(bySlot, pdlBuildSlotJson(rec), baseMeta);
+        }
+      }
+    }
+  }
+
+  return Array.from(bySlot.values()).sort((a, b) => (Number(a.reszmeccs_sorszam) || 99) - (Number(b.reszmeccs_sorszam) || 99));
+}
+
+async function pdlUiFetchRemoteMergedIfAvailable(metaObj) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const h = normT(metaObj?.hazai_csapat || pdlBlockState?.hazaiCsapat || "");
+  const v = normT(metaObj?.vendeg_csapat || pdlBlockState?.vendegCsapat || "");
+  const f = String(metaObj?.fordulo || pdlBlockState?.fordulo || "").trim();
+  if (!h || !v) return [];
+
+  const found = [];
+  if (typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
+    const existingMatches = cachedContext.baseRawMatches.filter(m =>
+      normT(m.hazai_csapat) === h &&
+      normT(m.vendeg_csapat) === v &&
+      (!f || String(m.forduloNev || m.fordulo || "").toLowerCase().includes(f.toLowerCase())) &&
+      Array.isArray(m.meccsek) &&
+      m.meccsek.some(g => pdlUiHasScore(g?.eredmeny))
+    );
+    for (const existingInSeason of existingMatches) {
+      found.push({
+        datum: existingInSeason.datum || metaObj?.datum || "2027-01-15",
+        szakasz: existingInSeason.tipus?.startsWith("rajatszas") ? "rajatszas" : "alapszakasz",
+        ag: existingInSeason.tipus?.includes("also") ? "also" : (existingInSeason.tipus?.includes("felso") ? "felso" : null),
+        fordulo: existingInSeason.forduloNev || f,
+        hazai_csapat: h,
+        vendeg_csapat: v,
+        meccsek: existingInSeason.meccsek.map((g, idx) => ({
+          reszmeccs_sorszam: Number(g.reszmeccs_sorszam || g.szam) || (idx + 1),
+          hazai: g.hazai || "",
+          vendeg: g.vendeg || "",
+          eredmeny: g.eredmeny || "0:0",
+          h_atlag: Number(g.h_atlag) || 0,
+          v_atlag: Number(g.v_atlag) || 0,
+          h_max_kiszallo: Number(g.h_max_kiszallo) || 0,
+          v_max_kiszallo: Number(g.v_max_kiszallo) || 0
+        })),
+        statisztikak: Array.isArray(existingInSeason.statisztikak) ? existingInSeason.statisztikak : []
+      });
+    }
+  }
+
+  return found;
+}
+
+function pdlUiDownloadMergedJson(mergedObj) {
+  if (!mergedObj) return;
+  const hPart = (typeof pdlSlugFilePart === "function" ? pdlSlugFilePart(mergedObj.hazai_csapat) : mergedObj.hazai_csapat) || "HAZAI";
+  const vPart = (typeof pdlSlugFilePart === "function" ? pdlSlugFilePart(mergedObj.vendeg_csapat) : mergedObj.vendeg_csapat) || "VENDEG";
+  const fileName = `Osszefuzott_12_${hPart}_vs_${vPart}.json`;
+  const blob = new Blob([JSON.stringify(mergedObj, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function pdlUiSendMergedToWorker(mergedObj) {
+  const payloadObj = mergedObj && mergedObj.datum
+    ? mergedObj
+    : { ...mergedObj, datum: "2027-01-15" };
+
+  const res = await fetch(PDL_UI_CFG.workerUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ matchData: payloadObj })
   });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
+async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
+  const skipDownload = opts && typeof opts.skipDownload === "boolean" ? opts.skipDownload : true;
+  const slotNum = triggerSlotNum ? Number(triggerSlotNum) : null;
+  if (slotNum) {
+    const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
+    if (rec && (rec.status === "completed" || rec.status === "forfeit_missing") && typeof pdlBuildSlotJson === "function") {
+      const slotJson = pdlBuildSlotJson(rec);
+      if (slotJson && typeof pdlSaveSlotJsonLocally === "function") {
+        pdlSaveSlotJsonLocally(slotJson);
+      }
+    }
+    pdlUiState.uploadingSlotNum = slotNum;
+    pdlRenderLeague12UI(pdlUiState.containerId);
+  }
+
+  const remoteList = await pdlUiFetchRemoteMergedIfAvailable(pdlBlockState);
+  const list = pdlUiCollectSavedSlotJsons(remoteList);
+  if (!list.length) {
+    pdlUiState.uploadingSlotNum = null;
+    pdlUiSetStatus("Nincs összefűzhető részmeccs-JSON a gyűjtőben.");
+    return;
+  }
+
+  const res = typeof pdlMergeSlotJsonList === "function" ? pdlMergeSlotJsonList(list) : null;
+  if (!res?.mergedMatch) {
+    pdlUiState.uploadingSlotNum = null;
+    pdlUiSetStatus("Nem sikerült összefűzni a részmeccseket.");
+    return;
+  }
+
+  const unregisteredPlayers = pdlUiCollectUnregisteredPlayers(res.mergedMatch, list);
+  const unregKeySet = new Set(unregisteredPlayers.map(u => `${String(u.csapat || "").toLowerCase()}|${String(u.nev || "").toLowerCase()}`));
+
+  const annotatedStats = (Array.isArray(res.mergedMatch.statisztikak) ? res.mergedMatch.statisztikak : []).map(st => {
+    const isUnreg = unregKeySet.has(`${String(st?.csapat || "").toLowerCase()}|${String(st?.nev || "").toLowerCase()}`);
+    return isUnreg ? { ...st, nem_nevezett: true } : st;
+  });
+
+  const mergedWith2027 = {
+    ...res.mergedMatch,
+    datum: res.mergedMatch.datum || pdlBlockState.datum || "2027-01-15",
+    statisztikak: annotatedStats,
+    nem_nevezett_jatekosok: unregisteredPlayers,
+    figyelmeztetesek: unregisteredPlayers.map(u => u.figyelmeztetes)
+  };
+
+  const slotNumsText = (mergedWith2027.meccsek || [])
+    .map(g => `#${Number(g.reszmeccs_sorszam) || "?"}`)
+    .join(", ");
+  const warnSuffix = unregisteredPlayers.length
+    ? ` Figyelem: ${unregisteredPlayers.length} nem nevezett játékos (${unregisteredPlayers.map(u => u.nev).join(", ")}) a JSON-ban jelölve.`
+    : "";
+  const baseMsg = `Összefűzve ${mergedWith2027.reszmeccsek_szama} részmeccs (${slotNumsText}; ${mergedWith2027.papir_vegeredmeny}, ${res.playerCount} fő statisztikával)${skipDownload ? "." : " — JSON letöltve."}${warnSuffix}`;
+
+  pdlUiState.mergedPreview = mergedWith2027;
+  try {
+    localStorage.setItem(PDL_UI_CFG.mergedStorageKey, JSON.stringify(mergedWith2027));
+  } catch {}
+  if (typeof applyMergedLeagueMatchToCurrentData === "function") {
+    applyMergedLeagueMatchToCurrentData(mergedWith2027);
+  }
+  pdlUiRefreshLeagueViews();
+  if (!skipDownload) {
+    pdlUiDownloadMergedJson(mergedWith2027);
+  }
+  pdlUiSetStatus(`${baseMsg} Feltöltés a GitHub Inboxba...`);
+
+  try {
+    const workerRes = await pdlUiSendMergedToWorker(mergedWith2027);
+    if (slotNum) {
+      pdlUiMarkSlotsUploaded([slotNum], mergedWith2027);
+    }
+    pdlUiState.uploadingSlotNum = null;
+    pdlUiRefreshLeagueViews();
+    pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
+  } catch (err) {
+    pdlUiState.uploadingSlotNum = null;
+    pdlUiRefreshLeagueViews();
+    pdlUiSetStatus(`${baseMsg} GitHub Inbox hiba: ${err.message || err}.`);
+  }
+}
+
+function pdlUiRandInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function pdlUiSeedAll12TestMatches() {
+  const teams = pdlUiGetAvailableTeams();
+  if (!pdlBlockState.hazaiCsapat && teams.length) pdlBlockState.hazaiCsapat = teams[0];
+  if (!pdlBlockState.vendegCsapat && teams.length > 1) pdlBlockState.vendegCsapat = teams[1] || teams[0];
+  pdlBlockState.datum = "2027-01-15";
+
+  const hRoster = pdlUiGetRosterForTeam(pdlBlockState.hazaiCsapat).filter(x => x && x !== "???");
+  const vRoster = pdlUiGetRosterForTeam(pdlBlockState.vendegCsapat).filter(x => x && x !== "???");
+
+  const h1 = hRoster[0] || "Hazai 1";
+  const h2 = hRoster[1] || h1;
+  const h3 = hRoster[2] || h1;
+  const v1 = vRoster[0] || "Vendég 1";
+  const v2 = vRoster[1] || v1;
+  const v3 = vRoster[2] || v1;
+
+  if (typeof pdlSetStartingLineup === "function") {
+    pdlSetStartingLineup("hazai", h1, h2, h3);
+    pdlSetStartingLineup("vendeg", v1, v2, v3);
+  }
+
+  const homeWinsTarget = pdlUiRandInt(0, 12);
+  const awayWinsTarget = 12 - homeWinsTarget;
+  const outcomes = [
+    ...Array.from({ length: homeWinsTarget }, () => true),
+    ...Array.from({ length: awayWinsTarget }, () => false)
+  ];
+  for (let i = outcomes.length - 1; i > 0; i--) {
+    const j = pdlUiRandInt(0, i);
+    const tmp = outcomes[i];
+    outcomes[i] = outcomes[j];
+    outcomes[j] = tmp;
+  }
+
+  const hTeam = typeof normTeam === "function" ? normTeam(pdlBlockState.hazaiCsapat) : pdlBlockState.hazaiCsapat;
+  const vTeam = typeof normTeam === "function" ? normTeam(pdlBlockState.vendegCsapat) : pdlBlockState.vendegCsapat;
+
+  for (let s = 1; s <= 12; s++) {
+    const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(s) : null;
+    if (!rec) continue;
+    const hWin = Boolean(outcomes[s - 1]);
+    const closeLeg = Math.random() < 0.35;
+
+    rec.status = "completed";
+    rec.eredmeny = hWin ? (closeLeg ? "2:1" : "2:0") : (closeLeg ? "1:2" : "0:2");
+    rec.h_atlag = Number((pdlUiRandInt(540, 760) / 10).toFixed(1));
+    rec.v_atlag = Number((pdlUiRandInt(540, 760) / 10).toFixed(1));
+    rec.h_max_kiszallo = hWin ? pdlUiRandInt(40, 120) : (Math.random() < 0.3 ? pdlUiRandInt(32, 76) : 0);
+    rec.v_max_kiszallo = !hWin ? pdlUiRandInt(40, 120) : (Math.random() < 0.3 ? pdlUiRandInt(32, 76) : 0);
+
+    const statsMap = {};
+    for (const pName of (rec.hPlayers || []).filter(n => n && n !== "???")) {
+      const d170 = hWin && Math.random() < 0.04 ? 1 : 0;
+      const d140 = Math.random() < 0.25 ? 1 : 0;
+      const do100 = hWin && rec.h_max_kiszallo >= 100 ? 1 : 0;
+      const co70 = hWin && rec.h_max_kiszallo >= 70 && rec.h_max_kiszallo < 100 ? 1 : 0;
+      statsMap[`${hTeam}|${pName}`.toLowerCase()] = {
+        nev: pName,
+        csapat: hTeam,
+        d_170: d170,
+        d_140: d140,
+        do_100: do100,
+        co_70: co70,
+        extra_pont: (d170 * 2) + (do100 * 2) + d140 + co70
+      };
+    }
+    for (const pName of (rec.vPlayers || []).filter(n => n && n !== "???")) {
+      const d170 = !hWin && Math.random() < 0.04 ? 1 : 0;
+      const d140 = Math.random() < 0.25 ? 1 : 0;
+      const do100 = !hWin && rec.v_max_kiszallo >= 100 ? 1 : 0;
+      const co70 = !hWin && rec.v_max_kiszallo >= 70 && rec.v_max_kiszallo < 100 ? 1 : 0;
+      statsMap[`${vTeam}|${pName}`.toLowerCase()] = {
+        nev: pName,
+        csapat: vTeam,
+        d_170: d170,
+        d_140: d140,
+        do_100: do100,
+        co_70: co70,
+        extra_pont: (d170 * 2) + (do100 * 2) + d140 + co70
+      };
+    }
+    rec.playerStats = statsMap;
+
+    if (typeof pdlBuildSlotJson === "function" && typeof pdlSaveSlotJsonLocally === "function") {
+      pdlSaveSlotJsonLocally(pdlBuildSlotJson(rec));
+    }
+  }
+
+  if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+  pdlUiRefreshLeagueViews();
+  pdlUiSetStatus(`Véletlen tesztadatok betöltve mind a 12 részmeccsre (${homeWinsTarget}:${awayWinsTarget}) — letöltőablak nélkül.`);
+}
+
+function pdlUiSyncToLegacyScorer(slotNum) {
+  const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
+  if (!rec) return;
+
+  const payload = {
+    slot: Number(slotNum),
+    block: rec.block,
+    type: rec.type,
+    hazaiCsapat: pdlBlockState.hazaiCsapat || "",
+    vendegCsapat: pdlBlockState.vendegCsapat || "",
+    hazaiJatekos: rec.hazai || "",
+    vendegJatekos: rec.vendeg || "",
+    hPlayers: [...(rec.hPlayers || [])],
+    vPlayers: [...(rec.vPlayers || [])]
+  };
+
+  if (typeof window.applyLeague12MatchupToScorer === "function") {
+    window.applyLeague12MatchupToScorer(payload);
+  } else if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.setMatchup === "function") {
+    pdlUiState.scorerBridge.setMatchup(payload);
+  } else {
+    const candidates = [window.scorerState, window.scorer, window.scState, window.sc].filter(x => x && typeof x === "object");
+    for (const target of candidates) {
+      if ("hazaiCsapat" in target) target.hazaiCsapat = payload.hazaiCsapat;
+      if ("homeTeam" in target) target.homeTeam = payload.hazaiCsapat;
+      if ("vendegCsapat" in target) target.vendegCsapat = payload.vendegCsapat;
+      if ("awayTeam" in target) target.awayTeam = payload.vendegCsapat;
+      if ("hazai" in target) target.hazai = payload.hazaiJatekos;
+      if ("homePlayer" in target) target.homePlayer = payload.hazaiJatekos;
+      if ("vendeg" in target) target.vendeg = payload.vendegJatekos;
+      if ("awayPlayer" in target) target.awayPlayer = payload.vendegJatekos;
+    }
+  }
+
+  pdlUiResetIdleTimer();
+
+  if (typeof window.setView === "function") {
+    window.setView("scorer");
+  } else {
+    if (typeof st !== "undefined") {
+      if (st.view !== "fixer" && st.view !== "scorer") st.prevView = st.view;
+      st.view = "scorer";
+    }
+    document.body.classList.add("scorer-active");
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    document.getElementById("view-scorer")?.classList.add("active");
+    if (typeof window.renderScorer === "function") {
+      window.renderScorer();
+    }
+  }
+
+  const legacyOut = document.getElementById("scorer-out");
+  if (legacyOut) {
+    legacyOut.style.display = "block";
+    if (!legacyOut.innerHTML.trim() && typeof window.renderScorer === "function") {
+      window.renderScorer();
+    }
+  }
+
+  if (pdlUiState.scorerBridge && typeof pdlUiState.scorerBridge.render === "function") {
+    requestAnimationFrame(() => pdlUiState.scorerBridge.render());
+  } else if (typeof window.renderScorer === "function") {
+    requestAnimationFrame(() => window.renderScorer());
+  }
+}
+
+function pdlUiRenderLockScreen() {
+  return `
+    <div class="pdl12-lock-box" style="box-sizing:border-box;max-width:100%;padding:20px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin:12px auto;">
+      <h3 style="margin-top:0;">Fordulók — PIN-kód szükséges</h3>
+      <p style="color:var(--muted,#aaa);font-size:0.92rem;">
+        A Fordulók menü megnyitásához add meg a PIN-kódot. Kilépéskor vagy 5 perc inaktivitás után automatikusan újra zárol.
+      </p>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <input id="pdl12-pin-code-field" type="text" inputmode="numeric" maxlength="8"
+          autocomplete="off" data-lpignore="true" data-form-type="other"
+          placeholder="PIN-kód (alap: 1234)" value="${pdlUiEsc(pdlUiState.pinInput)}"
+          style="box-sizing:border-box;flex:1;min-width:140px;padding:10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+        <button type="button" data-pdl12-action="unlock"
+          style="padding:10px 16px;border-radius:8px;border:none;background:var(--accent,#2196f3);color:#fff;font-weight:600;cursor:pointer;">
+          Feloldás
+        </button>
+      </div>
+      ${pdlUiState.pinError ? `<div style="color:#ef5350;margin-top:8px;font-size:0.88rem;">${pdlUiEsc(pdlUiState.pinError)}</div>` : ""}
+    </div>
+  `;
+}
+
+function pdlUiApplyPickedPlayer(side, bNum, pNum, picked) {
+  const cur1 = pdlBlockState.lineups?.[side]?.[1] || { 1: "", 2: "", 3: "" };
+  if (bNum === 1) {
+    const next1 = pNum === 1 ? picked : cur1[1];
+    const next2 = pNum === 2 ? picked : cur1[2];
+    const next3 = pNum === 3 ? picked : cur1[3];
+    if (typeof pdlSetStartingLineup === "function") {
+      pdlSetStartingLineup(side, next1, next2, next3);
+    } else {
+      pdlBlockState.lineups[side][1] = { 1: next1, 2: next2, 3: next3 };
+    }
+    if (typeof pdlRefreshPendingSlots === "function") pdlRefreshPendingSlots();
+    if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+  } else if (typeof pdlSwapPlayerAtBlock === "function") {
+    pdlSwapPlayerAtBlock(side, bNum, pNum, picked);
+  }
+  pdlRenderLeague12UI(pdlUiState.containerId);
+}
+
+function pdlUiRenderLineupAndSwaps() {
+  const stRef = pdlBlockState;
+  const alreadyCompleted = typeof pdlIsCurrentTeamMatchupCompleted === "function"
+    ? pdlIsCurrentTeamMatchupCompleted()
+    : false;
+  const roundPairings = pdlUiGetPairingsForRound(stRef.fordulo);
+  const currentPairLabel = (stRef.hazaiCsapat && stRef.vendegCsapat)
+    ? `${stRef.hazaiCsapat} vs ${stRef.vendegCsapat}`
+    : "— Válassz párosítást —";
+
+  const renderPosStack = (side, blockNum, canSwap) => {
+    const posMap = stRef.lineups[side][blockNum] || { 1: "", 2: "", 3: "" };
+    const teamName = side === "hazai" ? stRef.hazaiCsapat : stRef.vendegCsapat;
+    const sideLabel = side === "hazai" ? `Hazai (${teamName || "—"})` : `Vendég (${teamName || "—"})`;
+    const swapUsed = pdlUiCountTeamSwaps(side);
+    const hintText = blockNum === 1
+      ? `Kezdő (1–4. meccs, csere nélkül · csere: ${swapUsed}/${PDL_UI_CFG.maxSwapsPerTeamPerMatch})`
+      : blockNum === 2
+        ? `2. blokk (5–8.) — max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere/meccs (${swapUsed}/${PDL_UI_CFG.maxSwapsPerTeamPerMatch})`
+        : `3. blokk (9–12.) — max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere/meccs, cserélt pozíció fix`;
+
+    return `
+      <div style="margin-bottom:12px;max-width:100%;">
+        <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;overflow-wrap:anywhere;">${pdlUiEsc(sideLabel)} — <span style="font-weight:400;color:var(--muted,#aaa);">${pdlUiEsc(hintText)}</span></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;">
+          ${[1, 2, 3].map(pos => {
+            const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
+              ? pdlIsPositionLockedAtBlock(side, 3, pos)
+              : false;
+            const curVal = posMap[pos] || "";
+            const allowedByCap = pdlUiCanSwapInSlot(side, blockNum, pos, curVal);
+            const disabled = (blockNum > 1 && (!canSwap || !allowedByCap));
+            const roster = pdlUiGetRosterForTeam(teamName);
+            const pickId = `pdl12_pick_${++pdlUiPickSeq}`;
+            PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, teamName, roster: [...roster] });
+            const hasVal = Boolean(curVal && curVal !== "— Válassz —");
+            const lockNote = isLocked
+              ? " (fix — már cserélve)"
+              : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : "");
+            return `
+              <div style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;min-width:0;">
+                <span>${pos}. játékos${lockNote}</span>
+                <button type="button"
+                  data-pdl12-pick-id="${pickId}"
+                  ${disabled ? "disabled" : ""}
+                  style="${pdlUiGetPickerBtnStyle(hasVal, `opacity:${disabled ? "0.6" : "1"};cursor:${disabled ? "default" : "pointer"};`)}">
+                  <span>${pdlUiEsc(curVal || "— Válassz —")}</span>
+                  <span>▾</span>
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  };
+
+  const agLabel = stRef.ag === "also" ? "Alsó ág" : "Felső ág";
+
+  return `
+    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-bottom:12px;">
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+          <span>Szakasz</span>
+          <button type="button" id="pdl12-szakasz-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.szakasz))}">
+            <span>${stRef.szakasz === "rajatszas" ? "Rájátszás" : "Alapszakasz"}</span>
+            <span>▾</span>
+          </button>
+        </div>
+
+        ${stRef.szakasz === "rajatszas" ? `
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+            <span>Ág</span>
+            <button type="button" id="pdl12-ag-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.ag))}">
+              <span>${pdlUiEsc(agLabel)}</span>
+              <span>▾</span>
+            </button>
+          </div>
+        ` : ""}
+
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+          <span>Forduló</span>
+          <button type="button" id="pdl12-fordulo-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.fordulo))}">
+            <span>${pdlUiEsc(stRef.fordulo)}</span>
+            <span>▾</span>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+          <span>Párosítások</span>
+          <button type="button" id="pdl12-parositas-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.hazaiCsapat && stRef.vendegCsapat))}">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pdlUiEsc(roundPairings.length ? currentPairLabel : "Nincs meccs a fordulóban")}</span>
+            <span>▾</span>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+          <span>Hazai csapat</span>
+          <button type="button" id="pdl12-hazai-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.hazaiCsapat))}">
+            <span>${pdlUiEsc(stRef.hazaiCsapat || "— Válassz —")}</span>
+            <span>▾</span>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+          <span>Vendég csapat</span>
+          <button type="button" id="pdl12-vendeg-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.vendegCsapat))}">
+            <span>${pdlUiEsc(stRef.vendegCsapat || "— Válassz —")}</span>
+            <span>▾</span>
+          </button>
+        </div>
+      </div>
+
+      ${alreadyCompleted ? `
+        <div style="padding:10px 12px;border-radius:8px;border:1px solid var(--accent,#2196f3);background:var(--surface-elevated,#262626);font-size:0.84rem;color:var(--text,#fff);">
+          Ez a csapat-összeállítás (${pdlUiEsc(stRef.hazaiCsapat)} vs ${pdlUiEsc(stRef.vendegCsapat)}, ${pdlUiEsc(stRef.fordulo)}) már lejátszott — az újabb blokkbeállítás már nem szükséges.
+        </div>
+      ` : `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+          ${PDL_BLOCKS_CFG.blocks.map(blk => {
+            const isOpen = Boolean(pdlUiState.openBlocks[blk.id]);
+            return `
+              <div style="box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
+                <button type="button" data-pdl12-toggle-block="${blk.id}"
+                  style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
+                  <span>${pdlUiEsc(blk.label)}</span>
+                  <span>${isOpen ? "▾" : "▸"}</span>
+                </button>
+                ${isOpen ? `
+                  <div style="margin-top:8px;">
+                    ${renderPosStack("hazai", blk.id, blk.canSwap)}
+                    ${renderPosStack("vendeg", blk.id, blk.canSwap)}
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function pdlUiRender12Grid() {
+  const stRef = pdlBlockState;
+  return `
+    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <strong>12 részmeccs (3 zárt blokk: 1–4, 5–8, 9–12)</strong>
+        <button type="button" data-pdl12-action="seed-test-12" title="Ideiglenes teszt: véletlen 12 meccs betöltése (2027)"
+          style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.78rem;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
+          <span>📤</span>
+          <span>Teszt: 12 meccs</span>
+        </button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+        ${Array.from({ length: 12 }, (_, idx) => idx + 1).map(slotNum => {
+          const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
+          if (!rec) return "";
+          const isSelected = Number(stRef.activeSlot) === slotNum;
+          const isDone = rec.status === "completed" || rec.status === "forfeit_missing";
+          const isUploaded = isDone && pdlUiIsSlotUploaded(slotNum);
+          const isUploadingThis = Number(pdlUiState.uploadingSlotNum) === slotNum;
+          const hasMissing = (rec.hPlayers || []).some(pdlIsMissingPlayer) || (rec.vPlayers || []).some(pdlIsMissingPlayer);
+          const statusBadge = rec.status === "forfeit_missing"
+            ? `Játék nélkül (${rec.eredmeny})`
+            : rec.status === "completed"
+              ? `Kész (${rec.eredmeny})`
+              : rec.status === "in_progress"
+                ? `Folyamatban (${rec.eredmeny})`
+                : "Várakozik";
+
+          return `
+            <div style="box-sizing:border-box;min-width:0;padding:10px;border-radius:8px;border:1px solid ${isSelected ? "var(--accent,#2196f3)" : "var(--border,#444)"};background:var(--surface-elevated,#262626);display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:6px;">
+                <strong>#${slotNum} · ${rec.type === "paros" ? "PÁROS" : "EGYES"} (B${rec.block})</strong>
+                <span>${pdlUiEsc(statusBadge)}</span>
+              </div>
+              <div style="font-size:0.88rem;line-height:1.35;overflow-wrap:anywhere;">
+                <div><strong>H:</strong> ${pdlUiEsc(rec.hazai)}</div>
+                <div><strong>V:</strong> ${pdlUiEsc(rec.vendeg)}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                ${isDone ? `
+                  <button type="button" disabled
+                    style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.75;cursor:default;">
+                    Lejátszott
+                  </button>
+                  ${isUploaded ? `
+                    <button type="button" disabled
+                      style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.6;cursor:default;">
+                      Szerverre feltöltve
+                    </button>
+                  ` : `
+                    <button type="button" data-pdl12-upload-slot="${slotNum}" ${isUploadingThis ? "disabled" : ""}
+                      style="padding:5px 9px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.78rem;opacity:${isUploadingThis ? "0.65" : "1"};cursor:${isUploadingThis ? "default" : "pointer"};">
+                      ${isUploadingThis ? "Feltöltés..." : "Feltöltés"}
+                    </button>
+                  `}
+                ` : `
+                  <button type="button" data-pdl12-select-slot="${slotNum}"
+                    style="padding:6px 12px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">
+                    Kiválaszt
+                  </button>
+                `}
+                ${hasMissing && !isDone ? `
+                  <button type="button" data-pdl12-forfeit-slot="${slotNum}"
+                    style="padding:5px 9px;border-radius:6px;border:none;background:#e65100;color:#fff;font-size:0.78rem;cursor:pointer;">
+                    ??? → 2:0
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function pdlUiRenderActiveSlotExtrasAndMerge() {
+  const activeSlot = Number(pdlBlockState.activeSlot) || 1;
+  const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(activeSlot) : null;
+  const participants = [
+    ...((rec?.hPlayers || []).map(nev => ({ nev, csapat: pdlBlockState.hazaiCsapat, side: "H" }))),
+    ...((rec?.vPlayers || []).map(nev => ({ nev, csapat: pdlBlockState.vendegCsapat, side: "V" })))
+  ].filter(x => x.nev && !pdlIsMissingPlayer(x.nev));
+
+  const savedList = pdlUiCollectSavedSlotJsons();
+  const slotSummary = savedList.map(j => `#${j.reszmeccs_sorszam}: ${j.meccs?.eredmeny || "0:0"}`).join(", ");
+  const previewUnreg = Array.isArray(pdlUiState.mergedPreview?.nem_nevezett_jatekosok)
+    ? pdlUiState.mergedPreview.nem_nevezett_jatekosok
+    : [];
+
+  return `
+    <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
+      <h4 style="margin:0 0 8px 0;">Aktív részmeccs (#${activeSlot}) — egyéni extrák (párosban is játékosonként)</h4>
+      ${participants.length ? `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
+          ${participants.map(p => {
+            const cleanTeam = typeof normTeam === "function" ? normTeam(p.csapat) : String(p.csapat || "").toUpperCase();
+            const key = `${cleanTeam}|${p.nev}`.toLowerCase();
+            const stObj = rec?.playerStats?.[key] || { d_170: 0, d_140: 0, do_100: 0, co_70: 0, extra_pont: 0 };
+            return `
+              <div style="box-sizing:border-box;min-width:0;padding:9px;border-radius:8px;border:1px solid var(--border,#444);background:var(--surface-elevated,#262626);font-size:0.82rem;">
+                <div style="font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;">[${p.side}] ${pdlUiEsc(p.nev)} <span style="font-weight:400;color:var(--muted,#aaa);">(${pdlUiEsc(cleanTeam)})</span></div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_170">+170+ (${stObj.d_170})</button>
+                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_140">+140+ (${stObj.d_140})</button>
+                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="do_100">+DO100 (${stObj.do_100})</button>
+                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="co_70">+CO70 (${stObj.co_70})</button>
+                </div>
+                <div style="margin-top:6px;color:var(--muted,#aaa);">Extra pont: <strong>${stObj.extra_pont}</strong></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : `<div style="color:var(--muted,#aaa);font-size:0.85rem;margin-bottom:12px;">Válassz csapatokat és játékosokat az extrák rögzítéséhez.</div>`}
+
+      <hr style="border:none;border-top:1px solid var(--border,#444);margin:12px 0;" />
+
+      <h4 style="margin:0 0 6px 0;">Mentett részmeccsek gyűjtője (${savedList.length} / 12 részmeccs)</h4>
+      <div style="font-size:0.8rem;color:var(--muted,#aaa);margin-bottom:10px;overflow-wrap:anywhere;">
+        ${savedList.length ? `Mentett: ${pdlUiEsc(slotSummary)}` : "Még nincs lezárt vagy feltöltött részmeccs-JSON a gyűjtőben."}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <button type="button" data-pdl12-action="clear-local-data"
+          style="padding:8px 12px;border-radius:8px;border:1px solid #d32f2f;background:transparent;color:#ef5350;font-weight:600;cursor:pointer;">
+          🧹 Helyi adatok törlése
+        </button>
+      </div>
+
+      ${pdlUiState.statusMsg ? `<div style="margin-top:10px;font-size:0.85rem;color:var(--accent,#2196f3);">${pdlUiEsc(pdlUiState.statusMsg)}</div>` : ""}
+
+      ${pdlUiState.mergedPreview ? `
+        <div style="margin-top:12px;padding:10px;border-radius:8px;background:var(--surface-elevated,#262626);font-size:0.82rem;">
+          <div><strong>Összefűzött csapatmeccs:</strong> ${pdlUiEsc(pdlUiState.mergedPreview.hazai_csapat)} vs ${pdlUiEsc(pdlUiState.mergedPreview.vendeg_csapat)} · Végeredmény: <strong>${pdlUiEsc(pdlUiState.mergedPreview.papir_vegeredmeny)}</strong> · Részmeccsek: <strong>${pdlUiEsc(pdlUiState.mergedPreview.reszmeccsek_szama)} db</strong> · Statisztikában szereplő játékosok: <strong>${pdlUiEsc(pdlUiState.mergedPreview.statisztikak.length)} fő</strong></div>
+          ${previewUnreg.length ? `
+            <div style="margin-top:6px;color:#ffb74d;">
+              <strong>Nem nevezett játékosok (${previewUnreg.length} fő):</strong> ${pdlUiEsc(previewUnreg.map(u => `${u.nev} (${u.csapat})`).join(", "))}
+            </div>
+          ` : ""}
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function pdlUiBindEventsOnce(containerId) {
+  if (pdlUiState._bound) return;
+  pdlUiState._bound = true;
+
+  const markActive = () => {
+    if (pdlUiIsUnlocked()) {
+      pdlUiResetIdleTimer();
+    }
+  };
+
+  window.addEventListener("pointerdown", markActive, { passive: true });
+  window.addEventListener("keydown", markActive, { passive: true });
+  window.addEventListener("wheel", markActive, { passive: true });
+  window.addEventListener("touchstart", markActive, { passive: true });
+
+  window.addEventListener("hashchange", () => {
+    pdlUiLockOnLeave();
+  });
+  window.addEventListener("popstate", () => {
+    pdlUiLockOnLeave();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      pdlUiLockOnLeave();
+    }
+  });
+
+  document.addEventListener("selectstart", ev => {
+    if (ev.target && ev.target.closest("input, textarea, select, [contenteditable='true']")) return;
+    const root = document.getElementById(pdlUiState.containerId || containerId);
+    const inPicker = ev.target && ev.target.closest(".compact-round-scroll, .compact-round-option, .round-picker-btn");
+    if ((root && root.contains(ev.target)) || inPicker) {
+      ev.preventDefault();
+      pdlUiClearBrowserSelection();
+    }
+  });
+
+  document.addEventListener("contextmenu", ev => {
+    if (ev.target && ev.target.closest("input, textarea, select, [contenteditable='true']")) return;
+    const root = document.getElementById(pdlUiState.containerId || containerId);
+    const inPicker = ev.target && ev.target.closest(".compact-round-scroll, .compact-round-option, .round-picker-btn");
+    if ((root && root.contains(ev.target)) || inPicker) {
+      pdlUiClearBrowserSelection();
+    }
+  });
+
+  document.addEventListener("click", ev => {
+    const root = document.getElementById(pdlUiState.containerId || containerId);
+    const inModal = ev.target && ev.target.closest("#modal-backdrop, #modal-box, .modal-backdrop, .modal-box");
+    const inScorer = ev.target && ev.target.closest("#view-scorer");
+    if (root && !root.contains(ev.target) && !inModal && !inScorer) {
+      const navTrigger = ev.target.closest("[data-view], [data-nav], nav a, nav button, header a, header button, .nav-btn, .tab-btn");
+      if (navTrigger) {
+        const targetView = navTrigger.getAttribute("data-view");
+        if (targetView !== "league12" && targetView !== "scorer") {
+          pdlUiLockOnLeave();
+        }
+      }
+    }
+    if (!root || !root.contains(ev.target)) return;
+
+    const toggleBlkEl = ev.target.closest("[data-pdl12-toggle-block]");
+    if (toggleBlkEl) {
+      const bId = Number(toggleBlkEl.getAttribute("data-pdl12-toggle-block")) || 1;
+      pdlUiState.openBlocks[bId] = !pdlUiState.openBlocks[bId];
+      pdlRenderLeague12UI(pdlUiState.containerId);
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-szakasz-btn")) {
+      pdlUiOpenPicker("Szakasz választása", [
+        { value: "alapszakasz", label: "Alapszakasz" },
+        { value: "rajatszas", label: "Rájátszás" }
+      ], pdlBlockState.szakasz, picked => {
+        if (!picked) return;
+        const nextSzakasz = picked === "rajatszas" ? "rajatszas" : "alapszakasz";
+        const changed = pdlBlockState.szakasz !== nextSzakasz;
+        pdlBlockState.szakasz = nextSzakasz;
+        if (pdlBlockState.szakasz === "rajatszas" && !pdlBlockState.ag) pdlBlockState.ag = "felso";
+        if (pdlBlockState.szakasz === "alapszakasz") pdlBlockState.ag = "";
+        if (changed) {
+          pdlUiResetPairingSelection();
+        } else {
+          if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+          if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        }
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-ag-btn")) {
+      pdlUiOpenPicker("Ág választása", [
+        { value: "felso", label: "Felső ág" },
+        { value: "also", label: "Alsó ág" }
+      ], pdlBlockState.ag || "felso", picked => {
+        if (!picked) return;
+        const nextAg = picked === "also" ? "also" : "felso";
+        const changed = (pdlBlockState.ag || "felso") !== nextAg;
+        pdlBlockState.ag = nextAg;
+        if (changed) {
+          pdlUiResetPairingSelection();
+        } else {
+          if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+          if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        }
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-fordulo-btn")) {
+      pdlUiOpenPicker("Forduló választása", pdlUiGetAvailableRounds(), pdlBlockState.fordulo, picked => {
+        if (!picked) return;
+        const changed = pdlBlockState.fordulo !== picked;
+        pdlBlockState.fordulo = picked;
+        if (changed) {
+          pdlUiResetPairingSelection();
+        } else {
+          if (typeof pdlOnTeamOrRoundChanged === "function") pdlOnTeamOrRoundChanged(null, null);
+        }
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-parositas-btn")) {
+      const pairs = pdlUiGetPairingsForRound(pdlBlockState.fordulo);
+      const curPairVal = (pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat)
+        ? `${pdlBlockState.hazaiCsapat}|||${pdlBlockState.vendegCsapat}`
+        : "";
+      const pickerItems = pairs.map(p => {
+        const prog = pdlUiGetPairProgressInfo(pdlBlockState.fordulo, p.hazai, p.vendeg);
+        return {
+          value: p.value,
+          label: p.label,
+          badge: prog.badge,
+          disabled: prog.isFinished
+        };
+      });
+      pdlUiOpenPicker(
+        `Párosítások (${pdlBlockState.fordulo})`,
+        pickerItems,
+        curPairVal,
+        picked => {
+          if (!picked || !picked.includes("|||")) return;
+          const [hPicked, vPicked] = picked.split("|||");
+          const prog = pdlUiGetPairProgressInfo(pdlBlockState.fordulo, hPicked, vPicked);
+          if (prog.isFinished) return;
+          if (typeof pdlOnTeamOrRoundChanged === "function") {
+            pdlOnTeamOrRoundChanged(null, null);
+          }
+          pdlBlockState.hazaiCsapat = hPicked;
+          pdlBlockState.vendegCsapat = vPicked;
+          if (typeof pdlRestoreLineupSnapshotIfExists === "function") {
+            pdlRestoreLineupSnapshotIfExists(false);
+          }
+          if (typeof pdlRefreshPendingSlots === "function") {
+            pdlRefreshPendingSlots();
+          }
+          if (typeof pdlPersistBlockState === "function") {
+            pdlPersistBlockState();
+          }
+          if (typeof pdlTouchActivity === "function") {
+            pdlTouchActivity(pdlBlockState);
+          }
+          pdlRenderLeague12UI(pdlUiState.containerId);
+        }
+      );
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-hazai-btn")) {
+      const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
+      pdlUiOpenPicker("Hazai csapat választása", opts, pdlBlockState.hazaiCsapat, picked => {
+        if (typeof pdlOnTeamOrRoundChanged === "function") {
+          pdlOnTeamOrRoundChanged("hazai", picked);
+        } else {
+          pdlBlockState.hazaiCsapat = picked;
+        }
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    if (ev.target.closest("#pdl12-vendeg-btn")) {
+      const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
+      pdlUiOpenPicker("Vendég csapat választása", opts, pdlBlockState.vendegCsapat, picked => {
+        if (typeof pdlOnTeamOrRoundChanged === "function") {
+          pdlOnTeamOrRoundChanged("vendeg", picked);
+        } else {
+          pdlBlockState.vendegCsapat = picked;
+        }
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      });
+      return;
+    }
+
+    const pickPlayerBtn = ev.target.closest("[data-pdl12-pick-id]");
+    if (pickPlayerBtn && !pickPlayerBtn.disabled) {
+      const pickId = pickPlayerBtn.getAttribute("data-pdl12-pick-id");
+      const meta = PDL_UI_PICK_CACHE.get(pickId);
+      if (!meta) return;
+      const { side, bNum, pNum, teamName, roster } = meta;
+      const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
+
+      if (bNum > 1 && !pdlUiCanSwapInSlot(side, bNum, pNum, curVal)) {
+        pdlUiSetStatus(`Egy mérkőzésen egy csapatban legfeljebb ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere engedélyezett.`);
+        return;
+      }
+
+      const blockLineup = pdlBlockState.lineups?.[side]?.[bNum] || {};
+      const usedInOtherPositions = new Set(
+        [1, 2, 3]
+          .filter(pos => pos !== pNum)
+          .map(pos => String(blockLineup[pos] || "").trim().toLowerCase())
+          .filter(name => name && name !== "???")
+      );
+
+      const filteredRoster = roster.filter(n => {
+        const clean = String(n || "").trim().toLowerCase();
+        if (!clean || clean === "???") return true;
+        return !usedInOtherPositions.has(clean);
+      });
+
+      const opts = [
+        { value: "", label: "— Válassz —" },
+        ...filteredRoster.map(n => ({ value: n, label: n })),
+        { value: "__ADD_NEW_PLAYER__", label: "+ Új játékos megadása...", special: true }
+      ];
+
+      pdlUiOpenPicker(`${pNum}. játékos választása`, opts, curVal, picked => {
+        if (picked === "__ADD_NEW_PLAYER__") {
+          pdlUiOpenNewPlayerModal(teamName, addedName => {
+            pdlUiApplyPickedPlayer(side, bNum, pNum, addedName);
+          });
+          return;
+        }
+        pdlUiApplyPickedPlayer(side, bNum, pNum, picked);
+      });
+      return;
+    }
+
+    const actionEl = ev.target.closest("[data-pdl12-action]");
+    if (actionEl) {
+      const act = actionEl.getAttribute("data-pdl12-action");
+      if (act === "seed-test-12") {
+        pdlUiSeedAll12TestMatches();
+        return;
+      }
+      if (act === "clear-local-data") {
+        if (confirm("Biztosan törlöd az összes helyben tárolt régi meccset és tesztadatot erről az eszközről?")) {
+          pdlUiClearAllLocalMatchData();
+        }
+        return;
+      }
+      if (act === "unlock") {
+        const inp = document.getElementById("pdl12-pin-code-field");
+        const attempt = inp ? inp.value : pdlUiState.pinInput;
+        pdlUiState.pinInput = attempt;
+        const pinOk = typeof pdlUnlock === "function"
+          ? Boolean(pdlUnlock(attempt, () => {}))
+          : (String(attempt).trim() === "1234");
+        if (pinOk) {
+          pdlUiState.sessionUnlocked = true;
+          pdlUiState.pinError = "";
+          pdlUiState.pinInput = "";
+          pdlUiResetIdleTimer();
+        } else {
+          pdlUiState.sessionUnlocked = false;
+          pdlUiState.pinError = "Hibás PIN-kód.";
+          pdlUiClearIdleTimer();
+        }
+        pdlRenderLeague12UI(pdlUiState.containerId);
+        return;
+      }
+    }
+
+    const uploadSlotEl = ev.target.closest("[data-pdl12-upload-slot]");
+    if (uploadSlotEl && !uploadSlotEl.disabled) {
+      const sNum = Number(uploadSlotEl.getAttribute("data-pdl12-upload-slot")) || 1;
+      if (pdlUiIsSlotUploaded(sNum)) return;
+      pdlUiRunMergeAndUpload(sNum, { skipDownload: true });
+      return;
+    }
+
+    const selSlotEl = ev.target.closest("[data-pdl12-select-slot]");
+    if (selSlotEl) {
+      const sNum = Number(selSlotEl.getAttribute("data-pdl12-select-slot")) || 1;
+      const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : null;
+      if (rec && (rec.status === "completed" || rec.status === "forfeit_missing")) return;
+      pdlBlockState.activeSlot = sNum;
+      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+      pdlUiSyncToLegacyScorer(sNum);
+      return;
+    }
+
+    const forfeitSlotEl = ev.target.closest("[data-pdl12-forfeit-slot]");
+    if (forfeitSlotEl) {
+      const sNum = Number(forfeitSlotEl.getAttribute("data-pdl12-forfeit-slot")) || 1;
+      if (typeof pdlApplyMissingForfeit === "function") {
+        const r = pdlApplyMissingForfeit(sNum);
+        if (r.ok) {
+          const rec = pdlGetSlot(sNum);
+          const jsonObj = typeof pdlBuildSlotJson === "function" ? pdlBuildSlotJson(rec) : null;
+          if (jsonObj && typeof pdlSaveSlotJsonLocally === "function") pdlSaveSlotJsonLocally(jsonObj);
+          pdlUiSetStatus(`#${sNum}. részmeccs lezárva játék nélkül (${r.eredmeny}).`);
+        }
+      }
+      return;
+    }
+
+    const extraEl = ev.target.closest("[data-pdl12-extra-slot]");
+    if (extraEl && typeof pdlAddPlayerExtra === "function") {
+      const sNum = Number(extraEl.getAttribute("data-pdl12-extra-slot")) || 1;
+      const pName = extraEl.getAttribute("data-pdl12-extra-name") || "";
+      const pTeam = extraEl.getAttribute("data-pdl12-extra-team") || "";
+      const kind = extraEl.getAttribute("data-pdl12-extra-kind") || "";
+      pdlAddPlayerExtra(sNum, pName, pTeam, kind, 1);
+      pdlRenderLeague12UI(pdlUiState.containerId);
+    }
+  });
+}
+
+function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
+  PDL_UI_PICK_CACHE.clear();
+  pdlUiState.containerId = containerId;
+  pdlUiBindEventsOnce(containerId);
+  const host = document.getElementById(containerId);
+  if (!host) return;
+  host.style.display = "block";
+
+  if (!pdlUiIsUnlocked()) {
+    pdlUiClearIdleTimer();
+    host.innerHTML = pdlUiRenderLockScreen();
+    return;
+  }
+
+  pdlUiResetIdleTimer();
+  pdlUiSyncExistingMatchesIntoSlots();
+
+  host.innerHTML = `
+    <div class="pdl12-wrapper" style="box-sizing:border-box;width:100%;max-width:100%;overflow-x:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
+      ${pdlUiRenderLineupAndSwaps()}
+      ${pdlUiRender12Grid()}
+      ${pdlUiRenderActiveSlotExtrasAndMerge()}
+    </div>
+  `;
 }
