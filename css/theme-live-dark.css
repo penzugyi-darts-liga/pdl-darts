@@ -95,14 +95,12 @@ body {
 }
 
 .home-pill {
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(37, 99, 235, 0.34)) !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(56, 189, 248, 0.65) !important;
-  box-shadow:
-    0 0 14px rgba(56, 189, 248, 0.28),
-    0 4px 12px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
-  text-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
+  background: linear-gradient(135deg, rgba(159, 18, 57, 0.42), rgba(76, 15, 32, 0.75)) !important;
+  border: 1px solid rgba(251, 113, 133, 0.48) !important;
+  color: #ffe4e6 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+  text-shadow: none !important;
 }
 
 .gear-btn {
