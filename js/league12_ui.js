@@ -1747,7 +1747,7 @@ function pdlUiRenderLineupAndSwaps() {
         ` : ""}
 
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
-         <span>Forduló <span style="font-weight:400;color:var(--muted,#aaa);font-size:0.75rem;">(A már lejátszott fordulók nem kerülnek megjelenítésre)</span></span>
+         <span>Forduló <span style="font-weight:400;color:var(--muted,#aaa);font-size:0.75rem;"> (Lejátszott fordulók nem jelennek meg)</span></span>
           <button type="button" id="pdl12-fordulo-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.fordulo))}">
             <span>${pdlUiEsc(stRef.fordulo)}</span>
             <span>▾</span>
