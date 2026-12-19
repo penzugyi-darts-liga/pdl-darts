@@ -129,6 +129,8 @@ function savePrefs() {
       playoffCleared: st.playoffCleared,
       playoffStarted: Boolean(st.playoffStarted),
       playoffMode: st.playoffMode,
+      playoffUpperTeams: Array.isArray(st.playoffUpperTeams) ? st.playoffUpperTeams : [],
+      playoffLowerTeams: Array.isArray(st.playoffLowerTeams) ? st.playoffLowerTeams : [],
       showThreeDartAvgBySeason: st.showThreeDartAvgBySeason
     }));
   } catch {}
@@ -160,6 +162,8 @@ const st = {
   playoffCleared: Boolean(saved.playoffCleared),
   playoffStarted: Boolean(saved.playoffStarted),
   playoffMode: Object.values(PLAYOFF_MODES).includes(saved.playoffMode) ? saved.playoffMode : PLAYOFF_MODES.FULL_CARRY,
+  playoffUpperTeams: Array.isArray(saved.playoffUpperTeams) ? saved.playoffUpperTeams.map(String) : [],
+  playoffLowerTeams: Array.isArray(saved.playoffLowerTeams) ? saved.playoffLowerTeams.map(String) : [],
   showThreeDartAvgBySeason: normalizedSeasonAvgMap,
   tab: "Férfi",
   showMatchesInCard: false,
@@ -1003,31 +1007,60 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
 
   const hasPlayoff = !st.playoffCleared && (Boolean(st.playoffStarted) || playoffMatches.some(m => parsePair(m.papir_vegeredmeny) !== null));
 
-  const upperSet = new Set();
-  const lowerSet = new Set();
-  for (const m of playoffMatches) {
-    const t = String(m.tipus || "").toLowerCase();
-    const n = String(m.forduloNev || "").toLowerCase();
-    const ht = normTeam(m.hazai_csapat);
-    const vt = normTeam(m.vendeg_csapat);
-    if (t.includes("felso") || t.includes("felső") || n.includes("felsőház") || n.includes("felsohaz")) {
-      if (ht) upperSet.add(ht);
-      if (vt) upperSet.add(vt);
-    } else if (t.includes("also") || t.includes("alsó") || n.includes("alsóház") || n.includes("alsohaz")) {
-      if (ht) lowerSet.add(ht);
-      if (vt) lowerSet.add(vt);
-    }
-  }
-
   const totalCount = currBase.length;
   const relegatedCount = st.leagueRelegated > 0 && totalCount > st.leagueRelegated ? st.leagueRelegated : 0;
-  const relegatedTeam = relegatedCount > 0 ? currBase.slice(-relegatedCount).map(x => x.team).join(", ") : "";
+  const relegatedSet = new Set(relegatedCount > 0 ? currBase.slice(-relegatedCount).map(x => x.team) : []);
+  const relegatedTeam = Array.from(relegatedSet).join(", ");
   const activeCount = Math.max(0, totalCount - relegatedCount);
   const upperCount = Math.floor(activeCount / 2) + (activeCount % 2);
 
-  if (upperSet.size === 0 && lowerSet.size === 0) {
-    currBase.slice(0, upperCount).forEach(x => upperSet.add(x.team));
-    currBase.slice(upperCount, activeCount).forEach(x => lowerSet.add(x.team));
+  const upperSet = new Set();
+  const lowerSet = new Set();
+
+  if (st.playoffCleared) {
+    st.playoffUpperTeams = [];
+    st.playoffLowerTeams = [];
+  } else if (hasPlayoff && Array.isArray(st.playoffUpperTeams) && st.playoffUpperTeams.length && Array.isArray(st.playoffLowerTeams) && st.playoffLowerTeams.length) {
+    st.playoffUpperTeams.forEach(t => {
+      const nt = normTeam(t);
+      if (nt && !relegatedSet.has(nt)) upperSet.add(nt);
+    });
+    st.playoffLowerTeams.forEach(t => {
+      const nt = normTeam(t);
+      if (nt && !relegatedSet.has(nt) && !upperSet.has(nt)) lowerSet.add(nt);
+    });
+  } else {
+    for (const m of playoffMatches) {
+      const t = String(m.tipus || "").toLowerCase();
+      const n = String(m.forduloNev || "").toLowerCase();
+      const ht = normTeam(m.hazai_csapat);
+      const vt = normTeam(m.vendeg_csapat);
+      if (t.includes("felso") || t.includes("felső") || n.includes("felsőház") || n.includes("felsohaz")) {
+        if (ht && !relegatedSet.has(ht)) upperSet.add(ht);
+        if (vt && !relegatedSet.has(vt)) upperSet.add(vt);
+      } else if (t.includes("also") || t.includes("alsó") || n.includes("alsóház") || n.includes("alsohaz")) {
+        if (ht && !relegatedSet.has(ht) && !upperSet.has(ht)) lowerSet.add(ht);
+        if (vt && !relegatedSet.has(vt) && !upperSet.has(vt)) lowerSet.add(vt);
+      }
+    }
+
+    if (upperSet.size === 0 && lowerSet.size === 0) {
+      currBase.slice(0, upperCount).forEach(x => upperSet.add(x.team));
+      currBase.slice(upperCount, activeCount).forEach(x => lowerSet.add(x.team));
+    }
+
+    if (hasPlayoff && upperSet.size && lowerSet.size) {
+      const nextUpper = Array.from(upperSet);
+      const nextLower = Array.from(lowerSet);
+      const changed =
+        JSON.stringify(nextUpper) !== JSON.stringify(st.playoffUpperTeams) ||
+        JSON.stringify(nextLower) !== JSON.stringify(st.playoffLowerTeams);
+      if (changed) {
+        st.playoffUpperTeams = nextUpper;
+        st.playoffLowerTeams = nextLower;
+        savePrefs();
+      }
+    }
   }
 
   const baseRankMap = new Map();
