@@ -1500,6 +1500,60 @@ function pdlUiApplyPickedPlayer(side, bNum, pNum, picked) {
   pdlRenderLeague12UI(pdlUiState.containerId);
 }
 
+function pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, autoAdvance = false) {
+  const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
+
+  if (bNum > 1 && !pdlUiCanSwapInSlot(side, bNum, pNum, curVal)) {
+    pdlUiSetStatus(`Egy mérkőzésen egy csapatban legfeljebb ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere engedélyezett.`);
+    return;
+  }
+
+  const roster = pdlUiGetRosterForTeam(teamName);
+  const blockLineup = pdlBlockState.lineups?.[side]?.[bNum] || {};
+  const usedInOtherPositions = new Set(
+    [1, 2, 3]
+      .filter(pos => pos !== pNum)
+      .map(pos => String(blockLineup[pos] || "").trim().toLowerCase())
+      .filter(name => name && name !== "???")
+  );
+
+  const filteredRoster = roster.filter(n => {
+    const clean = String(n || "").trim().toLowerCase();
+    if (!clean || clean === "???") return true;
+    return !usedInOtherPositions.has(clean);
+  });
+
+  const opts = [
+    { value: "", label: "— Válassz —" },
+    ...filteredRoster.map(n => ({ value: n, label: n })),
+    { value: "__ADD_NEW_PLAYER__", label: "+ Új játékos megadása...", special: true }
+  ];
+
+  const article = pNum === 1 ? "az" : "a";
+  const modalTitle = `Add meg ${article} ${pNum}. játékost${teamName ? ` (${teamName})` : ""}`;
+
+  const finishPick = chosenName => {
+    pdlUiApplyPickedPlayer(side, bNum, pNum, chosenName);
+    if (autoAdvance && bNum === 1 && chosenName && pNum < 3) {
+      const nextPos = pNum + 1;
+      const nextVal = String(pdlBlockState.lineups?.[side]?.[1]?.[nextPos] || "").trim();
+      if (!nextVal) {
+        pdlUiOpenPlayerPicker(side, bNum, nextPos, teamName, true);
+      }
+    }
+  };
+
+  pdlUiOpenPicker(modalTitle, opts, curVal, picked => {
+    if (picked === "__ADD_NEW_PLAYER__") {
+      pdlUiOpenNewPlayerModal(teamName, addedName => {
+        finishPick(addedName);
+      });
+      return;
+    }
+    finishPick(picked);
+  });
+}
+
 function pdlUiRenderLineupAndSwaps() {
   const stRef = pdlBlockState;
   const alreadyCompleted = typeof pdlIsCurrentTeamMatchupCompleted === "function"
@@ -1532,9 +1586,8 @@ function pdlUiRenderLineupAndSwaps() {
             const curVal = posMap[pos] || "";
             const allowedByCap = pdlUiCanSwapInSlot(side, blockNum, pos, curVal);
             const disabled = (blockNum > 1 && (!canSwap || !allowedByCap));
-            const roster = pdlUiGetRosterForTeam(teamName);
             const pickId = `pdl12_pick_${++pdlUiPickSeq}`;
-            PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, teamName, roster: [...roster] });
+            PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, teamName });
             const hasVal = Boolean(curVal && curVal !== "— Válassz —");
             const lockNote = isLocked
               ? " (fix — már cserélve)"
@@ -1992,43 +2045,8 @@ function pdlUiBindEventsOnce(containerId) {
       const pickId = pickPlayerBtn.getAttribute("data-pdl12-pick-id");
       const meta = PDL_UI_PICK_CACHE.get(pickId);
       if (!meta) return;
-      const { side, bNum, pNum, teamName, roster } = meta;
-      const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
-
-      if (bNum > 1 && !pdlUiCanSwapInSlot(side, bNum, pNum, curVal)) {
-        pdlUiSetStatus(`Egy mérkőzésen egy csapatban legfeljebb ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere engedélyezett.`);
-        return;
-      }
-
-      const blockLineup = pdlBlockState.lineups?.[side]?.[bNum] || {};
-      const usedInOtherPositions = new Set(
-        [1, 2, 3]
-          .filter(pos => pos !== pNum)
-          .map(pos => String(blockLineup[pos] || "").trim().toLowerCase())
-          .filter(name => name && name !== "???")
-      );
-
-      const filteredRoster = roster.filter(n => {
-        const clean = String(n || "").trim().toLowerCase();
-        if (!clean || clean === "???") return true;
-        return !usedInOtherPositions.has(clean);
-      });
-
-      const opts = [
-        { value: "", label: "— Válassz —" },
-        ...filteredRoster.map(n => ({ value: n, label: n })),
-        { value: "__ADD_NEW_PLAYER__", label: "+ Új játékos megadása...", special: true }
-      ];
-
-      pdlUiOpenPicker(`${pNum}. játékos választása`, opts, curVal, picked => {
-        if (picked === "__ADD_NEW_PLAYER__") {
-          pdlUiOpenNewPlayerModal(teamName, addedName => {
-            pdlUiApplyPickedPlayer(side, bNum, pNum, addedName);
-          });
-          return;
-        }
-        pdlUiApplyPickedPlayer(side, bNum, pNum, picked);
-      });
+      const { side, bNum, pNum, teamName } = meta;
+      pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, bNum === 1);
       return;
     }
 
