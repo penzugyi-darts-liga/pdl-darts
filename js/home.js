@@ -50,8 +50,10 @@ function renderFormBadges(codes) {
   const list = (codes || []).slice(-5);
   if (!list.length) return `<span class="muted">-</span>`;
   return `<div class="my-form-badges">` + list.map(code => {
-    const bg = code === "GY" ? "#2e7d32" : (code === "V" ? "#c62828" : "#8c96a6");
-    return `<span class="my-form-badge" style="background:${bg};">${esc(code)}</span>`;
+    const normalized = String(code || "").trim().toUpperCase();
+    const cls = normalized === "GY" ? "gy" : (normalized === "V" ? "v" : "d");
+    const bg = normalized === "GY" ? "#2e7d32" : (normalized === "V" ? "#c62828" : "#8c96a6");
+    return `<span class="my-form-badge ${cls}" data-res="${esc(normalized)}" style="background:${bg};">${esc(normalized)}</span>`;
   }).join("") + `</div>`;
 }
 
