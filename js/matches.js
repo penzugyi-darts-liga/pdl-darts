@@ -35,11 +35,14 @@ function renderMatches() {
     String(b.datum || "").localeCompare(String(a.datum || ""))
   );
 
-  const hasPlayoffBranches = allRaw.some(m => {
+  const hasPlayoffFromMatches = allRaw.some(m => {
     const tip = String(m.tipus || "").toLowerCase();
     const fn = String(m.forduloNev || "").toLowerCase();
     return tip.includes("felso") || tip.includes("also") || fn.includes("felsőház") || fn.includes("alsóház");
   });
+
+  const playoffStartedActive = !st.playoffCleared && (Boolean(st.playoffStarted) || Boolean(d.teamStandings?.hasPlayoff));
+  const hasPlayoffBranches = hasPlayoffFromMatches || playoffStartedActive;
 
   if (branchChipsEl) {
     branchChipsEl.style.display = hasPlayoffBranches ? "" : "none";
@@ -53,9 +56,9 @@ function renderMatches() {
   }
 
   let branchFiltered = allRaw;
-  if (hasPlayoffBranches && st.matchBranch === "upper") {
+  if (hasPlayoffFromMatches && st.matchBranch === "upper") {
     branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("felso") || String(m.forduloNev || "").toLowerCase().includes("felsőház"));
-  } else if (hasPlayoffBranches && st.matchBranch === "lower") {
+  } else if (hasPlayoffFromMatches && st.matchBranch === "lower") {
     branchFiltered = allRaw.filter(m => String(m.tipus || "").toLowerCase().includes("also") || String(m.forduloNev || "").toLowerCase().includes("alsóház"));
   }
 
