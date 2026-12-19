@@ -152,8 +152,15 @@ function renderCsapat() {
     });
     html += `</div>`;
   } else {
+    const relCount = st.leagueRelegated > 0 ? st.leagueRelegated : 0;
+    const baseSorted = [...(ts.baseRows || [])];
+    const fallbackRelegated = !ts.relegatedTeam && relCount > 0 && baseSorted.length > relCount
+      ? baseSorted.slice(-relCount).map(r => r.team).join(", ")
+      : "";
+
     const upper = ts.playoffUpper || [];
     const lower = ts.playoffLower || [];
+    const relegatedLabel = ts.relegatedTeam || fallbackRelegated;
 
     if (upper.length) {
       html += `<div class="team-section-divider"><span class="team-section-bar"></span><span>FELSŐ ÁG (1-${upper.length}. HELY)</span></div>`;
@@ -164,11 +171,11 @@ function renderCsapat() {
       html += `<div class="team-section-divider"><span class="team-section-bar"></span><span>ALSÓ ÁG (${startIdx + 1}-${startIdx + lower.length}. HELY)</span></div>`;
       html += `<div class="team-list">${lower.map((t, i) => renderTeamCardHtml(startIdx + i + 1, t)).join("")}</div>`;
     }
-    if (ts.relegatedTeam) {
+    if (relegatedLabel) {
       html += `
         <div class="relegated-box neu-inset">
           <div class="relegated-lbl">KIESETT CSAPAT</div>
-          <div class="relegated-val">${esc(ts.relegatedTeam)}</div>
+          <div class="relegated-val">${esc(relegatedLabel)}</div>
         </div>
       `;
     }
