@@ -999,9 +999,41 @@ function pdlUiGetAvailableTeams() {
 }
 
 function pdlUiIsRoundFullyCompleted(roundLabel) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+
   const pairs = pdlUiGetPairingsForRound(roundLabel);
-  if (!pairs.length) return false;
-  return pairs.every(p => pdlUiGetPairProgressInfo(roundLabel, p.hazai, p.vendeg).isFinished);
+  if (pairs.length) {
+    return pairs.every(p => pdlUiGetPairProgressInfo(roundLabel, p.hazai, p.vendeg).isFinished);
+  }
+
+  if (typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
+    const rLow = String(roundLabel || "").trim().toLowerCase();
+    const rIsPlayoff = pdlUiIsPlayoffText(rLow);
+    const rBranch = pdlUiGetBranchFromText(rLow);
+    const rNumMatch = rLow.match(/\d+/);
+    const rNum = rNumMatch ? Number(rNumMatch[0]) : null;
+
+    const roundMatches = cachedContext.baseRawMatches.filter(m => {
+      const fRaw = `${m?.tipus || ""} ${m?.forduloNev || m?.fordulo || ""}`.trim().toLowerCase();
+      const fLow = String(m?.forduloNev || m?.fordulo || "").trim().toLowerCase();
+      if (rIsPlayoff !== pdlUiIsPlayoffText(fRaw)) return false;
+      const fBranch = pdlUiGetBranchFromText(fRaw);
+      if (rBranch && fBranch && rBranch !== fBranch) return false;
+      const fNumMatch = fLow.match(/\d+/);
+      const fNum = fNumMatch ? Number(fNumMatch[0]) : null;
+      return fLow === rLow || (rNum !== null && fNum !== null && rNum === fNum);
+    });
+
+    if (roundMatches.length >= 6) {
+      return roundMatches.every(m =>
+        pdlUiGetPairProgressInfo(roundLabel, normT(m.hazai_csapat), normT(m.vendeg_csapat)).isFinished
+      );
+    }
+  }
+
+  return false;
 }
 
 function pdlUiIsPairingFinishedOnServer(roundLabel, hazaiTeam, vendegTeam) {
@@ -1165,6 +1197,21 @@ function pdlUiGetPairingsForRound(roundLabel) {
         }
       }
       if (pairs.length) break;
+    }
+  }
+
+  if (!pairs.length && typeof cachedContext !== "undefined" && Array.isArray(cachedContext.baseRawMatches)) {
+    for (const m of cachedContext.baseRawMatches) {
+      const fRaw = `${m?.tipus || ""} ${m?.forduloNev || m?.fordulo || ""}`.trim().toLowerCase();
+      const fLow = String(m?.forduloNev || m?.fordulo || "").trim().toLowerCase();
+      if (targetIsPlayoff !== pdlUiIsPlayoffText(fRaw)) continue;
+      const fBranch = pdlUiGetBranchFromText(fRaw);
+      if (targetBranch && fBranch && targetBranch !== fBranch) continue;
+      const fNumMatch = fLow.match(/\d+/);
+      const fNum = fNumMatch ? Number(fNumMatch[0]) : null;
+      if (fLow === targetRound || (targetNum !== null && fNum !== null && targetNum === fNum)) {
+        pushPair(m.hazai_csapat, m.vendeg_csapat);
+      }
     }
   }
 
