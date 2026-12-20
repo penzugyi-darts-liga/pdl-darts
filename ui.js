@@ -22,6 +22,33 @@ const trendHtml = t => {
   return `<div class="trend-box"><span>−</span><span>0</span></div>`;
 };
 
+function getCurrentThemeMode() {
+  try {
+    const saved = localStorage.getItem("pdl_theme_mode");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {}
+  return document.documentElement.dataset.pdlTheme === "light" ? "light" : "dark";
+}
+
+function setLeagueThemeMode(mode, persist = true) {
+  const normalized = mode === "light" ? "light" : "dark";
+  if (persist) {
+    if (typeof window.pdlSetThemeMode === "function") {
+      window.pdlSetThemeMode(normalized);
+      return;
+    }
+    try {
+      localStorage.setItem("pdl_theme_mode", normalized);
+    } catch {}
+  }
+  const isLight = normalized === "light";
+  const darkLink = document.getElementById("pdl-theme-live-dark-link");
+  const lightLink = document.getElementById("pdl-theme-light-neomorph-link");
+  if (darkLink) darkLink.disabled = isLight;
+  if (lightLink) lightLink.disabled = !isLight;
+  document.documentElement.dataset.pdlTheme = normalized;
+}
+
 let rosterPlayersBySeason = new Map();
 let rosterLoadingSeasons = new Set();
 
@@ -710,6 +737,7 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
 function openWelcomeSetupModal() {
   ensureSeasonRosterLoaded(st.season);
   let pickedTheme = st.themeKey;
+  let pickedLightMode = getCurrentThemeMode() === "light";
   const initTeamsVal = Number(st.leagueTeams) > 0 ? st.leagueTeams : "";
   const initRoundsVal = Number(st.leagueRounds) > 0 ? st.leagueRounds : "";
   const initRelVal = Number(st.leagueRelegated) > 0 ? st.leagueRelegated : "";
@@ -726,6 +754,10 @@ function openWelcomeSetupModal() {
   openModal(
     "Első beállítások",
     `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:10px;">
+        <span style="font-size:0.84rem;font-weight:800;">Világos mód (Neomorph)</span>
+        <button type="button" class="switch ${pickedLightMode ? "on" : ""}" id="init-light-mode-switch" aria-pressed="${pickedLightMode}"></button>
+      </div>
       <div class="form-field">
         <label>Felület / Téma</label>
         <div>${themeListHtml}</div>
@@ -758,6 +790,13 @@ function openWelcomeSetupModal() {
     document.getElementById("init-fav-suggest")
   );
 
+  document.getElementById("init-light-mode-switch")?.addEventListener("click", e => {
+    pickedLightMode = !pickedLightMode;
+    e.currentTarget.classList.toggle("on", pickedLightMode);
+    e.currentTarget.setAttribute("aria-pressed", String(pickedLightMode));
+    setLeagueThemeMode(pickedLightMode ? "light" : "dark", false);
+  });
+
   document.querySelectorAll("[data-setup-theme]").forEach(el => {
     el.addEventListener("click", () => {
       pickedTheme = el.dataset.setupTheme;
@@ -778,6 +817,7 @@ function openWelcomeSetupModal() {
     savePrefs();
     syncSeasonInPrefs();
     applyTheme(st.themeKey);
+    setLeagueThemeMode(pickedLightMode ? "light" : "dark", true);
     closeModal();
     recomputeAndRenderAll();
   });
@@ -914,16 +954,23 @@ function handleGearAction(action) {
 
   if (action === "theme") {
     const initialTheme = st.themeKey;
+    const initialThemeMode = getCurrentThemeMode();
     let pickedTheme = st.themeKey;
+    let pickedLightMode = initialThemeMode === "light";
     let pickedScorerShow = Boolean(st.showScorerBtn);
     let pickedThreeDartAvg = isThreeDartAvgEnabled(st.season);
 
     const restoreInitialTheme = () => {
       applyTheme(initialTheme);
+      setLeagueThemeMode(initialThemeMode, false);
       closeModal();
     };
 
     const html = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:8px;">
+        <span style="font-size:0.84rem;font-weight:800;">Világos mód (Neomorph)</span>
+        <button type="button" class="switch ${pickedLightMode ? "on" : ""}" id="theme-light-mode-switch" aria-pressed="${pickedLightMode}"></button>
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:8px;">
         <span style="font-size:0.84rem;font-weight:800;">Darts számláló megjelenítése</span>
         <button type="button" class="switch ${pickedScorerShow ? "on" : ""}" id="theme-scorer-switch" aria-pressed="${pickedScorerShow}"></button>
@@ -961,6 +1008,12 @@ function handleGearAction(action) {
       };
     }
 
+    document.getElementById("theme-light-mode-switch")?.addEventListener("click", e => {
+      pickedLightMode = !pickedLightMode;
+      e.currentTarget.classList.toggle("on", pickedLightMode);
+      e.currentTarget.setAttribute("aria-pressed", String(pickedLightMode));
+      setLeagueThemeMode(pickedLightMode ? "light" : "dark", false);
+    });
     document.getElementById("theme-scorer-switch")?.addEventListener("click", e => {
       pickedScorerShow = !pickedScorerShow;
       e.currentTarget.classList.toggle("on", pickedScorerShow);
@@ -985,6 +1038,7 @@ function handleGearAction(action) {
       saveShowScorerPref(st.showScorerBtn);
       setThreeDartAvgEnabled(pickedThreeDartAvg, st.season);
       applyTheme(pickedTheme);
+      setLeagueThemeMode(pickedLightMode ? "light" : "dark", true);
       savePrefs();
       syncSeasonInPrefs();
       closeModal();
@@ -1177,6 +1231,7 @@ async function refresh() {
 }
 
 applyTheme(st.themeKey);
+setLeagueThemeMode(getCurrentThemeMode(), false);
 syncHeaderBrandAndSeason();
 syncResetPlayoffMenuItem();
 applyNoSelectStyles();
