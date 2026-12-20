@@ -185,7 +185,7 @@
     .hub-vs { border-color: #80cbc4; }
     .hub-vs .pdl-hub-icon { background: #e0f2f1; color: #00695c; }
 
-    /* Összevont Beállítások modál — belső kártyák és kompakt témaválasztó */
+    /* Összevont Beállítások modál — belső kártyák és 3 oszlopos kompakt témaválasztó */
     #modal-body {
       max-height: 70dvh;
       overflow-y: auto;
@@ -211,20 +211,20 @@
     }
     .pdl-theme-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
       margin-bottom: 8px;
     }
     .pdl-theme-card {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
       min-height: 44px;
-      padding: 6px 8px 6px 11px;
+      padding: 6px 6px 6px 8px;
       border-radius: 11px;
       cursor: pointer;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 800;
       color: #e2e8f0;
       background: rgba(18, 28, 45, 0.88);
@@ -232,6 +232,7 @@
       transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, color 0.16s ease;
       user-select: none;
       -webkit-user-select: none;
+      white-space: nowrap;
     }
     .pdl-theme-card.selected {
       background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(15, 23, 42, 0.92));
@@ -279,22 +280,45 @@
     html[data-pdl-theme="light"] .pdl-settings-row + .pdl-settings-row {
       border-top-color: rgba(163, 177, 198, 0.42);
     }
+
+    /* Régi Alap téma felülírások a Beállítások belső kártyáihoz */
+    html[data-pdl-theme="base"] .pdl-settings-card {
+      background: var(--surface-elevated, var(--card, #ffffff));
+      border: 1px solid var(--menu-border, var(--border, #d8cfc2));
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    html[data-pdl-theme="base"] .pdl-theme-card {
+      background: var(--bg, #f4f6f8);
+      border-color: var(--menu-border, var(--border, #d8cfc2));
+      color: var(--text, #1f2937);
+      box-shadow: none;
+    }
+    html[data-pdl-theme="base"] .pdl-theme-card.selected {
+      background: rgba(15, 76, 58, 0.12);
+      border-color: var(--accent, #0f4c3a);
+      color: var(--accent, #0f4c3a);
+      box-shadow: 0 0 0 1px rgba(15, 76, 58, 0.2);
+    }
+    html[data-pdl-theme="base"] .pdl-settings-row + .pdl-settings-row {
+      border-top-color: var(--menu-border, var(--border, #d8cfc2));
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script>
     function readSavedThemeMode() {
       try {
         const direct = localStorage.getItem("pdl_theme_mode");
-        if (direct === "light" || direct === "dark") return direct;
+        if (direct === "light" || direct === "dark" || direct === "base") return direct;
         const raw = localStorage.getItem("pdl_web_prefs_v1");
         const parsed = raw ? JSON.parse(raw) : null;
         if (parsed && (parsed.theme === "light" || parsed.themeMode === "light")) return "light";
+        if (parsed && (parsed.theme === "base" || parsed.themeMode === "base")) return "base";
       } catch {}
       return "dark";
     }
 
     function applyThemeLinks(mode, versionTag, instant = false) {
-      const isLight = mode === "light";
+      const normalized = mode === "light" || mode === "base" ? mode : "dark";
       const darkLink = document.getElementById("pdl-theme-live-dark-link");
       const lightLink = document.getElementById("pdl-theme-light-neomorph-link");
       const suffix = versionTag ? `?v=${encodeURIComponent(versionTag)}` : "";
@@ -306,8 +330,15 @@
         lightLink.href = `css/theme-light-neomorph.css${suffix}`;
       }
 
-      document.documentElement.dataset.pdlTheme = isLight ? "light" : "dark";
+      document.documentElement.dataset.pdlTheme = normalized;
 
+      if (normalized === "base") {
+        if (darkLink) darkLink.disabled = true;
+        if (lightLink) lightLink.disabled = true;
+        return;
+      }
+
+      const isLight = normalized === "light";
       const nextLink = isLight ? lightLink : darkLink;
       const prevLink = isLight ? darkLink : lightLink;
 
@@ -345,7 +376,7 @@
     }
 
     window.pdlSetThemeMode = function pdlSetThemeMode(mode, persist = true) {
-      const normalized = mode === "light" ? "light" : "dark";
+      const normalized = mode === "light" || mode === "base" ? mode : "dark";
       if (persist) {
         try {
           localStorage.setItem("pdl_theme_mode", normalized);
