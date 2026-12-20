@@ -76,13 +76,13 @@ function renderHeroWinnersHtml(winners, categoryLabel) {
     const w = winners[0];
     return `
       <div class="hero-name">${esc(w.name)}</div>
-      <div class="hero-sub-team">${esc(w.team)}</div>
+      <div class="hero-sub-team" style="font-weight:400;font-size:0.72rem;opacity:0.85;">${esc(w.team)}</div>
       <div class="hero-sub-cat">${esc(categoryLabel)}</div>
     `;
   }
   return `
     ${winners.map(w => `
-      <div class="hero-name" style="line-height:1.25;">${esc(w.name)} <span class="hero-sub-team" style="font-weight:600;">(${esc(w.team)})</span></div>
+      <div class="hero-name" style="line-height:1.25;">${esc(w.name)} <span class="hero-sub-team" style="font-weight:400;font-size:0.72rem;opacity:0.85;">(${esc(w.team)})</span></div>
     `).join("")}
     <div class="hero-sub-cat" style="margin-top:2px;">${esc(categoryLabel)}</div>
   `;
@@ -356,7 +356,10 @@ function renderHome() {
         <div class="top3-row">
           <div class="top3-left">
             <span>${medals[i] || ""}</span>
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
+            <div style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
+              ${p.team ? `<span style="font-weight:400;font-size:0.72rem;opacity:0.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.team)}</span>` : ""}
+            </div>
           </div>
           <div class="hero-val">${p.pts} pont</div>
         </div>
@@ -366,7 +369,10 @@ function renderHome() {
         <div class="top3-row" style="padding-bottom:0;">
           <div class="top3-left">
             <span class="top3-fav-rank">${favPlayer.rank}.</span>
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.name)}</span>
+            <div style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.name)}</span>
+              ${favPlayer.team ? `<span style="font-weight:400;font-size:0.72rem;opacity:0.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.team)}</span>` : ""}
+            </div>
           </div>
           <div class="top3-fav-pill">${favPlayer.pts} pont</div>
         </div>
