@@ -309,16 +309,10 @@ function isRegularSeasonFinished() {
   if (d.teamStandings.hasPlayoff || (Boolean(st.playoffStarted) && !Boolean(st.playoffCleared))) return false;
 
   const baseRows = d.teamStandings.baseRows || [];
-  if (!baseRows.length) return false;
+  if (baseRows.length < 2) return false;
 
   if (hasPlayoffRoundsInMatches()) {
     return true;
-  }
-
-  const targetRounds = parseNonNegInt(st.leagueRounds);
-  const maxPlayed = Math.max(0, ...baseRows.map(t => Number(t.m || 0)));
-  if (targetRounds > 0) {
-    return maxPlayed >= targetRounds;
   }
 
   const baseRoundNames = new Set(
@@ -327,7 +321,17 @@ function isRegularSeasonFinished() {
       .map(m => normName(m.forduloNev || ""))
       .filter(Boolean)
   );
-  return baseRoundNames.size >= 13;
+
+  const teamCount = baseRows.length;
+  const autoRounds = teamCount % 2 === 1 ? teamCount : Math.max(1, teamCount - 1);
+  const targetRounds = parseNonNegInt(st.leagueRounds);
+  const expectedRounds = targetRounds > 0 ? targetRounds : autoRounds;
+  const expectedMatchesPerTeam = teamCount % 2 === 1
+    ? Math.max(1, expectedRounds - 1)
+    : expectedRounds;
+  const minPlayed = Math.min(...baseRows.map(t => Number(t.m || 0)));
+
+  return baseRoundNames.size >= expectedRounds && minPlayed >= expectedMatchesPerTeam;
 }
 
 function getPlayoffModeDescription(chosenMode) {
@@ -1169,7 +1173,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet B</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 99</div>
         </div>
       `
     );
