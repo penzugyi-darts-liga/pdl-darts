@@ -2,8 +2,9 @@ const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const UI_SELECTION_HOLD_MS = 500;
 const SHOW_LEGACY_THEMES = false;
 const NEW_THEME_OPTIONS = [
-  { key: "dark", name: "Sötét mód" },
-  { key: "light", name: "Világos mód" }
+  { key: "base", name: "Alap" },
+  { key: "dark", name: "Sötét" },
+  { key: "light", name: "Világos" }
 ];
 const SWIPE_VIEW_ORDER = [
   "home",
@@ -30,13 +31,15 @@ const trendHtml = t => {
 function getCurrentThemeMode() {
   try {
     const saved = localStorage.getItem("pdl_theme_mode");
-    if (saved === "light" || saved === "dark") return saved;
+    if (saved === "light" || saved === "dark" || saved === "base") return saved;
   } catch {}
-  return document.documentElement.dataset.pdlTheme === "light" ? "light" : "dark";
+  const ds = document.documentElement.dataset.pdlTheme;
+  if (ds === "light" || ds === "base") return ds;
+  return "dark";
 }
 
 function setLeagueThemeMode(mode, persist = true) {
-  const normalized = mode === "light" ? "light" : "dark";
+  const normalized = mode === "light" || mode === "base" ? mode : "dark";
   if (typeof window.pdlSetThemeMode === "function") {
     window.pdlSetThemeMode(normalized, persist);
     return;
@@ -46,12 +49,17 @@ function setLeagueThemeMode(mode, persist = true) {
       localStorage.setItem("pdl_theme_mode", normalized);
     } catch {}
   }
-  const isLight = normalized === "light";
   const darkLink = document.getElementById("pdl-theme-live-dark-link");
   const lightLink = document.getElementById("pdl-theme-light-neomorph-link");
+  document.documentElement.dataset.pdlTheme = normalized;
+  if (normalized === "base") {
+    if (darkLink) darkLink.disabled = true;
+    if (lightLink) lightLink.disabled = true;
+    return;
+  }
+  const isLight = normalized === "light";
   const nextLink = isLight ? lightLink : darkLink;
   const prevLink = isLight ? darkLink : lightLink;
-  document.documentElement.dataset.pdlTheme = normalized;
   if (nextLink) {
     nextLink.disabled = false;
     requestAnimationFrame(() => {
@@ -61,11 +69,23 @@ function setLeagueThemeMode(mode, persist = true) {
 }
 
 function renderThemeModeIconBadge(modeKey) {
+  if (modeKey === "base") {
+    return `
+      <span class="theme-mode-badge theme-mode-badge-base" aria-hidden="true"
+        style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;background:#0f4c3a;border:1px solid rgba(245,158,11,0.65);box-shadow:0 0 8px rgba(245,158,11,0.22);flex-shrink:0;">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fbbf24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <circle cx="12" cy="12" r="5"/>
+          <circle cx="12" cy="12" r="1.5" fill="#fbbf24"/>
+        </svg>
+      </span>
+    `;
+  }
   if (modeKey === "dark") {
     return `
       <span class="theme-mode-badge theme-mode-badge-dark" aria-hidden="true"
-        style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#0f172a;border:1px solid rgba(56,189,248,0.45);box-shadow:0 0 10px rgba(56,189,248,0.22);flex-shrink:0;">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;background:#0f172a;border:1px solid rgba(56,189,248,0.45);box-shadow:0 0 10px rgba(56,189,248,0.22);flex-shrink:0;">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
         </svg>
       </span>
@@ -73,8 +93,8 @@ function renderThemeModeIconBadge(modeKey) {
   }
   return `
     <span class="theme-mode-badge theme-mode-badge-light" aria-hidden="true"
-      style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#fef3c7;border:1px solid rgba(255,255,255,0.9);box-shadow:inset 1px 1px 2px rgba(255,255,255,0.9),0 2px 6px rgba(15,23,42,0.14);flex-shrink:0;">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#d97706" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;background:#fef3c7;border:1px solid rgba(255,255,255,0.9);box-shadow:inset 1px 1px 2px rgba(255,255,255,0.9),0 2px 6px rgba(15,23,42,0.14);flex-shrink:0;">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#d97706" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="4"/>
         <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
       </svg>
@@ -843,7 +863,8 @@ function openWelcomeSetupModal() {
 
   document.querySelectorAll("[data-setup-theme-mode]").forEach(el => {
     el.addEventListener("click", () => {
-      pickedThemeMode = el.dataset.setupThemeMode === "light" ? "light" : "dark";
+      const m = el.dataset.setupThemeMode;
+      pickedThemeMode = m === "light" || m === "base" ? m : "dark";
       document.querySelectorAll("[data-setup-theme-mode]").forEach(x => {
         x.classList.toggle("selected", x.dataset.setupThemeMode === pickedThemeMode);
       });
@@ -994,7 +1015,8 @@ function openCombinedSettingsModal() {
 
   document.querySelectorAll("[data-pick-theme-mode]").forEach(el => {
     el.addEventListener("click", () => {
-      pickedThemeMode = el.dataset.pickThemeMode === "light" ? "light" : "dark";
+      const m = el.dataset.pickThemeMode;
+      pickedThemeMode = m === "light" || m === "base" ? m : "dark";
       document.querySelectorAll("[data-pick-theme-mode]").forEach(x => {
         x.classList.toggle("selected", x.dataset.pickThemeMode === pickedThemeMode);
       });
@@ -1127,7 +1149,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 2</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 3</div>
         </div>
       `
     );
