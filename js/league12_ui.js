@@ -2585,10 +2585,15 @@ function pdlUiBindEventsOnce(containerId) {
     pdlUiLockOnLeave();
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      pdlUiLockOnLeave();
-    } else if (pdlUiIsUnlocked() && typeof pdlBlockState !== "undefined" && pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat) {
-      pdlUiPullLineupFromWorker({ silent: false, rerender: true });
+    if (!document.hidden && pdlUiIsUnlocked()) {
+      if (!pdlUiLoadPinSession()) {
+        pdlUiLockOnLeave();
+        pdlRenderLeague12UI(pdlUiState.containerId);
+        return;
+      }
+      if (typeof pdlBlockState !== "undefined" && pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat) {
+        pdlUiPullLineupFromWorker({ silent: false, rerender: true });
+      }
     }
   });
 
