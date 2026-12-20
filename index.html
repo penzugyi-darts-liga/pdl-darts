@@ -77,6 +77,63 @@
       box-shadow: 0 2px 6px rgba(198, 40, 40, 0.28);
     }
 
+    /* Darts Számláló indító gomb alap elrendezés (minden témában működik) */
+    .scorer-launch-banner {
+      position: relative;
+      margin: 12px 0 16px;
+      overflow: visible;
+    }
+    .scorer-launch-btn {
+      position: relative;
+      width: 100%;
+      min-height: 54px;
+      padding: 10px 145px 10px 16px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: left;
+      overflow: visible;
+      cursor: pointer;
+    }
+    .scorer-btn-content {
+      position: relative;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+    }
+    .scorer-btn-text {
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+    .scorer-btn-dartboard {
+      position: absolute;
+      right: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 82px;
+      width: auto;
+      max-width: none;
+      pointer-events: none;
+      z-index: 2;
+      filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.45));
+    }
+    @media (max-width: 400px) {
+      .scorer-launch-btn {
+        min-height: 50px;
+        padding: 10px 128px 10px 14px;
+      }
+      .scorer-btn-text {
+        font-size: 0.94rem;
+      }
+      .scorer-btn-dartboard {
+        height: 72px;
+        right: -4px;
+      }
+    }
+
     /* Nagyobb felső gyorsikonok */
     .topbar .menu-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -281,26 +338,26 @@
       border-top-color: rgba(163, 177, 198, 0.42);
     }
 
-    /* Régi Alap téma felülírások a Beállítások belső kártyáihoz */
+    /* Régi zöld-narancs Alap téma felülírások a Beállítások belső kártyáihoz */
     html[data-pdl-theme="base"] .pdl-settings-card {
-      background: var(--surface-elevated, var(--card, #ffffff));
-      border: 1px solid var(--menu-border, var(--border, #d8cfc2));
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      background: var(--surface-elevated, var(--card, #0b3d2c));
+      border: 1px solid var(--menu-border, var(--border, rgba(255, 255, 255, 0.14)));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     html[data-pdl-theme="base"] .pdl-theme-card {
-      background: var(--bg, #f4f6f8);
-      border-color: var(--menu-border, var(--border, #d8cfc2));
-      color: var(--text, #1f2937);
+      background: var(--bg, #07291e);
+      border-color: var(--menu-border, var(--border, rgba(255, 255, 255, 0.18)));
+      color: var(--text, #f3f6fb);
       box-shadow: none;
     }
     html[data-pdl-theme="base"] .pdl-theme-card.selected {
-      background: rgba(15, 76, 58, 0.12);
-      border-color: var(--accent, #0f4c3a);
-      color: var(--accent, #0f4c3a);
-      box-shadow: 0 0 0 1px rgba(15, 76, 58, 0.2);
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--accent, #f59e0b);
+      color: var(--accent, #fbbf24);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.24);
     }
     html[data-pdl-theme="base"] .pdl-settings-row + .pdl-settings-row {
-      border-top-color: var(--menu-border, var(--border, #d8cfc2));
+      border-top-color: var(--menu-border, var(--border, rgba(255, 255, 255, 0.12)));
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
