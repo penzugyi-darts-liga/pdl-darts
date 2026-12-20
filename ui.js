@@ -2,8 +2,8 @@ const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const UI_SELECTION_HOLD_MS = 500;
 const SHOW_LEGACY_THEMES = false;
 const NEW_THEME_OPTIONS = [
-  { key: "dark", name: "Live Dark", swatches: ["#0a101a", "#162133", "#38bdf8"] },
-  { key: "light", name: "Light Neomorph", swatches: ["#e0e5ec", "#ffffff", "#0284c7"] }
+  { key: "dark", name: "Sötét mód" },
+  { key: "light", name: "Világos mód" }
 ];
 const SWIPE_VIEW_ORDER = [
   "home",
@@ -54,13 +54,33 @@ function setLeagueThemeMode(mode, persist = true) {
   document.documentElement.dataset.pdlTheme = normalized;
 }
 
+function renderThemeModeIconBadge(modeKey) {
+  if (modeKey === "dark") {
+    return `
+      <span class="theme-mode-badge theme-mode-badge-dark" aria-hidden="true"
+        style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#0f172a;border:1px solid rgba(56,189,248,0.45);box-shadow:0 0 10px rgba(56,189,248,0.22);flex-shrink:0;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </span>
+    `;
+  }
+  return `
+    <span class="theme-mode-badge theme-mode-badge-light" aria-hidden="true"
+      style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#e2e8f0;border:1px solid rgba(255,255,255,0.9);box-shadow:inset 1px 1px 2px rgba(255,255,255,0.9),0 2px 6px rgba(15,23,42,0.14);flex-shrink:0;">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#d97706" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+      </svg>
+    </span>
+  `;
+}
+
 function renderNewThemeOptionsHtml(selectedMode, dataAttrName) {
   return NEW_THEME_OPTIONS.map(th => `
     <div class="theme-option ${selectedMode === th.key ? "selected" : ""}" ${dataAttrName}="${th.key}">
       <span>${esc(th.name)}</span>
-      <div class="theme-swatches">
-        ${th.swatches.map(col => `<span class="swatch-box" style="background:${col};"></span>`).join("")}
-      </div>
+      ${renderThemeModeIconBadge(th.key)}
     </div>
   `).join("");
 }
@@ -1091,7 +1111,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 9</div>
         </div>
       `
     );
