@@ -12,6 +12,7 @@ const PDL_UI_CFG = Object.freeze({
   uploadedSlotBadgesKey: "pdl_uploaded_slot_badges_v1",
   customRosterKey: "pdl_custom_team_players_2027_v1",
   pairDraftsKey: "pdl_league12_pair_drafts_v1",
+  manualClosedPairsKey: "pdl_manual_closed_pairs_v1",
   workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
   selectionHoldMs: 500,
   maxSwapsPerTeamPerMatch: 2,
@@ -35,6 +36,54 @@ function pdlUiGetBranchFromText(text) {
   if (/felső|felso/.test(s)) return "felso";
   if (/alsó|also/.test(s)) return "also";
   return "";
+}
+
+function pdlUiLoadManualClosedPairs() {
+  try {
+    const raw = localStorage.getItem(PDL_UI_CFG.manualClosedPairsKey);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === "object" ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+function pdlUiSaveManualClosedPairs(mapObj) {
+  try {
+    localStorage.setItem(PDL_UI_CFG.manualClosedPairsKey, JSON.stringify(mapObj || {}));
+  } catch {}
+}
+
+function pdlUiGetPairManualKey(roundLabel, hazaiTeam, vendegTeam) {
+  const normT = typeof normTeam === "function"
+    ? normTeam
+    : (t => String(t || "").trim().toUpperCase());
+  const stRef = typeof pdlBlockState !== "undefined" ? pdlBlockState : {};
+  const f = String(roundLabel || stRef.fordulo || "").trim().toLowerCase();
+  const isPlayoff = pdlUiIsPlayoffText(f) || stRef.szakasz === "rajatszas";
+  const szakasz = isPlayoff ? "rajatszas" : "alapszakasz";
+  const branchFromText = pdlUiGetBranchFromText(f);
+  const ag = szakasz === "rajatszas"
+    ? (branchFromText || String(stRef.ag || "felso").trim().toLowerCase())
+    : "";
+  return `${szakasz}|${ag}|${f}|${normT(hazaiTeam)}|${normT(vendegTeam)}`;
+}
+
+function pdlUiIsPairManuallyClosed(roundLabel, hazaiTeam, vendegTeam) {
+  const key = pdlUiGetPairManualKey(roundLabel, hazaiTeam, vendegTeam);
+  return Boolean(pdlUiState.manualClosedPairs && pdlUiState.manualClosedPairs[key]);
+}
+
+function pdlUiSetPairManuallyClosed(roundLabel, hazaiTeam, vendegTeam, closed) {
+  const key = pdlUiGetPairManualKey(roundLabel, hazaiTeam, vendegTeam);
+  const next = { ...(pdlUiState.manualClosedPairs || {}) };
+  if (closed) {
+    next[key] = true;
+  } else {
+    delete next[key];
+  }
+  pdlUiState.manualClosedPairs = next;
+  pdlUiSaveManualClosedPairs(next);
 }
 
 function pdlUiLoadPairDrafts() {
@@ -607,7 +656,8 @@ function pdlUiClearAllLocalMatchData() {
     "pdl_uploaded_slot_badges_v1",
     "pdl_scorer_live_state_v1",
     "pdl_scorer_saved_matchups_v1",
-    PDL_UI_CFG.pairDraftsKey
+    PDL_UI_CFG.pairDraftsKey,
+    PDL_UI_CFG.manualClosedPairsKey
   ];
   try {
     for (const k of matchKeys) {
@@ -618,6 +668,7 @@ function pdlUiClearAllLocalMatchData() {
   pdlUiState.mergedPreview = null;
   pdlUiState.loadedSlotJsons = [];
   pdlUiState.uploadedSlotBadges = {};
+  pdlUiState.manualClosedPairs = {};
   pdlUiState.uploadingSlotNum = null;
   pdlUiState.userPickedRound = false;
 
@@ -650,6 +701,7 @@ const pdlUiState = {
   mergedPreview: pdlUiLoadSavedMergedPreview(),
   loadedSlotJsons: pdlUiLoadUploadedJsons(),
   uploadedSlotBadges: pdlUiLoadUploadedSlotBadges(),
+  manualClosedPairs: pdlUiLoadManualClosedPairs(),
   customPlayersByTeam: pdlUiLoadCustomRosterMap(),
   openBlocks: { 1: true, 2: false, 3: false },
   scorerBridge: null,
@@ -1225,6 +1277,16 @@ function pdlUiGetPairProgressInfo(roundLabel, hazaiTeam, vendegTeam) {
   const h = normT(hazaiTeam);
   const v = normT(vendegTeam);
   const rLow = String(roundLabel || "").trim().toLowerCase();
+
+  if (pdlUiIsPairManuallyClosed(roundLabel, h, v)) {
+    return {
+      playedCount: 12,
+      totalCount: 12,
+      isFinished: true,
+      badge: "Meccslapból kész"
+    };
+  }
+
   const rIsPlayoff = pdlUiIsPlayoffText(rLow);
   const rBranch = pdlUiGetBranchFromText(rLow);
   const rNumMatch = rLow.match(/\d+/);
@@ -2395,6 +2457,12 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
   const previewUnreg = Array.isArray(pdlUiState.mergedPreview?.nem_nevezett_jatekosok)
     ? pdlUiState.mergedPreview.nem_nevezett_jatekosok
     : [];
+  const hasSelectedPair = Boolean(pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat);
+  const isManualClosed = hasSelectedPair && pdlUiIsPairManuallyClosed(
+    pdlBlockState.fordulo,
+    pdlBlockState.hazaiCsapat,
+    pdlBlockState.vendegCsapat
+  );
 
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
@@ -2428,6 +2496,17 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
         ${savedList.length ? `Mentett: ${pdlUiEsc(slotSummary)}` : "Még nincs lezárt vagy feltöltött részmeccs-JSON a gyűjtőben."}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        ${hasSelectedPair ? (
+          isManualClosed
+            ? `<button type="button" data-pdl12-action="unmark-manual-closed"
+                style="padding:8px 12px;border-radius:8px;border:1px solid var(--border,#666);background:transparent;color:var(--text,#fff);font-weight:600;cursor:pointer;">
+                ↩ Meccslapos lezárás visszavonása
+              </button>`
+            : `<button type="button" data-pdl12-action="mark-manual-closed"
+                style="padding:8px 12px;border-radius:8px;border:1px solid var(--accent,#2196f3);background:rgba(33,150,243,0.14);color:var(--text,#fff);font-weight:700;cursor:pointer;">
+                ✅ Meccslapból feltöltve (tovább)
+              </button>`
+        ) : ""}
         <button type="button" data-pdl12-action="clear-local-data"
           style="padding:8px 12px;border-radius:8px;border:1px solid #d32f2f;background:transparent;color:#ef5350;font-weight:600;cursor:pointer;">
           🧹 Helyi adatok törlése
@@ -2648,6 +2727,19 @@ function pdlUiBindEventsOnce(containerId) {
     const actionEl = ev.target.closest("[data-pdl12-action]");
     if (actionEl) {
       const act = actionEl.getAttribute("data-pdl12-action");
+      if (act === "mark-manual-closed") {
+        if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return;
+        pdlUiSetPairManuallyClosed(pdlBlockState.fordulo, pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat, true);
+        pdlUiSwitchPairing("", "");
+        pdlUiSetStatus("A párosítás meccslapból feltöltöttként lezárva — tovább lehet lépni a következő meccsre.");
+        return;
+      }
+      if (act === "unmark-manual-closed") {
+        if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return;
+        pdlUiSetPairManuallyClosed(pdlBlockState.fordulo, pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat, false);
+        pdlUiSetStatus("A párosítás meccslapos lezárása visszavonva.");
+        return;
+      }
       if (act === "seed-test-12") {
         pdlUiSeedAll12TestMatches();
         return;
@@ -2804,3 +2896,4 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
     </div>
   `;
 }
+```[cite: 1]
