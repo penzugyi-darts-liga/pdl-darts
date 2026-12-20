@@ -2896,4 +2896,3 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
     </div>
   `;
 }
-```[cite: 1]
