@@ -1,7 +1,7 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const UI_SELECTION_HOLD_MS = 500;
 const SHOW_LEGACY_THEMES = false;
-const CLOSED_SEASONS = new Set(["2026"]);
+const AVAILABLE_SEASONS = ["2026", "2027"];
 const NEW_THEME_OPTIONS = [
   { key: "base", name: "Alap" },
   { key: "dark", name: "Sötét" },
@@ -18,8 +18,39 @@ const SWIPE_VIEW_ORDER = [
   "vs"
 ];
 
+function getLatestActiveSeason() {
+  const nums = AVAILABLE_SEASONS.map(s => Number(s)).filter(Number.isFinite);
+  return nums.length ? String(Math.max(...nums)) : "2027";
+}
+
 function isSeasonClosed(season = st.season) {
-  return CLOSED_SEASONS.has(String(season || "").trim());
+  const sNum = Number(String(season || "").trim());
+  const latestNum = Number(getLatestActiveSeason());
+  if (!Number.isFinite(sNum) || !Number.isFinite(latestNum)) return false;
+  return sNum < latestNum;
+}
+
+function getYearRaReSuffix(year) {
+  const n = Math.abs(Number(year) || 0);
+  const lastDigit = n % 10;
+  if (lastDigit === 0) {
+    const lastTwo = n % 100;
+    return [20, 30, 60, 80].includes(lastTwo) ? "-ra" : "-re";
+  }
+  return [3, 6, 8].includes(lastDigit) ? "-ra" : "-re";
+}
+
+function getYearAdjSuffix(year) {
+  const n = Math.abs(Number(year) || 0);
+  const lastDigit = n % 10;
+  if (lastDigit === 0) {
+    const lastTwo = n % 100;
+    return [20, 30, 60, 80].includes(lastTwo) ? "-as" : "-es";
+  }
+  if (lastDigit === 5) return "-ös";
+  if (lastDigit === 6) return "-os";
+  if (lastDigit === 3 || lastDigit === 8) return "-as";
+  return "-es";
 }
 
 function syncClosedSeasonUi() {
@@ -29,7 +60,7 @@ function syncClosedSeasonUi() {
     el.style.opacity = closed ? "0.45" : "";
     el.style.filter = closed ? "grayscale(0.6)" : "";
     el.setAttribute("aria-disabled", String(closed));
-    el.title = closed ? `A(z) ${st.season}-os szezon lezárult` : "";
+    el.title = closed ? `A ${st.season}${getYearAdjSuffix(st.season)} szezon lezárult` : "";
   });
 }
 
@@ -588,17 +619,18 @@ function switchView(nextView) {
   document.getElementById("gear-dropdown")?.classList.remove("open");
 
   if (nextView === "league12" && isSeasonClosed()) {
+    const latestSeason = getLatestActiveSeason();
     openModal(
       "Lezárt szezon",
-      `<div style="font-size:0.86rem;line-height:1.45;">A(z) <strong>${esc(st.season)}</strong>-os szezon már lezárult, ezért a <strong>Fordulók</strong> felület itt nem aktív.</div>`,
+      `<div style="font-size:0.86rem;line-height:1.45;">A <strong>${esc(st.season)}</strong>${getYearAdjSuffix(st.season)} szezon már lezárult, ezért a <strong>Fordulók</strong> felület itt nem aktív.</div>`,
       `
         <button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>
-        <button type="button" class="btn-primary" id="switch-to-2027-btn">Váltás 2027-re</button>
+        <button type="button" class="btn-primary" id="switch-to-latest-season-btn">Váltás ${esc(latestSeason)}${getYearRaReSuffix(latestSeason)}</button>
       `
     );
     document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
-    document.getElementById("switch-to-2027-btn")?.addEventListener("click", () => {
-      st.season = "2027";
+    document.getElementById("switch-to-latest-season-btn")?.addEventListener("click", () => {
+      st.season = latestSeason;
       syncSeasonInPrefs();
       syncHeaderBrandAndSeason();
       closeModal();
@@ -1137,7 +1169,7 @@ function handleGearAction(action) {
   }
 
   if (action === "season") {
-    const sHtml = ["2026", "2027"].map(ev => `
+    const sHtml = AVAILABLE_SEASONS.map(ev => `
       <div class="theme-option ${st.season === ev ? "selected" : ""}" data-pick-season="${ev}">
         <span>${ev}. évi bajnokság</span>
         <span>${st.season === ev ? "✓" : ""}</span>
