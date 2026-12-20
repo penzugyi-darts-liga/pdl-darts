@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="css/base.css?v=14" />
   <link rel="stylesheet" href="css/views.css?v=14" />
   <link rel="stylesheet" href="css/scorer.css?v=14" />
+  <link rel="preload" as="style" href="css/theme-live-dark.css?v=14" />
+  <link rel="preload" as="style" href="css/theme-light-neomorph.css?v=14" />
   <link rel="stylesheet" href="css/theme-live-dark.css?v=14" id="pdl-theme-live-dark-link" />
   <link rel="stylesheet" href="css/theme-light-neomorph.css?v=14" id="pdl-theme-light-neomorph-link" disabled />
   <style>
@@ -196,37 +198,69 @@
       return "dark";
     }
 
-    function applyThemeLinks(mode, versionTag) {
+    function applyThemeLinks(mode, versionTag, instant = false) {
       const isLight = mode === "light";
       const darkLink = document.getElementById("pdl-theme-live-dark-link");
       const lightLink = document.getElementById("pdl-theme-light-neomorph-link");
       const suffix = versionTag ? `?v=${encodeURIComponent(versionTag)}` : "";
 
-      if (darkLink) {
-        if (suffix && !darkLink.href.includes("?v=")) {
-          darkLink.href = `css/theme-live-dark.css${suffix}`;
-        }
-        darkLink.disabled = isLight;
+      if (darkLink && suffix && !darkLink.href.includes("?v=")) {
+        darkLink.href = `css/theme-live-dark.css${suffix}`;
       }
-      if (lightLink) {
-        if (suffix && !lightLink.href.includes("?v=")) {
-          lightLink.href = `css/theme-light-neomorph.css${suffix}`;
-        }
-        lightLink.disabled = !isLight;
+      if (lightLink && suffix && !lightLink.href.includes("?v=")) {
+        lightLink.href = `css/theme-light-neomorph.css${suffix}`;
       }
+
       document.documentElement.dataset.pdlTheme = isLight ? "light" : "dark";
+
+      const nextLink = isLight ? lightLink : darkLink;
+      const prevLink = isLight ? darkLink : lightLink;
+
+      if (!nextLink) {
+        if (prevLink) prevLink.disabled = true;
+        return;
+      }
+
+      if (instant) {
+        nextLink.disabled = false;
+        if (prevLink && prevLink !== nextLink) prevLink.disabled = true;
+        return;
+      }
+
+      const disablePrev = () => {
+        if (prevLink && prevLink !== nextLink) {
+          prevLink.disabled = true;
+        }
+      };
+
+      // Először az új témát engedélyezzük, és csak betöltés után kapcsoljuk ki a régit
+      nextLink.disabled = false;
+      if (nextLink.sheet) {
+        requestAnimationFrame(disablePrev);
+        return;
+      }
+
+      const onReady = () => {
+        nextLink.removeEventListener("load", onReady);
+        nextLink.removeEventListener("error", onReady);
+        requestAnimationFrame(disablePrev);
+      };
+      nextLink.addEventListener("load", onReady);
+      nextLink.addEventListener("error", onReady);
     }
 
-    window.pdlSetThemeMode = function pdlSetThemeMode(mode) {
+    window.pdlSetThemeMode = function pdlSetThemeMode(mode, persist = true) {
       const normalized = mode === "light" ? "light" : "dark";
-      try {
-        localStorage.setItem("pdl_theme_mode", normalized);
-      } catch {}
+      if (persist) {
+        try {
+          localStorage.setItem("pdl_theme_mode", normalized);
+        } catch {}
+      }
       const v = window.APP_VERSION || "14";
-      applyThemeLinks(normalized, v);
+      applyThemeLinks(normalized, v, false);
     };
 
-    applyThemeLinks(readSavedThemeMode(), "14");
+    applyThemeLinks(readSavedThemeMode(), "14", true);
 
     (function () {
       const cssFiles = [
@@ -332,7 +366,7 @@
           }
         });
 
-        applyThemeLinks(activeMode, vRaw);
+        applyThemeLinks(activeMode, vRaw, false);
 
         const loadJs = function () {
           const total = jsFiles.length;
