@@ -28,6 +28,18 @@ const trendHtml = t => {
   return `<div class="trend-box"><span>−</span><span>0</span></div>`;
 };
 
+function getDefaultLegacyThemeKey() {
+  if (typeof THEMES === "object" && THEMES) {
+    const entries = Object.entries(THEMES);
+    const byName = entries.find(([, th]) => String(th?.name || "").trim().toLowerCase() === "alap");
+    if (byName) return byName[0];
+    if (THEMES.default) return "default";
+    if (THEMES.alap) return "alap";
+    if (entries.length) return entries[0][0];
+  }
+  return "default";
+}
+
 function getCurrentThemeMode() {
   try {
     const saved = localStorage.getItem("pdl_theme_mode");
@@ -40,6 +52,13 @@ function getCurrentThemeMode() {
 
 function setLeagueThemeMode(mode, persist = true) {
   const normalized = mode === "light" || mode === "base" ? mode : "dark";
+  if (normalized === "base") {
+    const baseKey = getDefaultLegacyThemeKey();
+    if (baseKey) {
+      if (persist) st.themeKey = baseKey;
+      if (typeof applyTheme === "function") applyTheme(baseKey);
+    }
+  }
   if (typeof window.pdlSetThemeMode === "function") {
     window.pdlSetThemeMode(normalized, persist);
     return;
@@ -885,7 +904,7 @@ function openWelcomeSetupModal() {
   }
 
   document.getElementById("init-save-btn")?.addEventListener("click", () => {
-    st.themeKey = pickedTheme;
+    st.themeKey = pickedThemeMode === "base" ? getDefaultLegacyThemeKey() : pickedTheme;
     st.leagueTeams = parseNonNegInt(document.getElementById("init-teams")?.value);
     st.leagueRounds = parseNonNegInt(document.getElementById("init-rounds")?.value);
     st.leagueRelegated = parseNonNegInt(document.getElementById("init-rel")?.value);
@@ -1044,8 +1063,9 @@ function openCombinedSettingsModal() {
     st.leagueRounds = parseNonNegInt(document.getElementById("cfg-rounds")?.value);
     st.leagueRelegated = parseNonNegInt(document.getElementById("cfg-rel")?.value);
     st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
+    st.themeKey = pickedThemeMode === "base" ? getDefaultLegacyThemeKey() : pickedTheme;
     markOnboardingCompleted();
-    applyTheme(pickedTheme);
+    applyTheme(st.themeKey);
     setLeagueThemeMode(pickedThemeMode, true);
     savePrefs();
     syncSeasonInPrefs();
@@ -1149,7 +1169,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 3</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 9</div>
         </div>
       `
     );
