@@ -1542,7 +1542,7 @@ function renderScorerOverlays() {
           <div style="display:flex;justify-content:center;gap:6px;margin-top:8px;">
             <button type="button" class="btn-secondary" id="sc-zoom-out">−</button>
             <button type="button" class="btn-secondary" id="sc-zoom-in">+</button>
-            <button type="button" class="btn-secondary" id="sc-copy-json">JSON másolás</button>
+            <button type="button" class="btn-secondary" id="sc-copy-json" style="display:none;">JSON másolás</button>
           </div>
           <div style="text-align:center;margin-top:8px;">
             <button type="button" class="btn-secondary" id="sc-undo-win">Elrontottam (Vissza)</button>
