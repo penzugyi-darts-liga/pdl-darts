@@ -1,0 +1,598 @@
+/* css/theme-light-neomorph.css
+- Pénzügyi Darts Liga — Light Neomorph téma
+- Lágy kékes-szürke (#e0e5ec) felületek, dupla neomorf árnyékok,
+- színkódolt GY/D/V jelvények + 501-es számláló.
+ */
+
+:root {
+  --bg: #e0e5ec !important;
+  --bg-grad:
+    radial-gradient(circle at 18% 8%, rgba(255, 255, 255, 0.72), transparent 44%),
+    radial-gradient(circle at 84% 14%, rgba(163, 177, 198, 0.28), transparent 42%),
+    linear-gradient(180deg, #e7ecf2 0%, #dde3eb 100%);
+  --card: #e0e5ec !important;
+  --surface-elevated: #e6ebf2 !important;
+  --text: #1e293b !important;
+  --muted: #5a677a !important;
+  --accent: #0284c7 !important;
+  --gold: #d97706 !important;
+  --border: rgba(255, 255, 255, 0.75) !important;
+  --menu-bg: #e3e8ef !important;
+  --menu-border: rgba(163, 177, 198, 0.55) !important;
+  --shadow-dark: rgba(163, 177, 198, 0.72) !important;
+  --shadow-light: rgba(255, 255, 255, 0.92) !important;
+}
+
+html,
+body {
+  background: #e0e5ec !important;
+  background-image: var(--bg-grad) !important;
+  background-attachment: fixed !important;
+  color: #1e293b !important;
+}
+
+/* Fő szekciók és kártyák */
+.neu-card,
+.section {
+  background: linear-gradient(160deg, #e8edf3, #dce2ea) !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+  box-shadow: 7px 7px 16px var(--shadow-dark), -7px -7px 16px var(--shadow-light) !important;
+  color: #1e293b !important;
+}
+
+.neu-inset {
+  background: #dfe5ed !important;
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  box-shadow: inset 4px 4px 9px var(--shadow-dark), inset -4px -4px 9px var(--shadow-light) !important;
+}
+
+/* Felső sáv */
+.topbar {
+  position: sticky;
+  background: rgba(227, 232, 239, 0.94) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.75) !important;
+  box-shadow: 0 6px 18px rgba(163, 177, 198, 0.45) !important;
+}
+
+.top-row {
+  position: relative;
+  padding-bottom: 8px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(163, 177, 198, 0.35);
+}
+
+.top-row::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translateX(-50%);
+  width: 42%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(2, 132, 199, 0.45), transparent);
+  pointer-events: none;
+}
+
+.brand {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+.brand-season {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 9px;
+  font-size: 0.78em !important;
+  font-weight: 800 !important;
+  color: #334155 !important;
+  background: #e3e8ef !important;
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light) !important;
+}
+
+.home-pill {
+  background: linear-gradient(145deg, #edf1f6, #d6dde7) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  color: #1e293b !important;
+  border-radius: 10px !important;
+  box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light) !important;
+  text-shadow: none !important;
+}
+
+.gear-btn {
+  background: #e3e8ef !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  color: #334155 !important;
+  box-shadow: 4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light) !important;
+}
+
+.gear-dropdown,
+.modal-box {
+  background: #e6ebf2 !important;
+  color: #1e293b !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 10px 10px 24px var(--shadow-dark), -8px -8px 20px var(--shadow-light) !important;
+}
+
+.gear-item,
+.suggest-item {
+  color: #1e293b !important;
+}
+
+.gear-item:hover,
+.suggest-item:hover {
+  background: rgba(2, 132, 199, 0.12) !important;
+}
+
+.gear-item.danger {
+  color: #b91c1c !important;
+}
+
+.gear-item.danger svg {
+  fill: #b91c1c !important;
+}
+
+/* Felső gyorsmenü csempék */
+.menu-tile {
+  background: linear-gradient(145deg, #ebf0f5, #d7dde6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  border-radius: 14px !important;
+  box-shadow: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light) !important;
+}
+
+.menu-tile.active {
+  box-shadow: inset 3px 3px 8px var(--shadow-dark), inset -3px -3px 8px var(--shadow-light) !important;
+  border-color: var(--tile-color, #0284c7) !important;
+}
+
+.menu-icon-box {
+  background: var(--tile-icon-bg, rgba(2, 132, 199, 0.14)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
+  color: var(--tile-color, #0284c7) !important;
+  box-shadow: inset 2px 2px 5px rgba(163, 177, 198, 0.35), inset -2px -2px 5px rgba(255, 255, 255, 0.85) !important;
+}
+
+.menu-tile-label {
+  color: #0f172a !important;
+}
+
+.tile-cal     { --tile-color: #2563eb; --tile-border: rgba(37, 99, 235, 0.30); --tile-icon-bg: rgba(168, 85, 247, 0.14); }
+.tile-matches { --tile-color: #ea580c; --tile-border: rgba(234, 88, 12, 0.30); --tile-icon-bg: rgba(249, 115, 22, 0.16); }
+.tile-rank    { --tile-color: #7e22ce; --tile-border: rgba(126, 34, 206, 0.30); --tile-icon-bg: rgba(168, 85, 247, 0.16); }
+.tile-table   { --tile-color: #0d9488; --tile-border: rgba(13, 148, 136, 0.30); --tile-icon-bg: rgba(20, 184, 166, 0.16); }
+.tile-rec     { --tile-color: #e11d48; --tile-border: rgba(225, 29, 72, 0.30); --tile-icon-bg: rgba(244, 63, 94, 0.14); }
+.tile-vs      { --tile-color: #0284c7; --tile-border: rgba(2, 132, 199, 0.30); --tile-icon-bg: rgba(2, 132, 199, 0.16); }
+
+/* Menü nézet csempék */
+.pdl-hub-card {
+  background: linear-gradient(145deg, #ebf0f5, #d7dde6) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 6px 6px 14px var(--shadow-dark), -6px -6px 14px var(--shadow-light) !important;
+}
+
+/* Darts Számláló gomb */
+.scorer-launch-banner {
+  position: relative;
+  margin: 12px 0 16px;
+  overflow: visible !important;
+}
+
+.scorer-launch-btn {
+  position: relative;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 145px 10px 16px !important;
+  border-radius: 15px !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  background: linear-gradient(145deg, #f8e3e4, #e5e9ef) !important;
+  color: #0f172a !important;
+  box-shadow: 6px 6px 14px var(--shadow-dark), -6px -6px 14px var(--shadow-light) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  text-shadow: none !important;
+  overflow: visible !important;
+}
+
+.scorer-launch-btn:active {
+  box-shadow: inset 3px 3px 8px var(--shadow-dark), inset -3px -3px 8px var(--shadow-light) !important;
+}
+
+.scorer-btn-text {
+  font-size: 1.02rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: #0f172a;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+.scorer-btn-dartboard {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 82px;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(4px 6px 10px rgba(15, 23, 42, 0.25));
+}
+
+.start-playoff-btn {
+  background: linear-gradient(145deg, #ef4444, #b91c1c) !important;
+  box-shadow: 5px 5px 12px var(--shadow-dark), -4px -4px 10px var(--shadow-light) !important;
+}
+
+/* Szekciócímek */
+.dash-sec-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #334155 !important;
+  letter-spacing: 0.9px;
+}
+
+.dash-sec-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(100, 116, 139, 0.32), transparent);
+}
+
+/* Saját statisztika kártya */
+.my-stat-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #ebf0f5, #d7dde6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 6px 6px 14px var(--shadow-dark), -6px -6px 14px var(--shadow-light) !important;
+}
+
+.my-stat-card::after {
+  display: none;
+}
+
+.my-ring-box svg circle:first-of-type {
+  stroke: rgba(148, 163, 184, 0.32) !important;
+}
+
+.my-ring-box svg circle:last-of-type {
+  stroke: #f59e0b !important;
+  filter: none !important;
+}
+
+/* Forma jelvények (GY/D/V) */
+.my-form-badge {
+  border-radius: 7px !important;
+  padding: 0 7px !important;
+  height: 22px !important;
+  font-size: 0.66rem !important;
+  background: #e2e8f0 !important;
+  border: 1px solid #94a3b8 !important;
+  color: #334155 !important;
+  box-shadow: 2px 2px 5px rgba(163, 177, 198, 0.45), -2px -2px 5px rgba(255, 255, 255, 0.9) !important;
+}
+
+.my-form-badge.gy,
+.my-form-badge[data-res="GY"] {
+  background: #dcfce7 !important;
+  border: 1px solid #86efac !important;
+  color: #15803d !important;
+}
+
+.my-form-badge.d,
+.my-form-badge[data-res="D"] {
+  background: #e2e8f0 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+.my-form-badge.v,
+.my-form-badge[data-res="V"] {
+  background: #fee2e2 !important;
+  border: 1px solid #fca5a5 !important;
+  color: #b91c1c !important;
+}
+
+.form-dot.fd-gy {
+  background: #dcfce7 !important;
+  border: 1px solid #86efac !important;
+  color: #15803d !important;
+}
+
+.form-dot.fd-d {
+  background: #e2e8f0 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+.form-dot.fd-v {
+  background: #fee2e2 !important;
+  border: 1px solid #fca5a5 !important;
+  color: #b91c1c !important;
+}
+
+.my-stat-title,
+.my-ring-val,
+.my-rank-num {
+  color: #0f172a !important;
+}
+
+.my-ring-lbl,
+.my-rank-lbl {
+  color: #5a677a !important;
+}
+
+/* Kiemelt kártyák */
+.hero-card,
+.top3-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 6px 6px 14px var(--shadow-dark), -6px -6px 14px var(--shadow-light) !important;
+}
+
+.hero-card::after,
+.top3-card::after {
+  display: none;
+}
+
+.hero-val,
+.top3-fav-pill {
+  background: rgba(255, 255, 255, 0.65) !important;
+  color: #1e293b !important;
+  border-radius: 10px !important;
+  padding: 5px 13px !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: inset 2px 2px 4px rgba(163, 177, 198, 0.25), -2px -2px 5px rgba(255, 255, 255, 0.75) !important;
+}
+
+.grad-gold {
+  background: linear-gradient(145deg, #f9e7a8, #ecd178) !important;
+  color: #451a03 !important;
+}
+.grad-red {
+  background: linear-gradient(145deg, #f9d8dc, #ecc0c6) !important;
+  color: #4c0519 !important;
+}
+.grad-green {
+  background: linear-gradient(145deg, #d7f2df, #bce4c8) !important;
+  color: #052e16 !important;
+}
+.grad-purple {
+  background: linear-gradient(145deg, #ece3fa, #dcd0f2) !important;
+  color: #3b0764 !important;
+}
+.grad-slate {
+  background: linear-gradient(145deg, #dce8f2, #c7d9e8) !important;
+  color: #0c4a6e !important;
+}
+
+.mate-row {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.12) !important;
+}
+
+.mate-legs {
+  color: #334155 !important;
+}
+
+/* Vezérlők, űrlapok, fülsorok */
+.round-picker-btn,
+.m-chip,
+.btn-secondary,
+.help-acc,
+.suggest-list {
+  background: #e3e8ef !important;
+  color: #1e293b !important;
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light) !important;
+}
+
+.compact-round-option {
+  color: #1e293b !important;
+  border-bottom-color: rgba(163, 177, 198, 0.25) !important;
+}
+
+.compact-round-option.active,
+.m-chip.active,
+.theme-option.selected {
+  background: rgba(2, 132, 199, 0.14) !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+.switch {
+  background: #d8dee7 !important;
+  border-color: rgba(255, 255, 255, 0.7) !important;
+  box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light) !important;
+}
+
+.switch.on::after {
+  background: #0284c7 !important;
+  box-shadow: none !important;
+}
+
+.tabs,
+.tabs-2,
+.cal-tabs {
+  border-bottom-color: rgba(163, 177, 198, 0.45) !important;
+}
+
+.tab-btn,
+.cal-tab-btn {
+  color: #5a677a !important;
+}
+
+.tab-btn.active,
+.cal-tab-btn.active {
+  color: #0f172a !important;
+  border-bottom-color: #0284c7 !important;
+}
+
+input,
+select {
+  background: #dfe5ed !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
+  box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light) !important;
+}
+
+.btn-primary {
+  background: linear-gradient(145deg, #0ea5e9, #0284c7) !important;
+  color: #ffffff !important;
+  box-shadow: 4px 4px 10px var(--shadow-dark), -3px -3px 8px var(--shadow-light) !important;
+}
+
+/* Tabella, ranglista, mérkőzések, naptár, VS, PIN-kódos doboz */
+.cal-round-card,
+.match-card,
+.p-card,
+.team-card,
+.player-profile-card,
+.vs-summary-card,
+.vs-p-card,
+.fixer-group,
+.fixer-item,
+.pdl12-lock-box {
+  background: linear-gradient(145deg, #ebf0f5, #d7dde6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  border-radius: 14px !important;
+  box-shadow: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light) !important;
+  color: #0f172a !important;
+}
+
+.p-card.fav-highlight,
+.team-card.fav-highlight {
+  border: 1.5px solid #0284c7 !important;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18), 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light) !important;
+}
+
+.cal-match-row,
+.team-sub-item,
+.chart-box,
+.mh-row,
+.team-expand-box {
+  background: #dfe5ed !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.mc-score-box {
+  background: linear-gradient(145deg, #0ea5e9, #0369a1) !important;
+  color: #ffffff !important;
+  box-shadow: 2px 2px 6px var(--shadow-dark) !important;
+}
+
+.trend-up,
+.tc-sz.pos,
+.mh-res.win {
+  color: #15803d !important;
+}
+
+.mh-res:not(.win),
+.trend-down,
+.tc-sz.neg,
+.relegated-lbl,
+.team-section-divider.relegation {
+  color: #be123c !important;
+}
+
+.modal-backdrop {
+  background: rgba(15, 23, 42, 0.35) !important;
+  backdrop-filter: blur(3px);
+}
+
+/* 501-es darts számláló */
+.scorer-exit-btn {
+  background: linear-gradient(145deg, #f6dfe2, #e5ccd0) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  color: #9f1239 !important;
+  border-radius: 11px !important;
+  box-shadow: 4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light) !important;
+}
+
+.sc-shell {
+  background: #e3e8ef !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border-radius: 18px !important;
+  box-shadow: 8px 8px 18px var(--shadow-dark), -8px -8px 18px var(--shadow-light) !important;
+}
+
+.sc-center-divider {
+  background: rgba(163, 177, 198, 0.45) !important;
+  opacity: 1 !important;
+}
+
+.sc-cols > .sc-col:first-child {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, rgba(227, 232, 239, 0.96) 100%) !important;
+}
+
+.sc-cols > .sc-col:last-child {
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.16) 0%, rgba(227, 232, 239, 0.96) 100%) !important;
+}
+
+.sc-name-btn,
+.sc-name-btn.sub,
+.sc-score-box,
+.sc-key-btn,
+.sc-sd-box {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+.sc-score-box {
+  border-radius: 14px !important;
+  border-width: 1px !important;
+  box-shadow: inset 4px 4px 9px rgba(163, 177, 198, 0.48), inset -4px -4px 9px rgba(255, 255, 255, 0.88) !important;
+}
+
+.sc-cols > .sc-col:first-child .sc-score-box {
+  background: #f5ebd1 !important;
+  border-color: rgba(217, 119, 6, 0.35) !important;
+}
+
+.sc-cols > .sc-col:last-child .sc-score-box {
+  background: #dcebf5 !important;
+  border-color: rgba(2, 132, 199, 0.35) !important;
+}
+
+.sc-footer-bar {
+  background: rgba(224, 229, 236, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  color: #334155 !important;
+  border-radius: 10px !important;
+  box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light) !important;
+}
+
+.sc-keypad {
+  background: #e0e5ec !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.75) !important;
+  padding: 8px 6px !important;
+  gap: 6px !important;
+}
+
+.sc-key-btn {
+  background: linear-gradient(145deg, #ebf0f5, #d7dde6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border-radius: 12px !important;
+  box-shadow: 4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light) !important;
+}
+
+.sc-key-btn:active {
+  box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light) !important;
+}
+
+.sc-key-btn.enter {
+  background: linear-gradient(145deg, #10b981, #059669) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  color: #ffffff !important;
+  box-shadow: 4px 4px 10px rgba(16, 185, 129, 0.32), -3px -3px 8px rgba(255, 255, 255, 0.8) !important;
+}
