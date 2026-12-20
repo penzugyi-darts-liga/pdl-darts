@@ -1,6 +1,7 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const UI_SELECTION_HOLD_MS = 500;
 const SHOW_LEGACY_THEMES = false;
+const CLOSED_SEASONS = new Set(["2026"]);
 const NEW_THEME_OPTIONS = [
   { key: "base", name: "Alap" },
   { key: "dark", name: "Sötét" },
@@ -16,6 +17,21 @@ const SWIPE_VIEW_ORDER = [
   "records",
   "vs"
 ];
+
+function isSeasonClosed(season = st.season) {
+  return CLOSED_SEASONS.has(String(season || "").trim());
+}
+
+function syncClosedSeasonUi() {
+  const closed = isSeasonClosed();
+  document.querySelectorAll('.menu-tile[data-view="league12"], .pdl-hub-card[data-view="league12"]').forEach(el => {
+    el.classList.toggle("disabled", closed);
+    el.style.opacity = closed ? "0.45" : "";
+    el.style.filter = closed ? "grayscale(0.6)" : "";
+    el.setAttribute("aria-disabled", String(closed));
+    el.title = closed ? `A(z) ${st.season}-os szezon lezárult` : "";
+  });
+}
 
 const fmtAvg = n => Number(n || 0).toFixed(2).replace(".", ",");
 const fmtOneDec = n => Number(n || 0).toFixed(1).replace(".", ",");
@@ -571,6 +587,26 @@ function switchView(nextView) {
   closeModal();
   document.getElementById("gear-dropdown")?.classList.remove("open");
 
+  if (nextView === "league12" && isSeasonClosed()) {
+    openModal(
+      "Lezárt szezon",
+      `<div style="font-size:0.86rem;line-height:1.45;">A(z) <strong>${esc(st.season)}</strong>-os szezon már lezárult, ezért a <strong>Fordulók</strong> felület itt nem aktív.</div>`,
+      `
+        <button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>
+        <button type="button" class="btn-primary" id="switch-to-2027-btn">Váltás 2027-re</button>
+      `
+    );
+    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+    document.getElementById("switch-to-2027-btn")?.addEventListener("click", () => {
+      st.season = "2027";
+      syncSeasonInPrefs();
+      syncHeaderBrandAndSeason();
+      closeModal();
+      refresh().then(() => switchView("league12"));
+    });
+    return;
+  }
+
   if (nextView !== "fixer" && nextView !== "scorer") st.prevView = nextView;
   st.view = nextView;
   document.body.classList.toggle("scorer-active", nextView === "scorer");
@@ -634,11 +670,14 @@ function bindViewSwipeNavigation() {
   const stepView = dir => {
     const curView = String(st.view || "home");
     if (curView === "scorer" || curView === "fixer") return;
-    const idx = SWIPE_VIEW_ORDER.indexOf(curView);
+    const activeOrder = isSeasonClosed()
+      ? SWIPE_VIEW_ORDER.filter(v => v !== "league12")
+      : SWIPE_VIEW_ORDER;
+    const idx = activeOrder.indexOf(curView);
     if (idx === -1) return;
     const nextIdx = idx + dir;
-    if (nextIdx < 0 || nextIdx >= SWIPE_VIEW_ORDER.length) return;
-    const nextView = SWIPE_VIEW_ORDER[nextIdx];
+    if (nextIdx < 0 || nextIdx >= activeOrder.length) return;
+    const nextView = activeOrder[nextIdx];
     suppressClickOnce = true;
     clearUiTextSelection();
     switchView(nextView);
@@ -1173,7 +1212,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 99</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet B</div>
         </div>
       `
     );
@@ -1308,11 +1347,15 @@ function syncHeaderBrandAndSeason() {
   if (brandEl) {
     brandEl.innerHTML = `<span class="brand-title-part">Pénzügyi Darts Liga</span><span class="brand-season">${esc(activeSeason)}</span>`;
   }
+  syncClosedSeasonUi();
 }
 
 async function refresh() {
   syncSeasonInPrefs();
   syncHeaderBrandAndSeason();
+  if (st.view === "league12" && isSeasonClosed()) {
+    switchView("home");
+  }
   st.expandedName = null;
   st.expandedTeam = null;
   st.expandedMatchKey = null;
@@ -1331,7 +1374,7 @@ async function refresh() {
   renderVs();
   renderFixer();
   const l12Root = document.getElementById("pdl-league12-root");
-  if (l12Root && l12Root.offsetParent !== null && typeof pdlRenderLeague12UI === "function") {
+  if (l12Root && l12Root.offsetParent !== null && !isSeasonClosed() && typeof pdlRenderLeague12UI === "function") {
     pdlRenderLeague12UI("pdl-league12-root");
   }
   applyNoSelectStyles();
