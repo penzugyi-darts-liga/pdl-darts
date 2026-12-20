@@ -1,4 +1,5 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
+const ACTIVE_VIEW_SESSION_KEY = "pdl_web_active_view_v1";
 const UI_SELECTION_HOLD_MS = 500;
 const SHOW_LEGACY_THEMES = false;
 const AVAILABLE_SEASONS = ["2026", "2027"];
@@ -17,6 +18,23 @@ const SWIPE_VIEW_ORDER = [
   "records",
   "vs"
 ];
+
+function saveActiveViewInSession(viewName) {
+  try {
+    if (viewName && viewName !== "fixer" && viewName !== "scorer") {
+      sessionStorage.setItem(ACTIVE_VIEW_SESSION_KEY, String(viewName));
+    }
+  } catch {}
+}
+
+function loadActiveViewFromSession() {
+  try {
+    const v = sessionStorage.getItem(ACTIVE_VIEW_SESSION_KEY);
+    return v && SWIPE_VIEW_ORDER.includes(v) ? v : "home";
+  } catch {
+    return "home";
+  }
+}
 
 function getLatestActiveSeason() {
   const nums = AVAILABLE_SEASONS.map(s => Number(s)).filter(Number.isFinite);
@@ -641,6 +659,7 @@ function switchView(nextView) {
 
   if (nextView !== "fixer" && nextView !== "scorer") st.prevView = nextView;
   st.view = nextView;
+  saveActiveViewInSession(nextView);
   document.body.classList.toggle("scorer-active", nextView === "scorer");
   document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
   const target = document.getElementById(`view-${nextView}`);
@@ -1244,7 +1263,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 2</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 3</div>
         </div>
       `
     );
@@ -1626,6 +1645,14 @@ document.addEventListener("click", e => {
 });
 
 refresh().then(() => {
+  const restoredView = loadActiveViewFromSession();
+  if (restoredView && restoredView !== "home") {
+    if (restoredView === "league12" && isSeasonClosed()) {
+      switchView("home");
+    } else {
+      switchView(restoredView);
+    }
+  }
   if (!hasCompletedOnboarding()) {
     openWelcomeSetupModal();
   }
