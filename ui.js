@@ -37,11 +37,11 @@ function getCurrentThemeMode() {
 
 function setLeagueThemeMode(mode, persist = true) {
   const normalized = mode === "light" ? "light" : "dark";
+  if (typeof window.pdlSetThemeMode === "function") {
+    window.pdlSetThemeMode(normalized, persist);
+    return;
+  }
   if (persist) {
-    if (typeof window.pdlSetThemeMode === "function") {
-      window.pdlSetThemeMode(normalized);
-      return;
-    }
     try {
       localStorage.setItem("pdl_theme_mode", normalized);
     } catch {}
@@ -49,17 +49,23 @@ function setLeagueThemeMode(mode, persist = true) {
   const isLight = normalized === "light";
   const darkLink = document.getElementById("pdl-theme-live-dark-link");
   const lightLink = document.getElementById("pdl-theme-light-neomorph-link");
-  if (darkLink) darkLink.disabled = isLight;
-  if (lightLink) lightLink.disabled = !isLight;
+  const nextLink = isLight ? lightLink : darkLink;
+  const prevLink = isLight ? darkLink : lightLink;
   document.documentElement.dataset.pdlTheme = normalized;
+  if (nextLink) {
+    nextLink.disabled = false;
+    requestAnimationFrame(() => {
+      if (prevLink && prevLink !== nextLink) prevLink.disabled = true;
+    });
+  }
 }
 
 function renderThemeModeIconBadge(modeKey) {
   if (modeKey === "dark") {
     return `
       <span class="theme-mode-badge theme-mode-badge-dark" aria-hidden="true"
-        style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#0f172a;border:1px solid rgba(56,189,248,0.45);box-shadow:0 0 10px rgba(56,189,248,0.22);flex-shrink:0;">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#0f172a;border:1px solid rgba(56,189,248,0.45);box-shadow:0 0 10px rgba(56,189,248,0.22);flex-shrink:0;">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
         </svg>
       </span>
@@ -67,8 +73,8 @@ function renderThemeModeIconBadge(modeKey) {
   }
   return `
     <span class="theme-mode-badge theme-mode-badge-light" aria-hidden="true"
-      style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#e2e8f0;border:1px solid rgba(255,255,255,0.9);box-shadow:inset 1px 1px 2px rgba(255,255,255,0.9),0 2px 6px rgba(15,23,42,0.14);flex-shrink:0;">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#d97706" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#fef3c7;border:1px solid rgba(255,255,255,0.9);box-shadow:inset 1px 1px 2px rgba(255,255,255,0.9),0 2px 6px rgba(15,23,42,0.14);flex-shrink:0;">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#d97706" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="4"/>
         <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
       </svg>
@@ -76,13 +82,17 @@ function renderThemeModeIconBadge(modeKey) {
   `;
 }
 
-function renderNewThemeOptionsHtml(selectedMode, dataAttrName) {
-  return NEW_THEME_OPTIONS.map(th => `
-    <div class="theme-option ${selectedMode === th.key ? "selected" : ""}" ${dataAttrName}="${th.key}">
-      <span>${esc(th.name)}</span>
-      ${renderThemeModeIconBadge(th.key)}
+function renderNewThemeCardsHtml(selectedMode, dataAttrName) {
+  return `
+    <div class="pdl-theme-grid">
+      ${NEW_THEME_OPTIONS.map(th => `
+        <button type="button" class="pdl-theme-card ${selectedMode === th.key ? "selected" : ""}" ${dataAttrName}="${th.key}">
+          <span>${esc(th.name)}</span>
+          ${renderThemeModeIconBadge(th.key)}
+        </button>
+      `).join("")}
     </div>
-  `).join("");
+  `;
 }
 
 let rosterPlayersBySeason = new Map();
@@ -778,7 +788,7 @@ function openWelcomeSetupModal() {
   const initRoundsVal = Number(st.leagueRounds) > 0 ? st.leagueRounds : "";
   const initRelVal = Number(st.leagueRelegated) > 0 ? st.leagueRelegated : "";
 
-  const newThemeListHtml = renderNewThemeOptionsHtml(pickedThemeMode, "data-setup-theme-mode");
+  const newThemeCardsHtml = renderNewThemeCardsHtml(pickedThemeMode, "data-setup-theme-mode");
   const legacyThemeListHtml = SHOW_LEGACY_THEMES
     ? Object.entries(THEMES).map(([k, th]) => `
         <div class="theme-option ${pickedTheme === k ? "selected" : ""}" data-setup-theme="${k}">
@@ -793,29 +803,34 @@ function openWelcomeSetupModal() {
   openModal(
     "Első beállítások",
     `
-      <div class="form-field">
-        <label>Felület / Téma</label>
-        <div>${newThemeListHtml}</div>
-        ${legacyThemeListHtml ? `<div style="margin-top:6px;">${legacyThemeListHtml}</div>` : ""}
-      </div>
-      <div class="form-grid-3">
-        <div class="form-field">
-          <label>Csapatok</label>
-          <input type="number" id="init-teams" value="${initTeamsVal}" min="0" max="32" />
+      <div class="pdl-settings-stack">
+        <div class="pdl-settings-card">
+          <div class="pdl-settings-card-title">Megjelenés</div>
+          ${newThemeCardsHtml}
+          ${legacyThemeListHtml ? `<div style="margin-top:6px;">${legacyThemeListHtml}</div>` : ""}
         </div>
-        <div class="form-field">
-          <label>Fordulók</label>
-          <input type="number" id="init-rounds" value="${initRoundsVal}" min="0" max="50" />
+        <div class="pdl-settings-card">
+          <div class="pdl-settings-card-title">Liga adatok</div>
+          <div class="form-grid-3">
+            <div class="form-field">
+              <label>Csapatok</label>
+              <input type="number" id="init-teams" value="${initTeamsVal}" min="0" max="32" />
+            </div>
+            <div class="form-field">
+              <label>Fordulók</label>
+              <input type="number" id="init-rounds" value="${initRoundsVal}" min="0" max="50" />
+            </div>
+            <div class="form-field">
+              <label>Kiesők</label>
+              <input type="number" id="init-rel" value="${initRelVal}" min="0" max="10" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label>Kiemelt játékos / csapat</label>
+            <input type="text" id="init-fav" value="${esc(st.favoriteName)}" autocomplete="off" />
+            <div class="suggest-list" id="init-fav-suggest"></div>
+          </div>
         </div>
-        <div class="form-field">
-          <label>Kiesők</label>
-          <input type="number" id="init-rel" value="${initRelVal}" min="0" max="10" />
-        </div>
-      </div>
-      <div class="form-field">
-        <label>Kiemelt játékos / csapat</label>
-        <input type="text" id="init-fav" value="${esc(st.favoriteName)}" autocomplete="off" />
-        <div class="suggest-list" id="init-fav-suggest"></div>
       </div>
     `,
     `<button type="button" class="btn-primary" id="init-save-btn">Indítás</button>`
@@ -860,6 +875,160 @@ function openWelcomeSetupModal() {
     applyTheme(st.themeKey);
     setLeagueThemeMode(pickedThemeMode, true);
     closeModal();
+    recomputeAndRenderAll();
+  });
+}
+
+function openCombinedSettingsModal() {
+  ensureSeasonRosterLoaded(st.season);
+  const initialTheme = st.themeKey;
+  const initialThemeMode = getCurrentThemeMode();
+  let pickedTheme = st.themeKey;
+  let pickedThemeMode = initialThemeMode;
+  let pickedScorerShow = Boolean(st.showScorerBtn);
+  let pickedThreeDartAvg = isThreeDartAvgEnabled(st.season);
+
+  const cfgTeamsVal = Number(st.leagueTeams) > 0 ? st.leagueTeams : "";
+  const cfgRoundsVal = Number(st.leagueRounds) > 0 ? st.leagueRounds : "";
+  const cfgRelVal = Number(st.leagueRelegated) > 0 ? st.leagueRelegated : "";
+
+  const restoreInitialTheme = () => {
+    applyTheme(initialTheme);
+    setLeagueThemeMode(initialThemeMode, false);
+    closeModal();
+  };
+
+  const legacyThemesHtml = SHOW_LEGACY_THEMES
+    ? Object.entries(THEMES).map(([k, th]) => `
+        <div class="theme-option ${pickedTheme === k ? "selected" : ""}" data-pick-theme="${k}">
+          <span>${esc(th.name)}</span>
+          <div class="theme-swatches">
+            ${th.swatches.map(col => `<span class="swatch-box" style="background:${col};"></span>`).join("")}
+          </div>
+        </div>
+      `).join("")
+    : "";
+
+  const gearIconSvg = `
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  `;
+
+  const html = `
+    <div class="pdl-settings-stack">
+      <div class="pdl-settings-card">
+        <div class="pdl-settings-card-title">Megjelenés</div>
+        ${renderNewThemeCardsHtml(pickedThemeMode, "data-pick-theme-mode")}
+        ${legacyThemesHtml}
+        <div class="pdl-settings-row">
+          <span class="pdl-settings-row-label">Darts számláló megjelenítése</span>
+          <button type="button" class="switch ${pickedScorerShow ? "on" : ""}" id="theme-scorer-switch" aria-pressed="${pickedScorerShow}"></button>
+        </div>
+        <div class="pdl-settings-row">
+          <span class="pdl-settings-row-label">Mérkőzés átlag (${esc(st.season)})</span>
+          <button type="button" class="switch ${pickedThreeDartAvg ? "on" : ""}" id="theme-3dart-avg-switch" aria-pressed="${pickedThreeDartAvg}"></button>
+        </div>
+      </div>
+
+      <div class="pdl-settings-card">
+        <div class="pdl-settings-card-title">Liga adatok</div>
+        <div class="form-grid-3">
+          <div class="form-field">
+            <label>Csapatok</label>
+            <input type="number" id="cfg-teams" value="${cfgTeamsVal}" min="0" max="32" />
+          </div>
+          <div class="form-field">
+            <label>Fordulók</label>
+            <input type="number" id="cfg-rounds" value="${cfgRoundsVal}" min="0" max="50" />
+          </div>
+          <div class="form-field">
+            <label>Kiesők</label>
+            <input type="number" id="cfg-rel" value="${cfgRelVal}" min="0" max="10" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Kiemelt játékos / csapat</label>
+          <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" autocomplete="off" />
+          <div class="suggest-list" id="cfg-fav-suggest"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    `${gearIconSvg}<span>Beállítások</span>`,
+    html,
+    `
+      <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
+      <button type="button" class="btn-primary" id="settings-save-btn">Mentés</button>
+    `
+  );
+
+  bindNameAutocomplete(
+    document.getElementById("cfg-fav"),
+    document.getElementById("cfg-fav-suggest")
+  );
+
+  const cancelBtn = document.getElementById("modal-cancel-btn");
+  if (cancelBtn) {
+    cancelBtn.onclick = ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      restoreInitialTheme();
+    };
+  }
+
+  document.getElementById("theme-scorer-switch")?.addEventListener("click", e => {
+    pickedScorerShow = !pickedScorerShow;
+    e.currentTarget.classList.toggle("on", pickedScorerShow);
+    e.currentTarget.setAttribute("aria-pressed", String(pickedScorerShow));
+  });
+
+  document.getElementById("theme-3dart-avg-switch")?.addEventListener("click", e => {
+    pickedThreeDartAvg = !pickedThreeDartAvg;
+    e.currentTarget.classList.toggle("on", pickedThreeDartAvg);
+    e.currentTarget.setAttribute("aria-pressed", String(pickedThreeDartAvg));
+  });
+
+  document.querySelectorAll("[data-pick-theme-mode]").forEach(el => {
+    el.addEventListener("click", () => {
+      pickedThemeMode = el.dataset.pickThemeMode === "light" ? "light" : "dark";
+      document.querySelectorAll("[data-pick-theme-mode]").forEach(x => {
+        x.classList.toggle("selected", x.dataset.pickThemeMode === pickedThemeMode);
+      });
+      setLeagueThemeMode(pickedThemeMode, false);
+    });
+  });
+
+  if (SHOW_LEGACY_THEMES) {
+    document.querySelectorAll("[data-pick-theme]").forEach(el => {
+      el.addEventListener("click", () => {
+        pickedTheme = el.dataset.pickTheme;
+        document.querySelectorAll("[data-pick-theme]").forEach(x => {
+          x.classList.toggle("selected", x.dataset.pickTheme === pickedTheme);
+        });
+        applyTheme(pickedTheme);
+      });
+    });
+  }
+
+  document.getElementById("settings-save-btn")?.addEventListener("click", () => {
+    st.showScorerBtn = pickedScorerShow;
+    saveShowScorerPref(st.showScorerBtn);
+    setThreeDartAvgEnabled(pickedThreeDartAvg, st.season);
+    st.leagueTeams = parseNonNegInt(document.getElementById("cfg-teams")?.value);
+    st.leagueRounds = parseNonNegInt(document.getElementById("cfg-rounds")?.value);
+    st.leagueRelegated = parseNonNegInt(document.getElementById("cfg-rel")?.value);
+    st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
+    markOnboardingCompleted();
+    applyTheme(pickedTheme);
+    setLeagueThemeMode(pickedThemeMode, true);
+    savePrefs();
+    syncSeasonInPrefs();
+    closeModal();
+    fillRecordSelectors(st.data ? st.data.players : []);
     recomputeAndRenderAll();
   });
 }
@@ -914,56 +1083,8 @@ function handleGearAction(action) {
     return;
   }
 
-  if (action === "league-settings") {
-    ensureSeasonRosterLoaded(st.season);
-    const cfgTeamsVal = Number(st.leagueTeams) > 0 ? st.leagueTeams : "";
-    const cfgRoundsVal = Number(st.leagueRounds) > 0 ? st.leagueRounds : "";
-    const cfgRelVal = Number(st.leagueRelegated) > 0 ? st.leagueRelegated : "";
-
-    openModal(
-      "Liga Beállítások",
-      `
-        <div class="form-grid-3">
-          <div class="form-field">
-            <label>Csapatok</label>
-            <input type="number" id="cfg-teams" value="${cfgTeamsVal}" min="0" max="32" />
-          </div>
-          <div class="form-field">
-            <label>Fordulók</label>
-            <input type="number" id="cfg-rounds" value="${cfgRoundsVal}" min="0" max="50" />
-          </div>
-          <div class="form-field">
-            <label>Kiesők</label>
-            <input type="number" id="cfg-rel" value="${cfgRelVal}" min="0" max="10" />
-          </div>
-        </div>
-        <div class="form-field">
-          <label>Kiemelt játékos / csapat</label>
-          <input type="text" id="cfg-fav" value="${esc(st.favoriteName)}" autocomplete="off" />
-          <div class="suggest-list" id="cfg-fav-suggest"></div>
-        </div>
-      `,
-      `
-        <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
-        <button type="button" class="btn-primary" id="cfg-save-btn">Mentés</button>
-      `
-    );
-    bindNameAutocomplete(
-      document.getElementById("cfg-fav"),
-      document.getElementById("cfg-fav-suggest")
-    );
-    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
-    document.getElementById("cfg-save-btn")?.addEventListener("click", () => {
-      st.leagueTeams = parseNonNegInt(document.getElementById("cfg-teams")?.value);
-      st.leagueRounds = parseNonNegInt(document.getElementById("cfg-rounds")?.value);
-      st.leagueRelegated = parseNonNegInt(document.getElementById("cfg-rel")?.value);
-      st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
-      markOnboardingCompleted();
-      savePrefs();
-      syncSeasonInPrefs();
-      closeModal();
-      recomputeAndRenderAll();
-    });
+  if (action === "settings" || action === "league-settings" || action === "theme") {
+    openCombinedSettingsModal();
     return;
   }
 
@@ -993,111 +1114,6 @@ function handleGearAction(action) {
     return;
   }
 
-  if (action === "theme") {
-    const initialTheme = st.themeKey;
-    const initialThemeMode = getCurrentThemeMode();
-    let pickedTheme = st.themeKey;
-    let pickedThemeMode = initialThemeMode;
-    let pickedScorerShow = Boolean(st.showScorerBtn);
-    let pickedThreeDartAvg = isThreeDartAvgEnabled(st.season);
-
-    const restoreInitialTheme = () => {
-      applyTheme(initialTheme);
-      setLeagueThemeMode(initialThemeMode, false);
-      closeModal();
-    };
-
-    const legacyThemesHtml = SHOW_LEGACY_THEMES
-      ? Object.entries(THEMES).map(([k, th]) => `
-          <div class="theme-option ${pickedTheme === k ? "selected" : ""}" data-pick-theme="${k}">
-            <span>${esc(th.name)}</span>
-            <div class="theme-swatches">
-              ${th.swatches.map(col => `<span class="swatch-box" style="background:${col};"></span>`).join("")}
-            </div>
-          </div>
-        `).join("")
-      : "";
-
-    const html = `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:8px;">
-        <span style="font-size:0.84rem;font-weight:800;">Darts számláló megjelenítése</span>
-        <button type="button" class="switch ${pickedScorerShow ? "on" : ""}" id="theme-scorer-switch" aria-pressed="${pickedScorerShow}"></button>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;border-bottom:1px solid var(--menu-border);margin-bottom:10px;">
-        <span style="font-size:0.84rem;font-weight:800;">Mérkőzés átlag (${esc(st.season)})</span>
-        <button type="button" class="switch ${pickedThreeDartAvg ? "on" : ""}" id="theme-3dart-avg-switch" aria-pressed="${pickedThreeDartAvg}"></button>
-      </div>
-      <div class="muted" style="margin-bottom:6px;font-weight:800;">Téma választása:</div>
-      ${renderNewThemeOptionsHtml(pickedThemeMode, "data-pick-theme-mode")}
-      ${legacyThemesHtml}
-    `;
-
-    openModal(
-      `<span>🎨</span><span>Felület Beállítások</span>`,
-      html,
-      `
-        <button type="button" class="btn-secondary" id="modal-cancel-btn">Mégse</button>
-        <button type="button" class="btn-primary" id="theme-save-btn">Mentés</button>
-      `
-    );
-
-    const cancelBtn = document.getElementById("modal-cancel-btn");
-    if (cancelBtn) {
-      cancelBtn.onclick = ev => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        restoreInitialTheme();
-      };
-    }
-
-    document.getElementById("theme-scorer-switch")?.addEventListener("click", e => {
-      pickedScorerShow = !pickedScorerShow;
-      e.currentTarget.classList.toggle("on", pickedScorerShow);
-      e.currentTarget.setAttribute("aria-pressed", String(pickedScorerShow));
-    });
-    document.getElementById("theme-3dart-avg-switch")?.addEventListener("click", e => {
-      pickedThreeDartAvg = !pickedThreeDartAvg;
-      e.currentTarget.classList.toggle("on", pickedThreeDartAvg);
-      e.currentTarget.setAttribute("aria-pressed", String(pickedThreeDartAvg));
-    });
-    document.querySelectorAll("[data-pick-theme-mode]").forEach(el => {
-      el.addEventListener("click", () => {
-        pickedThemeMode = el.dataset.pickThemeMode === "light" ? "light" : "dark";
-        document.querySelectorAll("[data-pick-theme-mode]").forEach(x => {
-          x.classList.toggle("selected", x.dataset.pickThemeMode === pickedThemeMode);
-        });
-        setLeagueThemeMode(pickedThemeMode, false);
-      });
-    });
-    if (SHOW_LEGACY_THEMES) {
-      document.querySelectorAll("[data-pick-theme]").forEach(el => {
-        el.addEventListener("click", () => {
-          pickedTheme = el.dataset.pickTheme;
-          document.querySelectorAll("[data-pick-theme]").forEach(x => {
-            x.classList.toggle("selected", x.dataset.pickTheme === pickedTheme);
-          });
-          applyTheme(pickedTheme);
-        });
-      });
-    }
-    document.getElementById("theme-save-btn")?.addEventListener("click", () => {
-      st.showScorerBtn = pickedScorerShow;
-      saveShowScorerPref(st.showScorerBtn);
-      setThreeDartAvgEnabled(pickedThreeDartAvg, st.season);
-      applyTheme(pickedTheme);
-      setLeagueThemeMode(pickedThemeMode, true);
-      savePrefs();
-      syncSeasonInPrefs();
-      closeModal();
-      fillRecordSelectors(st.data ? st.data.players : []);
-      renderHome();
-      renderRanglista();
-      renderRekord();
-      renderVs();
-    });
-    return;
-  }
-
   if (action === "help") {
     openHelpModal();
     return;
@@ -1111,7 +1127,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 9</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 2</div>
         </div>
       `
     );
