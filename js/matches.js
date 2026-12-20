@@ -125,11 +125,11 @@ function renderMatches() {
 
       html += `
         <div class="match-card" data-mkey="${esc(mKey)}">
-          <div class="match-card-top">
+          <div class="match-card-top" style="position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;">
             <div class="mc-home">${esc(hName)}</div>
             <div class="mc-score-box">${esc(resStr)}</div>
-            <div class="mc-away">${esc(vName)}</div>
-            <div class="mc-arrow">${isOpen ? "▴" : "▾"}</div>
+            <div class="mc-away" style="padding-right:18px;">${esc(vName)}</div>
+            <div class="mc-arrow" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);pointer-events:none;">${isOpen ? "▴" : "▾"}</div>
           </div>
           ${isOpen ? `<div class="match-card-body">${subRows || `<div class="muted">Nincs adat.</div>`}</div>` : ""}
         </div>
