@@ -18,7 +18,8 @@ const PDL_UI_CFG = Object.freeze({
   maxSwapsPerTeamPerMatch: 2,
   idleTimeoutMs: 5 * 60 * 1000,
   lineupSyncIntervalMs: 12000,
-  showTestButtons: true
+  showTestButtons: true,
+  showDebugInfo: false
 });
 
 const PDL_UI_PICK_CACHE = new Map();
@@ -2513,9 +2514,9 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
         </button>
       </div>
 
-      ${pdlUiState.statusMsg ? `<div style="margin-top:10px;font-size:0.85rem;color:var(--accent,#2196f3);">${pdlUiEsc(pdlUiState.statusMsg)}</div>` : ""}
+      ${PDL_UI_CFG.showDebugInfo && pdlUiState.statusMsg ? `<div style="margin-top:10px;font-size:0.85rem;color:var(--accent,#2196f3);">${pdlUiEsc(pdlUiState.statusMsg)}</div>` : ""}
 
-      ${pdlUiState.mergedPreview ? `
+      ${PDL_UI_CFG.showDebugInfo && pdlUiState.mergedPreview ? `
         <div style="margin-top:12px;padding:10px;border-radius:8px;background:var(--surface-elevated,#262626);font-size:0.82rem;">
           <div><strong>Összefűzött csapatmeccs:</strong> ${pdlUiEsc(pdlUiState.mergedPreview.hazai_csapat)} vs ${pdlUiEsc(pdlUiState.mergedPreview.vendeg_csapat)} · Végeredmény: <strong>${pdlUiEsc(pdlUiState.mergedPreview.papir_vegeredmeny)}</strong> · Részmeccsek: <strong>${pdlUiEsc(pdlUiState.mergedPreview.reszmeccsek_szama)} db</strong> · Statisztikában szereplő játékosok: <strong>${pdlUiEsc(pdlUiState.mergedPreview.statisztikak.length)} fő</strong></div>
           ${previewUnreg.length ? `
