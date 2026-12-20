@@ -1591,7 +1591,7 @@ function renderScorerOverlays() {
       persistScorerLiveState();
       renderScorer();
     });
-    document.getElementById("sc-finish-btn")?.addEventListener("click", () => {
+    document.getElementById("sc-finish-btn")?.addEventListener("click", async () => {
       const finishedSlotNum = sc.leagueSlotNum ? Number(sc.leagueSlotNum) : null;
       const returnView = finishedSlotNum
         ? "league12"
@@ -1617,7 +1617,13 @@ function renderScorerOverlays() {
 
       if (finishedSlotNum) {
         if (typeof window.pdlUiRunMergeAndUpload === "function") {
-          window.pdlUiRunMergeAndUpload(finishedSlotNum, { skipDownload: true });
+          await window.pdlUiRunMergeAndUpload(finishedSlotNum, { skipDownload: true });
+        }
+        if (typeof window.refresh === "function") {
+          await window.refresh();
+        }
+        if (typeof window.pdlUiPullLineupFromWorker === "function") {
+          await window.pdlUiPullLineupFromWorker({ silent: false, rerender: true });
         } else if (typeof window.pdlRenderLeague12UI === "function") {
           const targetId = (typeof pdlUiState !== "undefined" && pdlUiState.containerId)
             ? pdlUiState.containerId
