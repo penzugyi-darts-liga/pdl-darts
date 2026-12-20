@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/views.css?v=14" />
   <link rel="stylesheet" href="css/scorer.css?v=14" />
   <link rel="stylesheet" href="css/theme-live-dark.css?v=14" id="pdl-theme-live-dark-link" />
+  <link rel="stylesheet" href="css/theme-light-neomorph.css?v=14" id="pdl-theme-light-neomorph-link" disabled />
   <style>
     body.app-booting {
       overflow: hidden;
@@ -184,27 +185,57 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script>
-    const PDL_LIVE_DARK_THEME_ENABLED = true;
+    function readSavedThemeMode() {
+      try {
+        const direct = localStorage.getItem("pdl_theme_mode");
+        if (direct === "light" || direct === "dark") return direct;
+        const raw = localStorage.getItem("pdl_web_prefs_v1");
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && (parsed.theme === "light" || parsed.themeMode === "light")) return "light";
+      } catch {}
+      return "dark";
+    }
 
-    (function syncLiveDarkThemeLink() {
-      const link = document.getElementById("pdl-theme-live-dark-link");
-      if (link) {
-        link.disabled = !PDL_LIVE_DARK_THEME_ENABLED;
-        if (!PDL_LIVE_DARK_THEME_ENABLED) {
-          link.remove();
+    function applyThemeLinks(mode, versionTag) {
+      const isLight = mode === "light";
+      const darkLink = document.getElementById("pdl-theme-live-dark-link");
+      const lightLink = document.getElementById("pdl-theme-light-neomorph-link");
+      const suffix = versionTag ? `?v=${encodeURIComponent(versionTag)}` : "";
+
+      if (darkLink) {
+        if (suffix && !darkLink.href.includes("?v=")) {
+          darkLink.href = `css/theme-live-dark.css${suffix}`;
         }
+        darkLink.disabled = isLight;
       }
-    })();
+      if (lightLink) {
+        if (suffix && !lightLink.href.includes("?v=")) {
+          lightLink.href = `css/theme-light-neomorph.css${suffix}`;
+        }
+        lightLink.disabled = !isLight;
+      }
+      document.documentElement.dataset.pdlTheme = isLight ? "light" : "dark";
+    }
+
+    window.pdlSetThemeMode = function pdlSetThemeMode(mode) {
+      const normalized = mode === "light" ? "light" : "dark";
+      try {
+        localStorage.setItem("pdl_theme_mode", normalized);
+      } catch {}
+      const v = window.APP_VERSION || "14";
+      applyThemeLinks(normalized, v);
+    };
+
+    applyThemeLinks(readSavedThemeMode(), "14");
 
     (function () {
       const cssFiles = [
         "css/base.css",
         "css/views.css",
-        "css/scorer.css"
+        "css/scorer.css",
+        "css/theme-live-dark.css",
+        "css/theme-light-neomorph.css"
       ];
-      if (PDL_LIVE_DARK_THEME_ENABLED) {
-        cssFiles.push("css/theme-live-dark.css");
-      }
       const jsFiles = [
         "data.js",
         "scorer.js",
@@ -235,12 +266,19 @@
         }
       }
 
-      const savedSeason = readSavedSeason();
-      if (savedSeason) {
+      function applySavedSeasonToDom() {
+        const savedSeason = readSavedSeason();
+        if (!savedSeason) return;
         const loaderTitle = document.querySelector("#pdl-loading-screen .pdl-loading-title");
         const seasonEl = document.querySelector(".brand-season");
         if (loaderTitle) loaderTitle.textContent = `Pénzügyi Darts Liga ${savedSeason}`;
         if (seasonEl) seasonEl.textContent = savedSeason;
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", applySavedSeasonToDom);
+      } else {
+        applySavedSeasonToDom();
       }
 
       window.pdlRefreshProgram = async function pdlRefreshProgram() {
@@ -276,7 +314,9 @@
       const vScript = document.createElement("script");
       vScript.src = "version.js?t=" + Date.now();
       vScript.onload = function () {
-        const v = encodeURIComponent(window.APP_VERSION || Date.now());
+        const vRaw = window.APP_VERSION || Date.now();
+        const v = encodeURIComponent(vRaw);
+        const activeMode = readSavedThemeMode();
 
         cssFiles.forEach(href => {
           const existing = document.querySelector(`link[href^="${href}"]`);
@@ -286,9 +326,13 @@
             const link = document.createElement("link");
             link.rel = "stylesheet";
             link.href = href + "?v=" + v;
+            if (href === "css/theme-live-dark.css") link.id = "pdl-theme-live-dark-link";
+            if (href === "css/theme-light-neomorph.css") link.id = "pdl-theme-light-neomorph-link";
             document.head.appendChild(link);
           }
         });
+
+        applyThemeLinks(activeMode, vRaw);
 
         const loadJs = function () {
           const total = jsFiles.length;
@@ -638,7 +682,7 @@
         <div class="scorer-head-bar" style="justify-content:flex-end;">
           <button type="button" class="scorer-exit-btn" id="scorer-back-btn" style="white-space:nowrap;">Kilépés</button>
         </div>
-        <div id="pdl-league12-root" style="display:none;margin-top:8px;"></div>
+        <div id="pdl-league12-scorer-root" style="display:none;margin-top:8px;"></div>
         <div id="scorer-out"></div>
       </section>
     </div>
@@ -706,14 +750,14 @@
 
       const btn = ev.target.closest("#toggle-league12-btn");
       if (!btn) return;
-      const root = document.getElementById("pdl-league12-root");
+      const root = document.getElementById("pdl-league12-scorer-root");
       const legacyOut = document.getElementById("scorer-out");
       if (!root) return;
       const openNow = root.style.display === "none";
       root.style.display = openNow ? "block" : "none";
       if (legacyOut) legacyOut.style.display = openNow ? "none" : "block";
       if (openNow && typeof pdlRenderLeague12UI === "function") {
-        pdlRenderLeague12UI("pdl-league12-root");
+        pdlRenderLeague12UI("pdl-league12-scorer-root");
       }
     });
   </script>
