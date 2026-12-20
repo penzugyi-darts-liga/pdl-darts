@@ -13,6 +13,7 @@ const PDL_UI_CFG = Object.freeze({
   customRosterKey: "pdl_custom_team_players_2027_v1",
   pairDraftsKey: "pdl_league12_pair_drafts_v1",
   manualClosedPairsKey: "pdl_manual_closed_pairs_v1",
+  pinSessionKey: "pdl_league12_pin_unlocked_v1",
   workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
   selectionHoldMs: 500,
   maxSwapsPerTeamPerMatch: 2,
@@ -27,6 +28,34 @@ let pdlUiPickSeq = 0;
 let pdlUiIdleTimerId = null;
 let pdlUiLineupSyncTimerId = null;
 const pdlUiLastRemoteUpdatedAt = {};
+
+function pdlUiSavePinSession(unlocked) {
+  try {
+    if (unlocked) {
+      sessionStorage.setItem(PDL_UI_CFG.pinSessionKey, String(Date.now()));
+    } else {
+      sessionStorage.removeItem(PDL_UI_CFG.pinSessionKey);
+    }
+  } catch {}
+}
+
+function pdlUiLoadPinSession() {
+  try {
+    const raw = sessionStorage.getItem(PDL_UI_CFG.pinSessionKey);
+    if (!raw) return false;
+    const ts = Number(raw);
+    if (!Number.isFinite(ts) || (Date.now() - ts) > PDL_UI_CFG.idleTimeoutMs) {
+      sessionStorage.removeItem(PDL_UI_CFG.pinSessionKey);
+      return false;
+    }
+    if (typeof pdlPinState !== "undefined") {
+      pdlPinState.unlocked = true;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function pdlUiIsPlayoffText(text) {
   return /rájátszás|rajatszas|felsőház|felsohaz|alsóház|alsohaz|\br\s*\d+/i.test(String(text || ""));
@@ -693,7 +722,7 @@ function pdlUiResetPairingSelection() {
 
 const pdlUiState = {
   containerId: PDL_UI_CFG.defaultContainerId,
-  sessionUnlocked: false,
+  sessionUnlocked: pdlUiLoadPinSession(),
   userPickedRound: false,
   pinInput: "",
   pinError: "",
@@ -722,7 +751,9 @@ function pdlUiEsc(val) {
 
 function pdlUiIsUnlocked() {
   if (!pdlUiState.sessionUnlocked) return false;
-  if (typeof pdlPinState !== "undefined") return Boolean(pdlPinState.unlocked);
+  if (typeof pdlPinState !== "undefined" && !pdlPinState.unlocked) {
+    pdlPinState.unlocked = true;
+  }
   return true;
 }
 
@@ -736,6 +767,7 @@ function pdlUiClearIdleTimer() {
 function pdlUiResetIdleTimer() {
   pdlUiClearIdleTimer();
   if (!pdlUiIsUnlocked()) return;
+  pdlUiSavePinSession(true);
   pdlUiIdleTimerId = setTimeout(() => {
     pdlUiIdleTimerId = null;
     pdlUiLockOnLeave();
@@ -749,6 +781,7 @@ function pdlUiResetIdleTimer() {
 function pdlUiLockOnLeave() {
   pdlUiClearIdleTimer();
   pdlUiStopLineupSyncTimer();
+  pdlUiSavePinSession(false);
   pdlUiState.sessionUnlocked = false;
   pdlUiState.userPickedRound = false;
   pdlUiState.pinInput = "";
@@ -2764,6 +2797,7 @@ function pdlUiBindEventsOnce(containerId) {
           : (String(attempt).trim() === "1234");
         if (pinOk) {
           pdlUiState.sessionUnlocked = true;
+          pdlUiSavePinSession(true);
           pdlUiState.pinError = "";
           pdlUiState.pinInput = "";
           pdlUiResetIdleTimer();
@@ -2771,6 +2805,7 @@ function pdlUiBindEventsOnce(containerId) {
           pdlUiPullLineupFromWorker({ silent: false, rerender: false });
         } else {
           pdlUiState.sessionUnlocked = false;
+          pdlUiSavePinSession(false);
           pdlUiState.pinError = "Hibás PIN-kód.";
           pdlUiClearIdleTimer();
           pdlUiStopLineupSyncTimer();
