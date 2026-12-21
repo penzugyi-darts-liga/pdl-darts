@@ -1,4 +1,5 @@
 const REPO_BASE = "https://raw.githubusercontent.com/veresszoltan1970-cyber/PDL/main";
+const WORKER_LIVE_URL = "https://pdl-inbox-worker.veresszoltan1970.workers.dev/live";
 const ADMIN_PASS = "PDL2366!";
 
 const THEMES = {
@@ -1154,6 +1155,51 @@ let cachedContext = {
   fullTeamNameMap: new Map()
 };
 
+function mergeIncomingMatchIntoArray(baseRawMatches, mergedMatch) {
+  if (!mergedMatch || !Array.isArray(baseRawMatches)) return;
+  const hNorm = normTeam(mergedMatch.hazai_csapat);
+  const vNorm = normTeam(mergedMatch.vendeg_csapat);
+  const fKey = String(mergedMatch.forduloNev || mergedMatch.fordulo || "").trim().toLowerCase();
+
+  const idx = baseRawMatches.findIndex(m =>
+    normTeam(m.hazai_csapat) === hNorm &&
+    normTeam(m.vendeg_csapat) === vNorm &&
+    (!fKey || String(m.forduloNev || m.fordulo || "").trim().toLowerCase() === fKey)
+  );
+
+  if (idx >= 0) {
+    const prevMatch = baseRawMatches[idx];
+    const combinedMeccsek = pdlMergeMatchMeccsekBySlot(prevMatch.meccsek, mergedMatch.meccsek);
+    const combinedStats = pdlMergeMatchStatisztikak(prevMatch.statisztikak, mergedMatch.statisztikak);
+
+    let hWins = 0;
+    let vWins = 0;
+    let hLegs = 0;
+    let vLegs = 0;
+    for (const g of combinedMeccsek) {
+      const lr = parsePair(g.eredmeny);
+      if (!lr) continue;
+      hLegs += lr.a;
+      vLegs += lr.b;
+      if (lr.a > lr.b) hWins += 1;
+      else if (lr.b > lr.a) vWins += 1;
+    }
+
+    baseRawMatches[idx] = {
+      ...prevMatch,
+      ...mergedMatch,
+      datum: mergedMatch.datum || prevMatch.datum || "",
+      papir_vegeredmeny: `${hWins}:${vWins}`,
+      osszes_leg: `${hLegs}:${vLegs}`,
+      reszmeccsek_szama: combinedMeccsek.length,
+      meccsek: combinedMeccsek,
+      statisztikak: combinedStats
+    };
+  } else {
+    baseRawMatches.push(mergedMatch);
+  }
+}
+
 async function loadSeason(season) {
   const base = `${REPO_BASE}/${season}`;
   const config = await getJson(`${REPO_BASE}/pdl_config.json`);
@@ -1168,10 +1214,11 @@ async function loadSeason(season) {
   const bankokLink = Array.isArray(mester) ? mester.find(x => x.tipus === "bankok")?.url : null;
   const naptarLink = Array.isArray(mester) ? mester.find(x => x.tipus === "naptar")?.url : null;
 
-  const [playersJson, banksJson, calendarJson] = await Promise.all([
+  const [playersJson, banksJson, calendarJson, liveJson] = await Promise.all([
     getJson(resolveUrl(jatekosLink || `${base}/jatekosok.json`, base)),
     getJson(resolveUrl(bankokLink || `${base}/bankok.json`, base)),
-    getJson(resolveUrl(naptarLink || `${base}/naptar.json`, base))
+    getJson(resolveUrl(naptarLink || `${base}/naptar.json`, base)),
+    getJson(`${WORKER_LIVE_URL}?season=${encodeURIComponent(season)}`)
   ]);
 
   const aliasMap = new Map();
@@ -1352,6 +1399,28 @@ async function loadSeason(season) {
     }
   }
 
+  // Azonnali Cloudflare KV élő meccsek összefésülése (0 mp-es késleltetés)
+  if (liveJson?.ok && Array.isArray(liveJson.matches)) {
+    for (const lm of liveJson.matches) {
+      if (!lm || typeof lm !== "object") continue;
+      const normalizedLive = {
+        ...lm,
+        tipus: lm.tipus || (lm.szakasz === "rajatszas" ? (lm.ag === "also" ? "rajatszas_also" : "rajatszas_felso") : "alapszakasz"),
+        forduloNev: lm.forduloNev || (typeof lm.fordulo === "string" ? lm.fordulo : `${Number(lm.fordulo) || 1}. Forduló`)
+      };
+      mergeIncomingMatchIntoArray(baseRawMatches, normalizedLive);
+      const hTeam = bankAliasMap.get(normTeam(normalizedLive.hazai_csapat).toLowerCase()) || normTeam(normalizedLive.hazai_csapat);
+      const vTeam = bankAliasMap.get(normTeam(normalizedLive.vendeg_csapat).toLowerCase()) || normTeam(normalizedLive.vendeg_csapat);
+      if (Array.isArray(normalizedLive.meccsek)) {
+        for (const g of normalizedLive.meccsek) {
+          if (!g) continue;
+          if (!isPairName(g.hazai)) addRosterMember(hTeam, resolvePlayer(g.hazai, hTeam));
+          if (!isPairName(g.vendeg)) addRosterMember(vTeam, resolvePlayer(g.vendeg, vTeam));
+        }
+      }
+    }
+  }
+
   cachedContext = {
     baseRawMatches,
     playerMetaMap,
@@ -1436,10 +1505,10 @@ function pdlMergeMatchStatisztikak(existingStats, incomingStats) {
       });
     }
     const target = mergedMap.get(key);
-    target.d_170 += Number(row.d_170) || 0;
-    target.d_140 += Number(row.d_140) || 0;
-    target.do_100 += Number(row.do_100) || 0;
-    target.co_70 += Number(row.co_70) || 0;
+    target.d_170 = Math.max(target.d_170, Number(row.d_170) || 0);
+    target.d_140 = Math.max(target.d_140, Number(row.d_140) || 0);
+    target.do_100 = Math.max(target.do_100, Number(row.do_100) || 0);
+    target.co_70 = Math.max(target.co_70, Number(row.co_70) || 0);
     target.extra_pont = (target.d_170 * 2) + (target.do_100 * 2) + (target.d_140 * 1) + (target.co_70 * 1);
   };
 
@@ -1450,48 +1519,8 @@ function pdlMergeMatchStatisztikak(existingStats, incomingStats) {
 
 function applyMergedLeagueMatchToCurrentData(mergedMatch) {
   if (!mergedMatch || !Array.isArray(cachedContext.baseRawMatches)) return;
-  const hNorm = normTeam(mergedMatch.hazai_csapat);
-  const vNorm = normTeam(mergedMatch.vendeg_csapat);
-  const fKey = String(mergedMatch.forduloNev || mergedMatch.fordulo || "").trim().toLowerCase();
-
-  const idx = cachedContext.baseRawMatches.findIndex(m =>
-    normTeam(m.hazai_csapat) === hNorm &&
-    normTeam(m.vendeg_csapat) === vNorm &&
-    (!fKey || String(m.forduloNev || m.fordulo || "").trim().toLowerCase() === fKey)
-  );
-
   const nextRaw = [...cachedContext.baseRawMatches];
-  if (idx >= 0) {
-    const prevMatch = nextRaw[idx];
-    const combinedMeccsek = pdlMergeMatchMeccsekBySlot(prevMatch.meccsek, mergedMatch.meccsek);
-    const combinedStats = pdlMergeMatchStatisztikak(prevMatch.statisztikak, mergedMatch.statisztikak);
-
-    let hWins = 0;
-    let vWins = 0;
-    let hLegs = 0;
-    let vLegs = 0;
-    for (const g of combinedMeccsek) {
-      const lr = parsePair(g.eredmeny);
-      if (!lr) continue;
-      hLegs += lr.a;
-      vLegs += lr.b;
-      if (lr.a > lr.b) hWins += 1;
-      else if (lr.b > lr.a) vWins += 1;
-    }
-
-    nextRaw[idx] = {
-      ...prevMatch,
-      ...mergedMatch,
-      datum: mergedMatch.datum || prevMatch.datum || "",
-      papir_vegeredmeny: `${hWins}:${vWins}`,
-      osszes_leg: `${hLegs}:${vLegs}`,
-      reszmeccsek_szama: combinedMeccsek.length,
-      meccsek: combinedMeccsek,
-      statisztikak: combinedStats
-    };
-  } else {
-    nextRaw.push(mergedMatch);
-  }
+  mergeIncomingMatchIntoArray(nextRaw, mergedMatch);
 
   cachedContext.baseRawMatches = nextRaw;
   st.data = recomputeAllFromRaw(
