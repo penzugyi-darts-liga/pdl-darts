@@ -1838,9 +1838,30 @@ function pdlUiRandInt(min, max) {
 }
 
 function pdlUiSeedAll12TestMatches() {
-  const teams = pdlUiGetAvailableTeams();
-  if (!pdlBlockState.hazaiCsapat && teams.length) pdlBlockState.hazaiCsapat = teams[0];
-  if (!pdlBlockState.vendegCsapat && teams.length > 1) pdlBlockState.vendegCsapat = teams[1] || teams[0];
+  const roundLabel = String(pdlBlockState.fordulo || "").trim();
+  if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) {
+    const pairs = pdlUiGetPairingsForRound(roundLabel);
+    const nextOpen = pairs.find(p => !pdlUiGetPairProgressInfo(roundLabel, p.hazai, p.vendeg).isFinished);
+    if (!nextOpen) {
+      if (typeof openModal === "function") {
+        openModal("Nincs nyitott párosítás", `<div style="font-size:0.86rem;">Ebben a fordulóban (${pdlUiEsc(roundLabel)}) nincs több lejátszatlan párosítás.</div>`);
+      } else {
+        pdlUiSetStatus("Előbb válassz párosítást!");
+      }
+      return;
+    }
+    pdlUiSwitchPairing(nextOpen.hazai, nextOpen.vendeg);
+  } else {
+    const prog = pdlUiGetPairProgressInfo(roundLabel, pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat);
+    if (prog.isFinished) {
+      if (typeof openModal === "function") {
+        openModal("Már lejátszott párosítás", `<div style="font-size:0.86rem;">Ez a párosítás (${pdlUiEsc(pdlBlockState.hazaiCsapat)} vs ${pdlUiEsc(pdlBlockState.vendegCsapat)}) már le van zárva (12/12).</div>`);
+      } else {
+        pdlUiSetStatus("Ez a párosítás már le van zárva (12/12).");
+      }
+      return;
+    }
+  }
   pdlBlockState.datum = "2027-01-15";
 
   const hRoster = pdlUiGetRosterForTeam(pdlBlockState.hazaiCsapat).filter(x => x && x !== "???");
