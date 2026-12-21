@@ -1048,6 +1048,22 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
     if (upperSet.size === 0 && lowerSet.size === 0) {
       currBase.slice(0, upperCount).forEach(x => upperSet.add(x.team));
       currBase.slice(upperCount, activeCount).forEach(x => lowerSet.add(x.team));
+    } else {
+      if (upperSet.size < upperCount) {
+        for (const x of currBase) {
+          if (upperSet.size >= upperCount) break;
+          if (!relegatedSet.has(x.team) && !lowerSet.has(x.team)) {
+            upperSet.add(x.team);
+          }
+        }
+      }
+      if (lowerSet.size === 0) {
+        for (const x of currBase) {
+          if (!relegatedSet.has(x.team) && !upperSet.has(x.team)) {
+            lowerSet.add(x.team);
+          }
+        }
+      }
     }
 
     if (hasPlayoff && upperSet.size && lowerSet.size) {
