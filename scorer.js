@@ -348,22 +348,44 @@ function saveCompletedMatchToLeague12Slot() {
   const rec = pdlGetSlot(slotNum);
   if (!rec) return;
 
-  const hAvg = Number(calcPlayerAvg(sc.p1).toFixed(2));
-  const vAvg = Number(calcPlayerAvg(sc.p2).toFixed(2));
-  const hTeam = normTeam(sc.p1.teamName || pdlBlockState?.hazaiCsapat || "");
-  const vTeam = normTeam(sc.p2.teamName || pdlBlockState?.vendegCsapat || "");
+  const expectedHomeTeam = normTeam(pdlBlockState?.hazaiCsapat || "");
+  const expectedAwayTeam = normTeam(pdlBlockState?.vendegCsapat || "");
+  const p1Team = normTeam(sc.p1.teamName || "");
+  const p2Team = normTeam(sc.p2.teamName || "");
+
+  let isSwapped = false;
+  if (expectedHomeTeam && expectedAwayTeam && expectedHomeTeam !== expectedAwayTeam) {
+    if (p1Team === expectedAwayTeam && p2Team === expectedHomeTeam) {
+      isSwapped = true;
+    }
+  } else {
+    const recHNames = new Set((rec.hPlayers || []).map(n => normName(n).toLowerCase()).filter(Boolean));
+    const recVNames = new Set((rec.vPlayers || []).map(n => normName(n).toLowerCase()).filter(Boolean));
+    const p1Name = normName(sc.p1.fullName || "").toLowerCase();
+    if (p1Name && recVNames.has(p1Name) && !recHNames.has(p1Name)) {
+      isSwapped = true;
+    }
+  }
+
+  const homeObj = isSwapped ? sc.p2 : sc.p1;
+  const awayObj = isSwapped ? sc.p1 : sc.p2;
+
+  const hAvg = Number(calcPlayerAvg(homeObj).toFixed(2));
+  const vAvg = Number(calcPlayerAvg(awayObj).toFixed(2));
+  const hTeam = expectedHomeTeam || normTeam(homeObj.teamName || "");
+  const vTeam = expectedAwayTeam || normTeam(awayObj.teamName || "");
 
   rec.status = "completed";
-  rec.eredmeny = `${sc.p1.legsWon}:${sc.p2.legsWon}`;
+  rec.eredmeny = `${homeObj.legsWon}:${awayObj.legsWon}`;
   rec.h_atlag = hAvg;
   rec.v_atlag = vAvg;
-  rec.h_max_kiszallo = Number(sc.p1.highestCheckout) || 0;
-  rec.v_max_kiszallo = Number(sc.p2.highestCheckout) || 0;
+  rec.h_max_kiszallo = Number(homeObj.highestCheckout) || 0;
+  rec.v_max_kiszallo = Number(awayObj.highestCheckout) || 0;
 
   const nextStats = { ...(rec.playerStats || {}) };
   for (const entry of [
-    ...buildSideExtraEntries(sc.p1, rec.hPlayers, hTeam),
-    ...buildSideExtraEntries(sc.p2, rec.vPlayers, vTeam)
+    ...buildSideExtraEntries(homeObj, rec.hPlayers, hTeam),
+    ...buildSideExtraEntries(awayObj, rec.vPlayers, vTeam)
   ]) {
     const key = `${entry.csapat}|${entry.nev}`.toLowerCase();
     nextStats[key] = entry;
