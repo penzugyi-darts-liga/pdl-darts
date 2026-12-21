@@ -1,10 +1,20 @@
 let currentRoundOptions = [];
 
+function formatMatchRoundHeader(rName) {
+  const base = typeof formatShortRoundHeader === "function"
+    ? formatShortRoundHeader(rName)
+    : String(rName || "").trim();
+  return base
+    .replace(/\s*\(\s*(?:felsőház|felsohaz|alsóház|alsohaz)\s*\)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function openCompactRoundModal() {
   const optionsHtml = [`<button type="button" class="compact-round-option ${!st.matchRound ? "active" : ""}" data-pick-round=""><span>Összes forduló</span><span>${!st.matchRound ? "✓" : ""}</span></button>`]
     .concat(currentRoundOptions.map(rn => `
       <button type="button" class="compact-round-option ${st.matchRound === rn ? "active" : ""}" data-pick-round="${esc(rn)}">
-        <span>${esc(formatShortRoundHeader(rn))}</span>
+        <span>${esc(formatMatchRoundHeader(rn))}</span>
         <span>${st.matchRound === rn ? "✓" : ""}</span>
       </button>
     `)).join("");
@@ -67,7 +77,7 @@ function renderMatches() {
   const prevR = st.matchRound && roundNames.includes(st.matchRound) ? st.matchRound : "";
   st.matchRound = prevR;
   if (rLbl) {
-    rLbl.textContent = st.matchRound ? formatShortRoundHeader(st.matchRound) : "Összes forduló";
+    rLbl.textContent = st.matchRound ? formatMatchRoundHeader(st.matchRound) : "Összes forduló";
   }
 
   const finalMatches = st.matchRound
@@ -90,7 +100,7 @@ function renderMatches() {
 
   let html = "";
   grouped.forEach((items, rn) => {
-    html += `<div class="round-group-title">${esc(formatShortRoundHeader(rn))}</div>`;
+    html += `<div class="round-group-title">${esc(formatMatchRoundHeader(rn))}</div>`;
     items.forEach((m, idx) => {
       const mKey = `${rn}__${idx}__${m.hazai_csapat}__${m.vendeg_csapat}`;
       const isOpen = st.expandedMatchKey === mKey;
