@@ -1088,6 +1088,20 @@ function openCombinedSettingsModal() {
           <div class="suggest-list" id="cfg-fav-suggest"></div>
         </div>
       </div>
+
+      <div class="pdl-settings-card">
+        <div class="pdl-settings-card-title">Eszközök</div>
+        <div class="pdl-tools-grid">
+          <button type="button" class="pdl-tool-btn" id="settings-fixer-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+            <span>Adatjavító</span>
+          </button>
+          <button type="button" class="pdl-tool-btn" id="settings-export-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+            <span>Excel exportálása</span>
+          </button>
+        </div>
+      </div>
     </div>
   `;
 
@@ -1113,6 +1127,17 @@ function openCombinedSettingsModal() {
       restoreInitialTheme();
     };
   }
+
+  document.getElementById("settings-fixer-btn")?.addEventListener("click", () => {
+    restoreInitialTheme();
+    renderFixer();
+    switchView("fixer");
+  });
+
+  document.getElementById("settings-export-btn")?.addEventListener("click", () => {
+    restoreInitialTheme();
+    exportExcelData();
+  });
 
   document.getElementById("theme-scorer-switch")?.addEventListener("click", e => {
     pickedScorerShow = !pickedScorerShow;
@@ -1263,7 +1288,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 3</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 2</div>
         </div>
       `
     );
