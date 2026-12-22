@@ -33,14 +33,15 @@ function openHelpModal() {
       ]
     },
     {
-      title: "3. Fordulók (Élő meccsvezetés)",
-      intro: "A Fordulók menüpont a bajnoki mérkőzések élő, digitális jegyzőkönyvezésére szolgál. Itt vezethetitek a 12 részmeccsből álló csapatmérkőzéseket közvetlenül telefonról vagy tabletről.",
+      title: "3. Fordulók (Élő meccsvezetés és rögzítés)",
+      intro: "A Fordulók menüpont a bajnoki mérkőzések élő, digitális jegyzőkönyvezésére szolgál. Itt tudjátok lépésről lépésre rögzíteni a 12 részmeccsből álló csapatmérkőzéseket közvetlenül telefonról vagy tabletről.",
       bullets: [
         ["PIN-kódos belépés", "A felület PIN-kóddal védett, hogy csak az arra jogosult csapatkapitányok és írók rögzíthessenek hivatalos eredményeket."],
-        ["Forduló és párosítás választása", "Belépés után válaszd ki az aktuális fordulót és a lejátszandó csapatpárosítást. A rendszer automatikusan betölti a két csapat hivatalos játékoskeretét."],
-        ["Közös névsor és cserék", "A blokkokhoz tartozó kezdőjátékosokat és cseréket itt tudod beállítani. A névsor automatikusan szinkronizálódik a többi készülékkel, így ha több táblán játszotok párhuzamosan, mindenki ugyanazt a felállást látja."],
-        ["12 részmeccs lebonyolítása", "A mérkőzés egyéni és páros blokkokra bontva követhető. Bármelyik még nyitott részmeccsre rábökve azonnal elindul a beépített számláló a kiválasztott játékosokkal."],
-        ["Azonnali élő szinkron", "Amint egy részmeccs véget ér és elmented, az eredmény, az átlagok és az extrák pár másodpercen belül megjelennek a többi készüléken is, miközben a rendszer a háttérben véglegesíti a jegyzőkönyvet."]
+        ["1. lépés – Szakasz és Forduló választása", "Először válaszd ki a Szakaszt (Alapszakasz vagy Rájátszás), majd a Fordulót. A listában a már teljesen lejátszott fordulók nem jelennek meg, így mindig csak az aktuális vagy még nyitott játéknapokat látod."],
+        ["2. lépés – Párosítás és Csapatok", "A 'Párosítások' lenyíló menüből egy kattintással kiválaszthatod a hivatalos menetrend szerinti meccset — ekkor a Hazai és a Vendég csapat mező automatikusan kitöltődik (szükség esetén külön-külön is kiválaszthatók). A rendszer azonnal betölti mindkét csapat hivatalos játékoskeretét."],
+        ["3. lépés – Blokkok kezelése (1–4., 5–8., 9–12.)", "A 12 részmeccs három, egyenként 4 meccses blokkra van bontva ('1. blokk (1–4.)', '2. blokk (5–8.)', '3. blokk (9–12.)'). A blokkválasztóval lépkedhetsz közöttük."],
+        ["4. lépés – Közös névsor és cserék", "Az adott blokkhoz tartozó kezdőjátékosokat és esetleges cseréket itt tudod beállítani. A névsor automatikusan szinkronizálódik a többi készülékkel, így ha több táblán játszotok párhuzamosan, mindenki ugyanazt a felállást látja."],
+        ["5. lépés – Részmeccs indítása és azonnali szinkron", "Bármelyik nyitott részmeccsre rábökve elindul a beépített számláló a kiválasztott játékosokkal. Amint egy részmeccs véget ér és elmented, az eredmény, az átlagok és az extrák pár másodpercen belül megjelennek a többi készüléken is, miközben a rendszer a háttérben véglegesíti a jegyzőkönyvet."]
       ]
     },
     {
