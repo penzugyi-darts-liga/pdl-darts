@@ -70,6 +70,42 @@ function getTeamRecentForm(tName, rawMatches) {
   return resList.slice(-5);
 }
 
+function getHomeRoundGroupInfo(m) {
+  const rawLabel = String(m?.forduloNev || "").trim();
+  const metaText = `${m?.tipus || ""} ${m?.szakasz || ""} ${rawLabel}`;
+  const isPlayoff = /rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz|felso|also|\br\s*\d+/i.test(metaText);
+  const numMatch = rawLabel.match(/\d+/);
+  const num = numMatch ? Number(numMatch[0]) : (Number(m?.fordulo) || 0);
+
+  if (isPlayoff) {
+    return {
+      isPlayoff: true,
+      sortKey: 1000 + (num > 0 ? num : 999),
+      label: num > 0 ? `Rájátszás - ${num}. forduló` : "Rájátszás"
+    };
+  }
+
+  return {
+    isPlayoff: false,
+    sortKey: num > 0 ? num : 999,
+    label: num > 0 ? `${num}. forduló` : (rawLabel || "Forduló")
+  };
+}
+
+function hasPlayedHomeMatchData(m) {
+  if (!m || typeof m !== "object") return false;
+  const pr = parsePair(m.papir_vegeredmeny);
+  if (pr && (pr.a > 0 || pr.b > 0)) return true;
+  if (Array.isArray(m.meccsek) && m.meccsek.some(g => {
+    const lr = parsePair(g?.eredmeny);
+    return (lr && (lr.a > 0 || lr.b > 0)) || Number(g?.h_atlag || 0) > 0 || Number(g?.v_atlag || 0) > 0;
+  })) return true;
+  if (Array.isArray(m.statisztikak) && m.statisztikak.some(s =>
+    Number(s?.d_170 || 0) > 0 || Number(s?.d_140 || 0) > 0 || Number(s?.do_100 || 0) > 0 || Number(s?.co_70 || 0) > 0
+  )) return true;
+  return false;
+}
+
 function renderHeroWinnersHtml(winners, categoryLabel) {
   if (!winners || !winners.length) return "";
   if (winners.length === 1) {
@@ -120,8 +156,26 @@ function renderHome() {
   }
 
   const showAvg = isThreeDartAvgEnabled();
-  const lastRound = d.rawMatches.length ? (d.rawMatches[d.rawMatches.length - 1].forduloNev || "") : "";
-  const lastRoundMatches = d.rawMatches.filter(m => (m.forduloNev || "") === lastRound);
+  const candidateMatches = (d.rawMatches || []).filter(m => {
+    const info = getHomeRoundGroupInfo(m);
+    if (st.playoffCleared && info.isPlayoff) return false;
+    return hasPlayedHomeMatchData(m);
+  });
+  const pool = candidateMatches.length ? candidateMatches : (d.rawMatches || []);
+
+  let lastRoundSortKey = -1;
+  let lastRound = "";
+  for (const m of pool) {
+    const info = getHomeRoundGroupInfo(m);
+    if (info.sortKey > lastRoundSortKey) {
+      lastRoundSortKey = info.sortKey;
+      lastRound = info.label;
+    }
+  }
+
+  const lastRoundMatches = lastRoundSortKey >= 0
+    ? pool.filter(m => getHomeRoundGroupInfo(m).sortKey === lastRoundSortKey)
+    : [];
 
   const avgByPlayer = new Map();
   const extraByPlayer = new Map();
