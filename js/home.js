@@ -108,14 +108,16 @@ function hasPlayedHomeMatchData(m) {
 
 function renderHeroWinnersHtml(winners, categoryLabel) {
   if (!winners || !winners.length) return "";
-  if (winners.length === 1) {
-    const w = winners[0];
-    return `
-      <div class="hero-name">${esc(w.name)}</div>
-      ${w.team ? `<div class="hero-sub-team" style="font-weight:400;font-size:0.64rem;line-height:1.15;opacity:0.82;">${esc(w.team)}</div>` : ""}
-      <div class="hero-sub-cat">${esc(categoryLabel)}</div>
-    `;
-  }
+  return `
+    ${winners.map((w, idx) => `
+      <div style="${idx > 0 ? "margin-top:6px;" : ""}">
+        <div class="hero-name" style="line-height:1.15;">${esc(w.name)}</div>
+        ${w.team ? `<div class="hero-sub-team" style="font-weight:400;font-size:0.64rem;line-height:1.15;opacity:0.82;">${esc(w.team)}</div>` : ""}
+      </div>
+    `).join("")}
+    <div class="hero-sub-cat" style="margin-top:3px;">${esc(categoryLabel)}</div>
+  `;
+}
   return `
     ${winners.map(w => `
       <div class="hero-name" style="line-height:1.25;">${esc(w.name)}${w.team ? ` <span class="hero-sub-team" style="font-weight:400;font-size:0.62rem;opacity:0.82;">(${esc(w.team)})</span>` : ""}</div>
