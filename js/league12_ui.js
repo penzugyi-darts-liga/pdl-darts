@@ -2197,7 +2197,7 @@ function pdlUiSyncToLegacyScorer(slotNum) {
 function pdlUiRenderLockScreen() {
   return `
     <div class="pdl12-lock-box" style="box-sizing:border-box;max-width:100%;padding:20px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin:12px auto;">
-      <h3 style="margin-top:0;">Fordulók — PIN-kód szükséges</h3>
+      <h3 style="margin-top:0;">Fordulók</h3>
       <p style="color:var(--muted,#aaa);font-size:0.92rem;">
         A Fordulók menü megnyitásához add meg a PIN-kódot. Kilépéskor vagy 5 perc inaktivitás után automatikusan újra zárol.
       </p>
