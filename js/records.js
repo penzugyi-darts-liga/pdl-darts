@@ -1,5 +1,13 @@
 let cachedRecordTypeOptions = [];
 
+function cleanRecordRoundLabel(rawLabel) {
+  return String(rawLabel || "")
+    .replace(/\s*\((?:Felsőház|Alsóház|Felsohaz|Alsohaz)\)/gi, "")
+    .replace(/\s*\((?:Felső ág|Alsó ág|Felso ag|Also ag)\)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function fillRecordSelectors(players) {
   const showAvg = isThreeDartAvgEnabled();
   const baseTypes = st.recTab === "individual" ? IND_RECORD_TYPES : TEAM_RECORD_TYPES;
@@ -98,7 +106,7 @@ function renderRekord() {
     const histList = d.rankHistory?.["Összes"]?.get(pk) || d.rankHistory?.["Összes"]?.get(p.name.toLowerCase()) || [];
     const matchRows = p.historyMatches.map(m => `
       <div class="mh-row">
-        <div class="mh-round">${esc(extractRoundLabel(m.round, 0))}</div>
+        <div class="mh-round">${esc(cleanRecordRoundLabel(extractRoundLabel(m.round, 0)))}</div>
         <div class="mh-opp">${esc(m.oppTeam || m.opp)}</div>
         <div class="mh-res ${m.win ? "win" : ""}">${esc(m.res)}</div>
         ${showAvg ? `<div class="mh-avg">${fmtAvg(m.avg)}</div>` : ""}
@@ -202,10 +210,11 @@ function renderRekord() {
           `;
         } else if (type === "Legmagasabb meccsátlag") {
           const info = rb?.playerMaxAvgCtx?.get(pk);
+          const roundTxt = cleanRecordRoundLabel(info?.roundName || "");
           expandHtml = `
             <div class="team-expand-box">
               <div class="team-expand-title">ELÉRVE</div>
-              <div class="rec-ctx-item"><span>${esc(info ? `${info.roundName}, ${info.oppTeam} ellen` : "Nincs adat")}</span></div>
+              <div class="rec-ctx-item"><span>${esc(info ? `${roundTxt}, ${info.oppTeam} ellen` : "Nincs adat")}</span></div>
             </div>
           `;
         } else {
@@ -213,12 +222,15 @@ function renderRekord() {
           expandHtml = `
             <div class="team-expand-box">
               <div class="team-expand-title">RÉSZLETEZÉS</div>
-              ${ctxArr.length ? ctxArr.map(c => `
-                <div class="rec-ctx-item">
-                  <span>• ${esc(`${c.roundName}, ${c.oppTeam} ellen`)}</span>
-                  <strong>${c.count} db</strong>
-                </div>
-              `).join("") : `<div class="muted">Nincs adat.</div>`}
+              ${ctxArr.length ? ctxArr.map(c => {
+                const roundTxt = cleanRecordRoundLabel(c.roundName);
+                return `
+                  <div class="rec-ctx-item">
+                    <span>• ${esc(`${roundTxt}, ${c.oppTeam} ellen`)}</span>
+                    <strong>${c.count} db</strong>
+                  </div>
+                `;
+              }).join("") : `<div class="muted">Nincs adat.</div>`}
             </div>
           `;
         }
@@ -328,10 +340,11 @@ function renderRekord() {
         `;
       } else if (type === "Legmagasabb meccsátlag") {
         const info = rb?.teamMaxAvgCtx?.get(t.team);
+        const roundTxt = cleanRecordRoundLabel(info?.roundName || "");
         expandHtml = `
           <div class="team-expand-box">
             <div class="team-expand-title">ELÉRVE</div>
-            <div class="rec-ctx-item"><span>${esc(info ? `${info.roundName}, ${info.oppTeam} ellen` : "Nincs adat")}</span></div>
+            <div class="rec-ctx-item"><span>${esc(info ? `${roundTxt}, ${info.oppTeam} ellen` : "Nincs adat")}</span></div>
           </div>
         `;
       } else {
@@ -341,13 +354,14 @@ function renderRekord() {
           <div class="team-expand-box">
             <div class="team-expand-title">RÉSZLETEZÉS CSAPATSZINTEN</div>
             ${entries.length ? entries.map(e => {
+              const roundTxt = cleanRecordRoundLabel(e.roundName);
               const bLines = Array.from(e.breakdown.entries()).map(([pName, cnt]) =>
                 `<div class="rec-ctx-breakdown">• ${esc(pName)}: ${cnt}</div>`
               ).join("");
               return `
                 <div style="margin-bottom:6px;">
                   <div class="rec-ctx-item">
-                    <span>• ${esc(`${e.roundName}, ${e.oppTeam} ellen`)}</span>
+                    <span>• ${esc(`${roundTxt}, ${e.oppTeam} ellen`)}</span>
                     <strong>${e.count} db</strong>
                   </div>
                   ${bLines}
