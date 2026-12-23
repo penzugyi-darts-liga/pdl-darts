@@ -118,13 +118,6 @@ function renderHeroWinnersHtml(winners, categoryLabel) {
     <div class="hero-sub-cat" style="margin-top:3px;">${esc(categoryLabel)}</div>
   `;
 }
-  return `
-    ${winners.map(w => `
-      <div class="hero-name" style="line-height:1.25;">${esc(w.name)}${w.team ? ` <span class="hero-sub-team" style="font-weight:400;font-size:0.62rem;opacity:0.82;">(${esc(w.team)})</span>` : ""}</div>
-    `).join("")}
-    <div class="hero-sub-cat" style="margin-top:2px;">${esc(categoryLabel)}</div>
-  `;
-}
 
 function renderTop3RankBadge(rank) {
   if (rank === 1) return `<span class="medal">🥇</span>`;
