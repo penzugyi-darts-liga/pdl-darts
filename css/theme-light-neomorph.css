@@ -94,9 +94,9 @@ body {
 }
 
 .home-pill {
-  background: linear-gradient(145deg, #edf1f6, #d6dde7) !important;
+  background: linear-gradient(145deg, #f6dfe2, #e5ccd0) !important;
   border: 1px solid rgba(255, 255, 255, 0.85) !important;
-  color: #1e293b !important;
+  color: #9f1239 !important;
   border-radius: 10px !important;
   box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light) !important;
   text-shadow: none !important;
@@ -595,4 +595,15 @@ select {
   border: 1px solid rgba(255, 255, 255, 0.5) !important;
   color: #ffffff !important;
   box-shadow: 4px 4px 10px rgba(16, 185, 129, 0.32), -3px -3px 8px rgba(255, 255, 255, 0.8) !important;
+}
+
+/* Alap (zöld) téma: Főoldal és Kilépés gombok piros stílusban */
+html[data-pdl-theme="base"] #home-btn.home-pill,
+html[data-pdl-theme="base"] .home-pill,
+html[data-pdl-theme="base"] #scorer-back-btn.scorer-exit-btn,
+html[data-pdl-theme="base"] .scorer-exit-btn {
+  background: linear-gradient(145deg, rgba(220, 38, 38, 0.32), rgba(153, 27, 27, 0.42)) !important;
+  border: 1px solid rgba(248, 113, 113, 0.65) !important;
+  color: #fecaca !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25) !important;
 }
