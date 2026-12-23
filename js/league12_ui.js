@@ -1122,6 +1122,31 @@ function pdlUiIsRoundFullyCompleted(roundLabel) {
   return false;
 }
 
+function pdlUiGetAllBaseRounds() {
+  const list = [];
+  const seen = new Set();
+
+  if (typeof cachedContext !== "undefined" && cachedContext.calendarByRound instanceof Map) {
+    for (const [key, calEntry] of cachedContext.calendarByRound.entries()) {
+      const origLabel = String(calEntry?.forduloNev || key || "").trim();
+      if (!origLabel || pdlUiIsPlayoffText(origLabel)) continue;
+      const low = origLabel.toLowerCase();
+      if (!seen.has(low)) {
+        seen.add(low);
+        list.push(origLabel);
+      }
+    }
+  }
+
+  return list;
+}
+
+function pdlUiIsBaseSeasonFullyCompleted() {
+  const baseRounds = pdlUiGetAllBaseRounds();
+  if (!baseRounds.length) return false;
+  return baseRounds.every(roundLabel => pdlUiIsRoundFullyCompleted(roundLabel));
+}
+
 function pdlUiIsPairingFinishedOnServer(roundLabel, hazaiTeam, vendegTeam) {
   const normT = typeof normTeam === "function"
     ? normTeam
@@ -2661,10 +2686,14 @@ function pdlUiBindEventsOnce(containerId) {
     }
 
     if (ev.target.closest("#pdl12-szakasz-btn")) {
-      pdlUiOpenPicker("Szakasz választása", [
-        { value: "alapszakasz", label: "Alapszakasz" },
-        { value: "rajatszas", label: "Rájátszás" }
-      ], pdlBlockState.szakasz, picked => {
+      const baseDone = pdlUiIsBaseSeasonFullyCompleted();
+      const stageItems = [];
+      if (!baseDone) {
+        stageItems.push({ value: "alapszakasz", label: "Alapszakasz" });
+      }
+      stageItems.push({ value: "rajatszas", label: "Rájátszás" });
+
+      pdlUiOpenPicker("Szakasz választása", stageItems, pdlBlockState.szakasz, picked => {
         if (!picked) return;
         const nextSzakasz = picked === "rajatszas" ? "rajatszas" : "alapszakasz";
         const changed = pdlBlockState.szakasz !== nextSzakasz;
@@ -2914,6 +2943,17 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
   pdlUiStartLineupSyncTimer();
 
   if (typeof pdlBlockState !== "undefined") {
+    if (pdlBlockState.szakasz !== "rajatszas" && pdlUiIsBaseSeasonFullyCompleted()) {
+      const hasPlayoffRounds = Array.from(cachedContext?.calendarByRound?.keys?.() || [])
+        .some(k => pdlUiIsPlayoffText(k));
+      if (hasPlayoffRounds) {
+        pdlBlockState.szakasz = "rajatszas";
+        if (!pdlBlockState.ag) pdlBlockState.ag = "felso";
+        pdlUiState.userPickedRound = false;
+        pdlUiSwitchPairing("", "");
+      }
+    }
+
     const openRounds = pdlUiGetAvailableRounds();
     const curRound = pdlBlockState.fordulo || "";
     const curRoundDone = curRound ? pdlUiIsRoundFullyCompleted(curRound) : false;
