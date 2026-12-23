@@ -203,7 +203,7 @@ let rosterPlayersBySeason = new Map();
 let rosterLoadingSeasons = new Set();
 
 function resolveRosterUrlCandidates(seasonStr) {
-  const s = String(seasonStr || "2026").trim();
+  const s = String(seasonStr || getLatestActiveSeason()).trim();
   const candidates = [];
   if (typeof window.PDL_ROSTER_URL === "string" && window.PDL_ROSTER_URL.trim()) {
     candidates.push(window.PDL_ROSTER_URL.trim().replace("{season}", encodeURIComponent(s)));
@@ -221,7 +221,7 @@ function resolveRosterUrlCandidates(seasonStr) {
 }
 
 async function ensureSeasonRosterLoaded(seasonStr) {
-  const s = String(seasonStr || st.season || "2026").trim();
+  const s = String(seasonStr || st.season || getLatestActiveSeason()).trim();
   if (rosterPlayersBySeason.has(s)) {
     return rosterPlayersBySeason.get(s);
   }
@@ -313,11 +313,14 @@ function parseNonNegInt(raw) {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
-function syncSeasonInPrefs() {
+function syncSeasonInPrefs(explicitSeason) {
   try {
     const raw = localStorage.getItem("pdl_web_prefs_v1");
     const cur = raw ? JSON.parse(raw) : {};
-    cur.season = String(st.season || "2026");
+    const candidate = String(explicitSeason || st.season || "").trim();
+    const valid = AVAILABLE_SEASONS.includes(candidate) ? candidate : getLatestActiveSeason();
+    st.season = valid;
+    cur.season = valid;
     localStorage.setItem("pdl_web_prefs_v1", JSON.stringify(cur));
   } catch {}
 }
@@ -326,10 +329,16 @@ function restoreSeasonFromPrefs() {
   try {
     const raw = localStorage.getItem("pdl_web_prefs_v1");
     const cur = raw ? JSON.parse(raw) : null;
-    if (cur && cur.season) {
-      st.season = String(cur.season);
+    const saved = cur && cur.season ? String(cur.season).trim() : "";
+    if (saved && AVAILABLE_SEASONS.includes(saved)) {
+      st.season = saved;
+    } else {
+      st.season = getLatestActiveSeason();
+      syncSeasonInPrefs(st.season);
     }
-  } catch {}
+  } catch {
+    st.season = getLatestActiveSeason();
+  }
 }
 
 function loadShowScorerPref() {
@@ -351,6 +360,27 @@ restoreSeasonFromPrefs();
 
 if (typeof st.showScorerBtn === "undefined") {
   st.showScorerBtn = loadShowScorerPref();
+}
+
+function openSeasonSwitcherModal() {
+  const sHtml = AVAILABLE_SEASONS.map(ev => `
+    <div class="theme-option ${st.season === ev ? "selected" : ""}" data-pick-season="${ev}">
+      <span>${ev}. évi bajnokság</span>
+      <span>${st.season === ev ? "✓" : ""}</span>
+    </div>
+  `).join("");
+  openModal("Szezon váltása", sHtml, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
+  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
+  document.querySelectorAll("[data-pick-season]").forEach(el => {
+    el.addEventListener("click", () => {
+      const picked = el.dataset.pickSeason;
+      if (!picked || !AVAILABLE_SEASONS.includes(picked)) return;
+      syncSeasonInPrefs(picked);
+      syncHeaderBrandAndSeason();
+      closeModal();
+      refresh();
+    });
+  });
 }
 
 function syncResetPlayoffMenuItem() {
@@ -418,7 +448,7 @@ function applyChosenPlayoffMode(chosenMode) {
   st.playoffCleared = false;
   st.showBaseArchive = false;
   savePrefs();
-  syncSeasonInPrefs();
+  syncSeasonInPrefs(st.season);
   recomputeAndRenderAll();
   syncResetPlayoffMenuItem();
 
@@ -480,7 +510,7 @@ function triggerStartPlayoff() {
 }
 
 function getKnownNameSuggestions() {
-  const s = String(st.season || "2026").trim();
+  const s = String(st.season || getLatestActiveSeason()).trim();
   if (!rosterPlayersBySeason.has(s) && !rosterLoadingSeasons.has(s)) {
     ensureSeasonRosterLoaded(s);
   }
@@ -648,8 +678,7 @@ function switchView(nextView) {
     );
     document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
     document.getElementById("switch-to-latest-season-btn")?.addEventListener("click", () => {
-      st.season = latestSeason;
-      syncSeasonInPrefs();
+      syncSeasonInPrefs(latestSeason);
       syncHeaderBrandAndSeason();
       closeModal();
       refresh().then(() => switchView("league12"));
@@ -1005,7 +1034,7 @@ function openWelcomeSetupModal() {
     st.favoriteName = String(document.getElementById("init-fav")?.value || "").trim();
     markOnboardingCompleted();
     savePrefs();
-    syncSeasonInPrefs();
+    syncSeasonInPrefs(st.season);
     applyTheme(st.themeKey);
     setLeagueThemeMode(pickedThemeMode, true);
     closeModal();
@@ -1187,7 +1216,7 @@ function openCombinedSettingsModal() {
     applyTheme(st.themeKey);
     setLeagueThemeMode(pickedThemeMode, true);
     savePrefs();
-    syncSeasonInPrefs();
+    syncSeasonInPrefs(st.season);
     closeModal();
     fillRecordSelectors(st.data ? st.data.players : []);
     recomputeAndRenderAll();
@@ -1203,7 +1232,7 @@ function handleGearAction(action) {
   }
 
   if (action === "app-refresh") {
-    syncSeasonInPrefs();
+    syncSeasonInPrefs(st.season);
     if (typeof window.pdlRefreshProgram === "function") {
       window.pdlRefreshProgram();
     } else {
@@ -1213,23 +1242,7 @@ function handleGearAction(action) {
   }
 
   if (action === "season") {
-    const sHtml = AVAILABLE_SEASONS.map(ev => `
-      <div class="theme-option ${st.season === ev ? "selected" : ""}" data-pick-season="${ev}">
-        <span>${ev}. évi bajnokság</span>
-        <span>${st.season === ev ? "✓" : ""}</span>
-      </div>
-    `).join("");
-    openModal("Szezon váltása", sHtml, `<button type="button" class="btn-secondary" id="modal-cancel-btn">Bezár</button>`);
-    document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
-    document.querySelectorAll("[data-pick-season]").forEach(el => {
-      el.addEventListener("click", () => {
-        st.season = el.dataset.pickSeason;
-        syncSeasonInPrefs();
-        syncHeaderBrandAndSeason();
-        closeModal();
-        refresh();
-      });
-    });
+    openSeasonSwitcherModal();
     return;
   }
 
@@ -1266,7 +1279,7 @@ function handleGearAction(action) {
       st.playoffLowerTeams = [];
       st.showBaseArchive = false;
       savePrefs();
-      syncSeasonInPrefs();
+      syncSeasonInPrefs(st.season);
       closeModal();
       recomputeAndRenderAll();
       syncResetPlayoffMenuItem();
@@ -1288,7 +1301,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 3</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 1</div>
         </div>
       `
     );
@@ -1393,7 +1406,7 @@ let cachedAllTeams = [];
 
 function fillTeams(players) {
   st.team = "";
-  const s = String(st.season || "2026").trim();
+  const s = String(st.season || getLatestActiveSeason()).trim();
   const rosterTeams = (rosterPlayersBySeason.get(s) || []).map(p => p.team);
   const list = Array.from(new Set([...rosterTeams, ...players.map(p => p.team)].filter(Boolean))).sort((a, b) => a.localeCompare(b, "hu"));
 
@@ -1418,16 +1431,21 @@ function formatShortRoundHeader(rName) {
 
 function syncHeaderBrandAndSeason() {
   const brandEl = document.querySelector(".brand");
-  const activeSeason = String(st.season || "2026");
+  const activeSeason = String(st.season || getLatestActiveSeason());
 
   if (brandEl) {
-    brandEl.innerHTML = `<span class="brand-title-part">Pénzügyi Darts Liga</span><span class="brand-season">${esc(activeSeason)}</span>`;
+    brandEl.innerHTML = `<span class="brand-title-part">Pénzügyi Darts Liga</span><button type="button" class="brand-season" id="brand-season-btn" title="Szezon váltása" style="background:none;border:none;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">${esc(activeSeason)}</button>`;
+    document.getElementById("brand-season-btn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      openSeasonSwitcherModal();
+    });
   }
   syncClosedSeasonUi();
 }
 
 async function refresh() {
-  syncSeasonInPrefs();
+  restoreSeasonFromPrefs();
+  syncSeasonInPrefs(st.season);
   syncHeaderBrandAndSeason();
   if (st.view === "league12" && isSeasonClosed()) {
     switchView("home");
