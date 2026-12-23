@@ -514,7 +514,7 @@
         try {
           const raw = localStorage.getItem("pdl_web_prefs_v1");
           const parsed = raw ? JSON.parse(raw) : null;
-          return parsed && parsed.season ? String(parsed.season) : "";
+          return parsed && parsed.season ? String(parsed.season).trim() : "";
         } catch {
           return "";
         }
@@ -536,6 +536,19 @@
       }
 
       window.pdlRefreshProgram = async function pdlRefreshProgram() {
+        try {
+          if (typeof syncSeasonInPrefs === "function" && typeof st === "object" && st && st.season) {
+            syncSeasonInPrefs(st.season);
+          } else {
+            const raw = localStorage.getItem("pdl_web_prefs_v1");
+            const cur = raw ? JSON.parse(raw) : {};
+            const currentSeason = cur.season || readSavedSeason();
+            if (currentSeason) {
+              cur.season = String(currentSeason).trim();
+              localStorage.setItem("pdl_web_prefs_v1", JSON.stringify(cur));
+            }
+          }
+        } catch {}
         try {
           if ("caches" in window && typeof caches.keys === "function") {
             const keys = await caches.keys();
@@ -625,7 +638,7 @@
 <body class="app-booting">
   <div id="pdl-loading-screen" aria-live="polite" aria-label="Betöltés">
     <div class="pdl-loading-spinner"></div>
-    <div class="pdl-loading-title">Pénzügyi Darts Liga 2026</div>
+    <div class="pdl-loading-title">Pénzügyi Darts Liga 2027</div>
     <div class="pdl-loading-sub">Adatok és modulok betöltése...</div>
   </div>
 
@@ -635,7 +648,7 @@
         <div class="brand-wrap" id="brand-home">
           <div class="brand">
             <span class="brand-title-part">Pénzügyi Darts Liga</span>
-            <span class="brand-season">2026</span>
+            <span class="brand-season">2027</span>
           </div>
         </div>
         <button type="button" class="home-pill" id="home-btn">Főoldal</button>
