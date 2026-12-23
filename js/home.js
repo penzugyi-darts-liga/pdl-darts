@@ -112,13 +112,13 @@ function renderHeroWinnersHtml(winners, categoryLabel) {
     const w = winners[0];
     return `
       <div class="hero-name">${esc(w.name)}</div>
-      <div class="hero-sub-team" style="font-weight:400;font-size:0.72rem;opacity:0.85;">${esc(w.team)}</div>
+      ${w.team ? `<div class="hero-sub-team" style="font-weight:400;font-size:0.68rem;line-height:1.15;opacity:0.82;">${esc(w.team)}</div>` : ""}
       <div class="hero-sub-cat">${esc(categoryLabel)}</div>
     `;
   }
   return `
     ${winners.map(w => `
-      <div class="hero-name" style="line-height:1.25;">${esc(w.name)} <span class="hero-sub-team" style="font-weight:400;font-size:0.72rem;opacity:0.85;">(${esc(w.team)})</span></div>
+      <div class="hero-name" style="line-height:1.25;">${esc(w.name)}${w.team ? ` <span class="hero-sub-team" style="font-weight:400;font-size:0.66rem;opacity:0.82;">(${esc(w.team)})</span>` : ""}</div>
     `).join("")}
     <div class="hero-sub-cat" style="margin-top:2px;">${esc(categoryLabel)}</div>
   `;
@@ -247,7 +247,6 @@ function renderHome() {
   const bestRound140 = pickBestGroup(c140ByPlayer, false);
 
   const top3 = d.players.slice(0, 3);
-  const medals = ["🥇", "🥈", "🥉"];
   const playoffAlreadyActive = !st.playoffCleared && (Boolean(st.playoffStarted) || Boolean(d.teamStandings?.hasPlayoff));
   const showPlayoffBanner = !playoffAlreadyActive && isRegularSeasonFinished();
   const favPlayer = findHighlightedPlayer();
@@ -332,11 +331,11 @@ function renderHome() {
             </div>
           `}
           <div class="my-stat-main">
-            <div class="my-stat-title">${esc(favTeamRow.team || favTeamName)}</div>
+            <div class="my-stat-title" style="font-size:0.78rem;font-weight:600;opacity:0.86;">${esc(favTeamRow.team || favTeamName)}</div>
             ${renderFormBadges(favTeamForm)}
           </div>
           <div class="my-rank-side">
-            <div class="my-rank-num">${favTeamRank === 1 ? `<span class="medal">🥇</span>` : ""}${favTeamRank}.</div>
+            <div class="my-rank-num">${favTeamRank}.</div>
             <div class="my-rank-lbl">Hely</div>
           </div>
         </div>
@@ -409,10 +408,10 @@ function renderHome() {
       ${top3.map((p, i) => `
         <div class="top3-row">
           <div class="top3-left">
-            <span>${medals[i] || ""}</span>
+            <span class="top3-fav-rank">${i + 1}.</span>
             <div style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
-              ${p.team ? `<span style="font-weight:400;font-size:0.72rem;opacity:0.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.team)}</span>` : ""}
+              ${p.team ? `<span style="font-weight:400;font-size:0.66rem;opacity:0.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.team)}</span>` : ""}
             </div>
           </div>
           <div class="hero-val">${p.pts} pont</div>
@@ -425,7 +424,7 @@ function renderHome() {
             <span class="top3-fav-rank">${favPlayer.rank}.</span>
             <div style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.name)}</span>
-              ${favPlayer.team ? `<span style="font-weight:400;font-size:0.72rem;opacity:0.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.team)}</span>` : ""}
+              ${favPlayer.team ? `<span style="font-weight:400;font-size:0.66rem;opacity:0.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.team)}</span>` : ""}
             </div>
           </div>
           <div class="top3-fav-pill">${favPlayer.pts} pont</div>
@@ -438,7 +437,7 @@ function renderHome() {
       <div class="top3-card grad-slate" data-jump="ranking">
         <div class="top3-header-row">
           <div class="top3-header-icon">👥</div>
-          <span>${esc(favTeamRow.team || favTeamName)}</span>
+          <span style="font-size:0.78rem;font-weight:600;opacity:0.88;">${esc(favTeamRow.team || favTeamName)}</span>
         </div>
         ${teammates.map(tm => `
           <div class="mate-row">
