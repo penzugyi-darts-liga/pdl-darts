@@ -417,10 +417,10 @@
       const lightLink = document.getElementById("pdl-theme-light-neomorph-link");
       const suffix = versionTag ? `?v=${encodeURIComponent(versionTag)}` : "";
 
-      if (darkLink && suffix && !darkLink.href.includes("?v=")) {
+      if (darkLink && suffix) {
         darkLink.href = `css/theme-live-dark.css${suffix}`;
       }
-      if (lightLink && suffix && !lightLink.href.includes("?v=")) {
+      if (lightLink && suffix) {
         lightLink.href = `css/theme-light-neomorph.css${suffix}`;
       }
 
@@ -520,6 +520,15 @@
         }
       }
 
+      function getForcedRefreshTag() {
+        try {
+          const u = new URL(window.location.href);
+          return String(u.searchParams.get("v") || "").trim();
+        } catch {
+          return "";
+        }
+      }
+
       function applySavedSeasonToDom() {
         const savedSeason = readSavedSeason();
         if (!savedSeason) return;
@@ -547,6 +556,12 @@
               cur.season = String(currentSeason).trim();
               localStorage.setItem("pdl_web_prefs_v1", JSON.stringify(cur));
             }
+          }
+        } catch {}
+        try {
+          if ("serviceWorker" in navigator && typeof navigator.serviceWorker.getRegistrations === "function") {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.unregister()));
           }
         } catch {}
         try {
@@ -578,17 +593,23 @@
         }
       }
 
-      const vScript = document.createElement("script");
-      vScript.src = "version.js?t=" + Date.now();
-      vScript.onload = function () {
-        const vRaw = window.APP_VERSION || Date.now();
+      let booted = false;
+      function bootApp(rawVersion) {
+        if (booted) return;
+        booted = true;
+
+        const baseVer = rawVersion || Date.now();
+        const forcedTag = getForcedRefreshTag();
+        const vRaw = forcedTag ? `${baseVer}_${forcedTag}` : String(baseVer);
         const v = encodeURIComponent(vRaw);
         const activeMode = readSavedThemeMode();
 
         cssFiles.forEach(href => {
-          const existing = document.querySelector(`link[href^="${href}"]`);
-          if (existing) {
-            existing.href = href + "?v=" + v;
+          const matches = document.querySelectorAll(`link[rel="stylesheet"][href^="${href}"]`);
+          if (matches.length) {
+            matches.forEach(existing => {
+              existing.href = href + "?v=" + v;
+            });
           } else {
             const link = document.createElement("link");
             link.rel = "stylesheet";
@@ -627,8 +648,16 @@
         } else {
           loadJs();
         }
+      }
+
+      const vScript = document.createElement("script");
+      vScript.src = "version.js?t=" + Date.now();
+      vScript.onload = function () {
+        bootApp(window.APP_VERSION || Date.now());
       };
-      vScript.onerror = revealApp;
+      vScript.onerror = function () {
+        bootApp(Date.now());
+      };
       document.head.appendChild(vScript);
 
       setTimeout(revealApp, 2500);
