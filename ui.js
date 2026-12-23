@@ -1434,11 +1434,21 @@ function syncHeaderBrandAndSeason() {
   const activeSeason = String(st.season || getLatestActiveSeason());
 
   if (brandEl) {
-    brandEl.innerHTML = `<span class="brand-title-part">Pénzügyi Darts Liga</span><button type="button" class="brand-season" id="brand-season-btn" title="Szezon váltása" style="background:none;border:none;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">${esc(activeSeason)}</button>`;
-    document.getElementById("brand-season-btn")?.addEventListener("click", e => {
-      e.stopPropagation();
-      openSeasonSwitcherModal();
-    });
+    brandEl.innerHTML = `<span class="brand-title-part">Pénzügyi Darts Liga</span><span class="brand-season" id="brand-season-btn" role="button" tabindex="0" title="Szezon váltása" style="background:transparent !important;border:none !important;outline:none !important;box-shadow:none !important;border-radius:0 !important;padding:0 !important;margin:0 !important;color:inherit !important;font:inherit !important;font-weight:inherit !important;letter-spacing:inherit !important;line-height:inherit !important;text-decoration:none !important;white-space:nowrap;cursor:pointer;">${esc(activeSeason)}</span>`;
+    const seasonBtn = document.getElementById("brand-season-btn");
+    if (seasonBtn) {
+      seasonBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        openSeasonSwitcherModal();
+      });
+      seasonBtn.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          openSeasonSwitcherModal();
+        }
+      });
+    }
   }
   syncClosedSeasonUi();
 }
