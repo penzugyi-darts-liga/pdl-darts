@@ -33,7 +33,7 @@ function openHelpModal() {
       ]
     },
     {
-      title: "3. Fordulók (Élő meccsvezetés és rögzítés)",
+      title: "3. Fordulók (Élő meccsvezetés)",
       intro: "A Fordulók menüpont a bajnoki mérkőzések élő, digitális jegyzőkönyvezésére szolgál. Itt tudjátok lépésről lépésre rögzíteni a 12 részmeccsből álló csapatmérkőzéseket közvetlenül telefonról vagy tabletről.",
       bullets: [
         ["PIN-kódos belépés", "A felület PIN-kóddal védett, hogy csak az arra jogosult csapatkapitányok és írók rögzíthessenek hivatalos eredményeket."],
