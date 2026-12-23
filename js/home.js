@@ -124,6 +124,13 @@ function renderHeroWinnersHtml(winners, categoryLabel) {
   `;
 }
 
+function renderTop3RankBadge(rank) {
+  if (rank === 1) return `<span class="medal">🥇</span>`;
+  if (rank === 2) return `<span class="medal">🥈</span>`;
+  if (rank === 3) return `<span class="medal">🥉</span>`;
+  return `<span class="top3-fav-rank">${rank}.</span>`;
+}
+
 function renderHome() {
   const out = document.getElementById("home-out");
   const d = st.data;
@@ -405,7 +412,7 @@ function renderHome() {
       ${top3.map((p, i) => `
         <div class="top3-row">
           <div class="top3-left">
-            <span class="top3-fav-rank">${i + 1}.</span>
+            ${renderTop3RankBadge(i + 1)}
             <div style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
               ${p.team ? `<span style="font-weight:400;font-size:0.62rem;opacity:0.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.team)}</span>` : ""}
@@ -418,7 +425,7 @@ function renderHome() {
         <div class="top3-fav-divider"></div>
         <div class="top3-row" style="padding-bottom:0;">
           <div class="top3-left">
-            <span class="top3-fav-rank">${favPlayer.rank}.</span>
+            ${renderTop3RankBadge(favPlayer.rank)}
             <div style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.name)}</span>
               ${favPlayer.team ? `<span style="font-weight:400;font-size:0.62rem;opacity:0.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(favPlayer.team)}</span>` : ""}
