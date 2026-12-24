@@ -841,10 +841,10 @@ html[data-pdl-theme="base"] .scorer-exit-btn {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25) !important;
 }
 
-/* Alap (zöld) téma: egységes smaragd/zöld minta és látható győztes meccs-sorok */
+/* Alap (zöld) téma: finoman világosabb smaragd-erdőzöld paletta */
 html[data-pdl-theme="base"],
 html[data-pdl-theme="base"] body {
-  background: #063b2d !important;
+  background: #0b4a3a !important;
   color: #ecfdf5 !important;
 }
 
@@ -852,27 +852,27 @@ html[data-pdl-theme="base"] .section,
 html[data-pdl-theme="base"] .neu-card,
 html[data-pdl-theme="base"] .p-card,
 html[data-pdl-theme="base"] .player-profile-card {
-  background: #084737 !important;
-  border-color: rgba(167, 243, 208, 0.22) !important;
+  background: #0e5845 !important;
+  border-color: rgba(167, 243, 208, 0.26) !important;
 }
 
 html[data-pdl-theme="base"] .chart-box,
 html[data-pdl-theme="base"] .team-expand-box {
-  background: #06362a !important;
-  border: 1px solid rgba(167, 243, 208, 0.24) !important;
+  background: #094335 !important;
+  border: 1px solid rgba(167, 243, 208, 0.26) !important;
   color: #ecfdf5 !important;
 }
 
 html[data-pdl-theme="base"] .mh-row {
-  background: rgba(2, 34, 26, 0.58) !important;
-  border: 1px solid rgba(167, 243, 208, 0.16) !important;
-  border-left: 3px solid rgba(148, 163, 184, 0.45) !important;
+  background: rgba(5, 43, 33, 0.62) !important;
+  border: 1px solid rgba(167, 243, 208, 0.18) !important;
+  border-left: 3px solid rgba(148, 163, 184, 0.5) !important;
 }
 
 html[data-pdl-theme="base"] .mh-row.win,
 html[data-pdl-theme="base"] .mh-row:has(.mh-res.win) {
-  background: rgba(16, 185, 129, 0.22) !important;
-  border-color: rgba(52, 211, 153, 0.45) !important;
+  background: rgba(16, 185, 129, 0.24) !important;
+  border-color: rgba(52, 211, 153, 0.48) !important;
   border-left: 4px solid #34d399 !important;
 }
 
@@ -939,11 +939,10 @@ html[data-pdl-theme="base"] .sb-co70 .sb-val,
 html[data-pdl-theme="base"] .sb-maxavg .sb-val,
 html[data-pdl-theme="base"] .sb-pts .sb-val { color: #fff7ed !important; }
 
-/* Alap (zöld) téma: jól látható +2 / +1 / -1 / -2 trendjelzők */
+/* Alap (zöld) téma: jól látható +2 / +1 / -1 / -2 trendjelzők (ranglista) */
 html[data-pdl-theme="base"] .trend-up,
 html[data-pdl-theme="base"] .rank-delta.up,
-html[data-pdl-theme="base"] .rank-wrap .up,
-html[data-pdl-theme="base"] .tc-sz.pos {
+html[data-pdl-theme="base"] .rank-wrap .up {
   color: #bbf7d0 !important;
   background: rgba(22, 163, 74, 0.38) !important;
   border: 1px solid rgba(134, 239, 172, 0.65) !important;
@@ -954,8 +953,7 @@ html[data-pdl-theme="base"] .tc-sz.pos {
 
 html[data-pdl-theme="base"] .trend-down,
 html[data-pdl-theme="base"] .rank-delta.down,
-html[data-pdl-theme="base"] .rank-wrap .down,
-html[data-pdl-theme="base"] .tc-sz.neg {
+html[data-pdl-theme="base"] .rank-wrap .down {
   color: #fecaca !important;
   background: rgba(220, 38, 38, 0.42) !important;
   border: 1px solid rgba(252, 165, 165, 0.72) !important;
@@ -964,9 +962,29 @@ html[data-pdl-theme="base"] .tc-sz.neg {
   font-weight: 900 !important;
 }
 
+/* Tabella legkülönbség (+54, -20): kiemelés/keret nélkül, tiszta színnel */
+html[data-pdl-theme="base"] .tc-sz,
+html[data-pdl-theme="base"] .tc-sz.pos,
+html[data-pdl-theme="base"] .tc-sz.neg {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+html[data-pdl-theme="base"] .tc-sz.pos {
+  color: #6ee7b7 !important;
+  font-weight: 800 !important;
+}
+
+html[data-pdl-theme="base"] .tc-sz.neg {
+  color: #fca5a5 !important;
+  font-weight: 800 !important;
+}
+
 html[data-pdl-theme="base"] input,
 html[data-pdl-theme="base"] select {
-  background: rgba(2, 34, 26, 0.75) !important;
+  background: rgba(5, 43, 33, 0.78) !important;
   color: #ecfdf5 !important;
-  border-color: rgba(167, 243, 208, 0.28) !important;
+  border-color: rgba(167, 243, 208, 0.3) !important;
 }
