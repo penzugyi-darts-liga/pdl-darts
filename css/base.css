@@ -895,6 +895,33 @@ html[data-pdl-theme="base"] .team-expand-box {
   color: #ecfdf5 !important;
 }
 
+/* Helyezés alakulása grafikon: világos feliratok és borostyán/narancs görbe */
+html[data-pdl-theme="base"] .chart-box svg text,
+html[data-pdl-theme="base"] .chart-box svg tspan,
+html[data-pdl-theme="base"] .chart-box .chart-label,
+html[data-pdl-theme="base"] .chart-box .axis-label {
+  fill: #ecfdf5 !important;
+  color: #ecfdf5 !important;
+}
+
+html[data-pdl-theme="base"] .chart-box svg line,
+html[data-pdl-theme="base"] .chart-box svg .grid-line {
+  stroke: rgba(167, 243, 208, 0.22) !important;
+}
+
+html[data-pdl-theme="base"] .chart-box svg path,
+html[data-pdl-theme="base"] .chart-box svg polyline,
+html[data-pdl-theme="base"] .chart-box .chart-line {
+  stroke: #f59e0b !important;
+}
+
+html[data-pdl-theme="base"] .chart-box svg circle[fill="#ef4444"],
+html[data-pdl-theme="base"] .chart-box svg circle[fill="#dc2626"],
+html[data-pdl-theme="base"] .chart-box svg .miss-dot {
+  fill: #ef4444 !important;
+  stroke: #fecaca !important;
+}
+
 html[data-pdl-theme="base"] .mh-row {
   background: rgba(13, 82, 64, 0.72) !important;
   border: 1px solid rgba(167, 243, 208, 0.22) !important;
