@@ -922,7 +922,7 @@ html[data-pdl-theme="base"] .chart-box svg .miss-dot {
   stroke: #fecaca !important;
 }
 
-/* Mérkőzésterv / előzmény sorok: egységes háttér, csak a GY / V jelölő tér el */
+/* Mérkőzés-előzmény sorok: egységes háttér, csak maga az eredmény kap kapszula-jelölőt */
 html[data-pdl-theme="base"] .mh-row {
   background: rgba(13, 82, 64, 0.72) !important;
   border: 1px solid rgba(167, 243, 208, 0.22) !important;
@@ -937,46 +937,23 @@ html[data-pdl-theme="base"] .mh-row:has(.mh-res.win) {
 html[data-pdl-theme="base"] .mh-res {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
+  justify-content: center !important;
+  padding: 2px 7px !important;
+  border-radius: 8px !important;
   font-weight: 900 !important;
+  line-height: 1.15 !important;
 }
 
 html[data-pdl-theme="base"] .mh-res.win {
   color: #bbf7d0 !important;
-}
-
-html[data-pdl-theme="base"] .mh-res.win::before {
-  content: "GY";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 5px;
-  border-radius: 6px;
-  font-size: 0.65rem;
-  font-weight: 900;
-  line-height: 1.1;
-  color: #bbf7d0;
-  background: rgba(22, 163, 74, 0.42);
-  border: 1px solid rgba(134, 239, 172, 0.72);
+  background: rgba(22, 163, 74, 0.42) !important;
+  border: 1px solid rgba(134, 239, 172, 0.72) !important;
 }
 
 html[data-pdl-theme="base"] .mh-res:not(.win) {
   color: #fecaca !important;
-}
-
-html[data-pdl-theme="base"] .mh-res:not(.win)::before {
-  content: "V";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 0.65rem;
-  font-weight: 900;
-  line-height: 1.1;
-  color: #fecaca;
-  background: rgba(153, 27, 27, 0.52);
-  border: 1px solid rgba(252, 165, 165, 0.72);
+  background: rgba(153, 27, 27, 0.52) !important;
+  border: 1px solid rgba(252, 165, 165, 0.72) !important;
 }
 
 /* Alap (zöld) téma: élénkebb statisztikai kártyák (sb-*) */
