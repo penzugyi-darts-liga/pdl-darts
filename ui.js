@@ -339,6 +339,9 @@ function restoreSeasonFromPrefs() {
   } catch {
     st.season = getLatestActiveSeason();
   }
+  if (typeof loadSeasonPlayoffStateIntoSt === "function") {
+    loadSeasonPlayoffStateIntoSt(st.season);
+  }
 }
 
 function loadShowScorerPref() {
@@ -386,6 +389,10 @@ function openSeasonSwitcherModal() {
 function syncResetPlayoffMenuItem() {
   const resetBtn = document.querySelector('.gear-item[data-gaction="reset-playoff"]');
   if (!resetBtn) return;
+  if (isSeasonClosed()) {
+    resetBtn.classList.add("hidden-item");
+    return;
+  }
   const hasActivePlayoff = (Boolean(st.data?.teamStandings?.hasPlayoff) || Boolean(st.playoffStarted)) && !Boolean(st.playoffCleared);
   resetBtn.classList.toggle("hidden-item", !hasActivePlayoff);
 }
@@ -399,6 +406,7 @@ function hasPlayoffRoundsInMatches() {
 }
 
 function isRegularSeasonFinished() {
+  if (isSeasonClosed()) return false;
   const d = st.data;
   if (!d || !d.teamStandings) return false;
   if (d.teamStandings.hasPlayoff || (Boolean(st.playoffStarted) && !Boolean(st.playoffCleared))) return false;
@@ -1301,7 +1309,7 @@ function handleGearAction(action) {
           <div style="font-size:2rem;margin-bottom:6px;">🎯</div>
           <div style="font-size:1.1rem;font-weight:900;">Pénzügyi Darts Liga</div>
           <div style="color:var(--accent);font-weight:800;font-size:0.86rem;margin-top:3px;">Készítette: Veress Zoltán</div>
-          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet AA</div>
+          <div class="muted" style="margin-top:8px;">Szezon: ${esc(st.season)} • Webes nézet 2</div>
         </div>
       `
     );
