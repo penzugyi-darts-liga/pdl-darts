@@ -339,6 +339,25 @@ function getRoundSortKey(roundName, fallbackForduloNum) {
   return isPlayoff ? 1000 + num : num;
 }
 
+function getMatchRoundIdentity(m) {
+  const rName = String(m?.forduloNev || "").trim().toLowerCase();
+  const tip = String(m?.tipus || "").trim().toLowerCase();
+  if (rName) return `${tip}|${rName}`;
+  const fNum = Number(m?.fordulo || 0);
+  return `${tip}|${fNum || String(m?.datum || "").trim()}`;
+}
+
+function filterOutLatestRoundMatches(matchesList) {
+  if (!Array.isArray(matchesList) || !matchesList.length) return [];
+  const sorted = [...matchesList].sort((a, b) =>
+    (getRoundSortKey(a.forduloNev, a.fordulo) - getRoundSortKey(b.forduloNev, b.fordulo)) ||
+    String(a.datum || "").localeCompare(String(b.datum || ""))
+  );
+  const lastKey = getMatchRoundIdentity(sorted[sorted.length - 1]);
+  if (!lastKey) return [];
+  return sorted.filter(m => getMatchRoundIdentity(m) !== lastKey);
+}
+
 function extractRoundLabel(roundName, fallbackIdx, fallbackForduloNum) {
   const trimmed = String(roundName || "").trim();
   const numMatch = trimmed.match(/\d+/);
@@ -392,8 +411,8 @@ function recomputeAllFromRaw(baseRawMatches, playerMetaMap, resolver, teamRoster
   );
 
   const currentRanking = computeIndividualRanking(rawMatches, playerMetaMap, resolver);
-  const lastRoundName = rawMatches.length ? rawMatches[rawMatches.length - 1].forduloNev : null;
-  const prevMatches = lastRoundName ? rawMatches.filter(x => x.forduloNev !== lastRoundName) : [];
+  const lastRoundKey = rawMatches.length ? getMatchRoundIdentity(rawMatches[rawMatches.length - 1]) : null;
+  const prevMatches = lastRoundKey ? rawMatches.filter(x => getMatchRoundIdentity(x) !== lastRoundKey) : [];
   const prevRanking = computeIndividualRanking(prevMatches, playerMetaMap, resolver);
 
   const prevPosMap = new Map();
@@ -814,8 +833,8 @@ function computeRecordsBundle(rawMatches, resolver) {
   }
 
   const currPairs = computePairs(sortedMatches);
-  const lastDate = sortedMatches.length ? (sortedMatches[sortedMatches.length - 1].datum || "") : "";
-  const prevPairs = lastDate ? computePairs(sortedMatches.filter(x => (x.datum || "") !== lastDate)) : [];
+  const prevPairsMatches = filterOutLatestRoundMatches(sortedMatches);
+  const prevPairs = prevPairsMatches.length ? computePairs(prevPairsMatches) : [];
   const prevPairRank = new Map();
   prevPairs.forEach((p, i) => prevPairRank.set(`${p.pairName}__${p.team}`, i + 1));
   const pairs = currPairs.map((p, i) => {
@@ -881,7 +900,8 @@ function computeRecordsBundle(rawMatches, resolver) {
   }
 
   const currTeamExt = computeTeamExtras(sortedMatches);
-  const prevTeamExt = lastDate ? computeTeamExtras(sortedMatches.filter(x => (x.datum || "") !== lastDate)) : [];
+  const prevTeamExtMatches = filterOutLatestRoundMatches(sortedMatches);
+  const prevTeamExt = prevTeamExtMatches.length ? computeTeamExtras(prevTeamExtMatches) : [];
   const prevTeamRank = new Map();
   prevTeamExt.forEach((t, i) => prevTeamRank.set(t.team, i + 1));
   const teamExtras = currTeamExt.map((t, i) => {
@@ -998,12 +1018,24 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
     return isPlayoffRoundLabel(`${t} ${n}`);
   };
 
-  const baseMatches = rawMatches.filter(m => !isPlayoffMatch(m)).sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || "")));
-  const playoffMatches = st.playoffCleared ? [] : rawMatches.filter(m => isPlayoffMatch(m)).sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || "")));
+  const baseMatches = rawMatches
+    .filter(m => !isPlayoffMatch(m))
+    .sort((a, b) =>
+      (getRoundSortKey(a.forduloNev, a.fordulo) - getRoundSortKey(b.forduloNev, b.fordulo)) ||
+      String(a.datum || "").localeCompare(String(b.datum || ""))
+    );
+  const playoffMatches = st.playoffCleared
+    ? []
+    : rawMatches
+        .filter(m => isPlayoffMatch(m))
+        .sort((a, b) =>
+          (getRoundSortKey(a.forduloNev, a.fordulo) - getRoundSortKey(b.forduloNev, b.fordulo)) ||
+          String(a.datum || "").localeCompare(String(b.datum || ""))
+        );
 
   const currBase = computeRawTeamTable(baseMatches, teamRosterMap);
-  const lastBaseDate = baseMatches.length ? (baseMatches[baseMatches.length - 1].datum || "") : "";
-  const prevBase = lastBaseDate ? computeRawTeamTable(baseMatches.filter(x => (x.datum || "") !== lastBaseDate), teamRosterMap) : [];
+  const prevBaseMatches = filterOutLatestRoundMatches(baseMatches);
+  const prevBase = prevBaseMatches.length ? computeRawTeamTable(prevBaseMatches, teamRosterMap) : [];
   const baseWithTrend = attachTrend(currBase, prevBase);
 
   const hasPlayoff = !st.playoffCleared && (Boolean(st.playoffStarted) || playoffMatches.some(m => parsePair(m.papir_vegeredmeny) !== null));
@@ -1148,10 +1180,9 @@ function buildTeamStandingsData(rawMatches, teamRosterMap) {
   const mode = st.playoffMode || PLAYOFF_MODES.FULL_CARRY;
   const currUpper = buildBranch(upperSet, playoffMatches, mode);
   const currLower = buildBranch(lowerSet, playoffMatches, mode);
-  const lastPDate = playoffMatches.length ? (playoffMatches[playoffMatches.length - 1].datum || "") : "";
-  const prevPlayoff = lastPDate ? playoffMatches.filter(x => (x.datum || "") !== lastPDate) : [];
-  const prevUpper = buildBranch(upperSet, prevPlayoff, mode);
-  const prevLower = buildBranch(lowerSet, prevPlayoff, mode);
+  const prevPlayoffMatches = filterOutLatestRoundMatches(playoffMatches);
+  const prevUpper = buildBranch(upperSet, prevPlayoffMatches, mode);
+  const prevLower = buildBranch(lowerSet, prevPlayoffMatches, mode);
 
   return {
     hasPlayoff,
@@ -1423,7 +1454,6 @@ async function loadSeason(season) {
     }
   }
 
-  // Azonnali Cloudflare KV élő meccsek összefésülése (0 mp-es késleltetés)
   if (liveJson?.ok && Array.isArray(liveJson.matches)) {
     for (const lm of liveJson.matches) {
       if (!lm || typeof lm !== "object") continue;
