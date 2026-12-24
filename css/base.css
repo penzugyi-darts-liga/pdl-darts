@@ -841,7 +841,7 @@ html[data-pdl-theme="base"] .scorer-exit-btn {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25) !important;
 }
 
-/* Alap (zöld) téma: háttér és ranglista/meccselőzmény sávok kontrasztja */
+/* Alap (zöld) téma: egységes smaragd/zöld minta és látható győztes meccs-sorok */
 html[data-pdl-theme="base"],
 html[data-pdl-theme="base"] body {
   background: #063b2d !important;
@@ -850,18 +850,37 @@ html[data-pdl-theme="base"] body {
 
 html[data-pdl-theme="base"] .section,
 html[data-pdl-theme="base"] .neu-card,
-html[data-pdl-theme="base"] .p-card {
+html[data-pdl-theme="base"] .p-card,
+html[data-pdl-theme="base"] .player-profile-card {
   background: #084737 !important;
   border-color: rgba(167, 243, 208, 0.22) !important;
 }
 
-html[data-pdl-theme="base"] .mh-row {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(167, 243, 208, 0.16) !important;
+html[data-pdl-theme="base"] .chart-box,
+html[data-pdl-theme="base"] .team-expand-box {
+  background: #06362a !important;
+  border: 1px solid rgba(167, 243, 208, 0.24) !important;
+  color: #ecfdf5 !important;
 }
 
-html[data-pdl-theme="base"] .mh-row:nth-child(even) {
-  background: rgba(255, 255, 255, 0.12) !important;
+html[data-pdl-theme="base"] .mh-row {
+  background: rgba(2, 34, 26, 0.58) !important;
+  border: 1px solid rgba(167, 243, 208, 0.16) !important;
+  border-left: 3px solid rgba(148, 163, 184, 0.45) !important;
+}
+
+html[data-pdl-theme="base"] .mh-row.win,
+html[data-pdl-theme="base"] .mh-row:has(.mh-res.win) {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  border-left: 4px solid #34d399 !important;
+}
+
+html[data-pdl-theme="base"] .mh-row.win .mh-res,
+html[data-pdl-theme="base"] .mh-row:has(.mh-res.win) .mh-res,
+html[data-pdl-theme="base"] .mh-res.win {
+  color: #6ee7b7 !important;
+  font-weight: 900 !important;
 }
 
 html[data-pdl-theme="base"] input,
