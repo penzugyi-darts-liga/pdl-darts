@@ -250,7 +250,7 @@ function renderHome() {
 
   const top3 = d.players.slice(0, 3);
   const playoffAlreadyActive = !st.playoffCleared && (Boolean(st.playoffStarted) || Boolean(d.teamStandings?.hasPlayoff));
-  const showPlayoffBanner = !playoffAlreadyActive && isRegularSeasonFinished();
+  const showPlayoffBanner = !(typeof isSeasonClosed === "function" && isSeasonClosed()) && !playoffAlreadyActive && isRegularSeasonFinished();
   const favPlayer = findHighlightedPlayer();
   const favInTop3 = favPlayer ? top3.some(p => makePlayerKey(p.name, p.team) === makePlayerKey(favPlayer.name, favPlayer.team)) : false;
 
