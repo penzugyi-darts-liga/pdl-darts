@@ -883,6 +883,87 @@ html[data-pdl-theme="base"] .mh-res.win {
   font-weight: 900 !important;
 }
 
+/* Alap (zöld) téma: élénkebb statisztikai kártyák (sb-*) */
+html[data-pdl-theme="base"] .stat-badge {
+  border-width: 1.5px !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22) !important;
+}
+
+html[data-pdl-theme="base"] .sb-matches,
+html[data-pdl-theme="base"] .sb-gy {
+  background: linear-gradient(145deg, rgba(245, 158, 11, 0.34), rgba(180, 83, 9, 0.42)) !important;
+  border-color: rgba(251, 191, 36, 0.65) !important;
+}
+html[data-pdl-theme="base"] .sb-matches .sb-lbl,
+html[data-pdl-theme="base"] .sb-gy .sb-lbl { color: #fde68a !important; }
+html[data-pdl-theme="base"] .sb-matches .sb-val,
+html[data-pdl-theme="base"] .sb-gy .sb-val { color: #fffbeb !important; }
+
+html[data-pdl-theme="base"] .sb-170 {
+  background: linear-gradient(145deg, rgba(239, 68, 68, 0.36), rgba(153, 27, 27, 0.45)) !important;
+  border-color: rgba(248, 113, 113, 0.68) !important;
+}
+html[data-pdl-theme="base"] .sb-170 .sb-lbl { color: #fecaca !important; }
+html[data-pdl-theme="base"] .sb-170 .sb-val { color: #fef2f2 !important; }
+
+html[data-pdl-theme="base"] .sb-140,
+html[data-pdl-theme="base"] .sb-win {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.36), rgba(4, 120, 87, 0.46)) !important;
+  border-color: rgba(52, 211, 153, 0.68) !important;
+}
+html[data-pdl-theme="base"] .sb-140 .sb-lbl,
+html[data-pdl-theme="base"] .sb-win .sb-lbl { color: #a7f3d0 !important; }
+html[data-pdl-theme="base"] .sb-140 .sb-val,
+html[data-pdl-theme="base"] .sb-win .sb-val { color: #ecfdf5 !important; }
+
+html[data-pdl-theme="base"] .sb-do100,
+html[data-pdl-theme="base"] .sb-avg {
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.36), rgba(3, 105, 161, 0.46)) !important;
+  border-color: rgba(56, 189, 248, 0.68) !important;
+}
+html[data-pdl-theme="base"] .sb-do100 .sb-lbl,
+html[data-pdl-theme="base"] .sb-avg .sb-lbl { color: #bae6fd !important; }
+html[data-pdl-theme="base"] .sb-do100 .sb-val,
+html[data-pdl-theme="base"] .sb-avg .sb-val { color: #f0f9ff !important; }
+
+html[data-pdl-theme="base"] .sb-co70,
+html[data-pdl-theme="base"] .sb-maxavg,
+html[data-pdl-theme="base"] .sb-pts {
+  background: linear-gradient(145deg, rgba(249, 115, 22, 0.35), rgba(154, 52, 18, 0.45)) !important;
+  border-color: rgba(251, 146, 60, 0.68) !important;
+}
+html[data-pdl-theme="base"] .sb-co70 .sb-lbl,
+html[data-pdl-theme="base"] .sb-maxavg .sb-lbl,
+html[data-pdl-theme="base"] .sb-pts .sb-lbl { color: #fed7aa !important; }
+html[data-pdl-theme="base"] .sb-co70 .sb-val,
+html[data-pdl-theme="base"] .sb-maxavg .sb-val,
+html[data-pdl-theme="base"] .sb-pts .sb-val { color: #fff7ed !important; }
+
+/* Alap (zöld) téma: jól látható +2 / +1 / -1 / -2 trendjelzők */
+html[data-pdl-theme="base"] .trend-up,
+html[data-pdl-theme="base"] .rank-delta.up,
+html[data-pdl-theme="base"] .rank-wrap .up,
+html[data-pdl-theme="base"] .tc-sz.pos {
+  color: #bbf7d0 !important;
+  background: rgba(22, 163, 74, 0.38) !important;
+  border: 1px solid rgba(134, 239, 172, 0.65) !important;
+  border-radius: 6px !important;
+  padding: 1px 5px !important;
+  font-weight: 900 !important;
+}
+
+html[data-pdl-theme="base"] .trend-down,
+html[data-pdl-theme="base"] .rank-delta.down,
+html[data-pdl-theme="base"] .rank-wrap .down,
+html[data-pdl-theme="base"] .tc-sz.neg {
+  color: #fecaca !important;
+  background: rgba(220, 38, 38, 0.42) !important;
+  border: 1px solid rgba(252, 165, 165, 0.72) !important;
+  border-radius: 6px !important;
+  padding: 1px 5px !important;
+  font-weight: 900 !important;
+}
+
 html[data-pdl-theme="base"] input,
 html[data-pdl-theme="base"] select {
   background: rgba(2, 34, 26, 0.75) !important;
