@@ -5,8 +5,8 @@ function openHelpModal() {
       intro: "Az alkalmazás indításakor a Kezdőlap fogad, amely gyors áttekintést ad a liga legfrissebb eseményeiről és a saját teljesítményedről (beállítástól függően).",
       bullets: [
         ["Gyorsmenü", "A képernyő tetején található négy gombbal (Ranglista, Tabella, Fordulók, Menü) azonnal a legfontosabb felületekre ugorhatsz, a Főoldal gombbal pedig bármikor visszatérhetsz ide."],
-        ["Lapozás a nézetek között", "Mobilon és tableten a képernyőt jobbra vagy balra húzva is kényelmesen lépkedhetsz a főbb nézetek között."],
-        ["Darts Számláló gomb", "Ha a Beállításokban bekapcsoltad, közvetlenül a Kezdőlapról elindíthatod a beépített 501-es számlálót."],
+        ["Lapozás a nézetek között", "Mobilon és tableten a képernyőt jobbra vagy balra húzva is kényelmesen lépkedhetsz a menük között."],
+        ["Darts Számláló gomb", "Ha a Beállításokban bekapcsoltad, közvetlenül a Kezdőlapról elindíthatod a beépített számlálót."],
         ["Személyes statisztikák", "Ha a Beállításokban megadtad a saját nevedet vagy csapatodat, itt megjelenik a dedikált kártyád. Ezen láthatod az aktuális helyezésed, az átlagodat, valamint az utolsó 5 meccsed formáját. A kártyára bökve a megfelelő lista nyílik meg."],
         ["A Hét Játékosai", "Ez a szekció mindig az utolsóként lejátszott forduló legkiemelkedőbb egyéni teljesítményeit mutatja meg: a legmagasabb meccsátlagot, a legtöbb szerzett extra pontot, a legtöbb 140+ dobást és a legtöbb 100 feletti kiszállót."],
         ["Liga Legjobbjai (Top 3)", "Folyamatosan követheted az eddigi szezon összesített egyéni pontversenyének dobogósait. Ha ráböksz, rögtön a teljes Egyéni Ranglista nyílik meg."],
@@ -48,7 +48,7 @@ function openHelpModal() {
       title: "4. Mérkőzések",
       intro: "A Mérkőzések menüpontban találod a már lejátszott fordulók hivatalos eredményeit. Itt tudod visszanézni a korábbi összecsapások minden apró részletét:",
       bullets: [
-        ["Szűrés ágra és fordulóra", "A tetején található fordulóválasztóval egyetlen konkrét játéknapra szűkítheted a listát. Rájátszás idején külön gombokkal válthatsz az Összes, a Felső ág és az Alsó ág mérkőzései között."],
+        ["Szűrés ágra és fordulóra", "A fordulóválasztóval egyetlen konkrét játéknapra szűkítheted a listát. Rájátszás idején külön gombokkal válthatsz az Összes, a Felső ág és az Alsó ág mérkőzései között."],
         ["Végeredmények", "A kártyákon láthatod a hazai és a vendég csapatok közötti pontos végeredményt (a megnyert szettek arányát)."],
         ["Részletes jegyzőkönyvek", "Ha rákoppintasz egy mérkőzésre, a kártya lenyílik, és megmutatja a csapatok tagjai közötti egyéni és páros párosításokat, valamint azok pontos legarányait (pl. 2:1)."],
         ["Meccsátlagok", "Az egyéni összecsapások mellett a rendszer megjeleníti mindkét játékos adott mérkőzésen nyújtott dobóátlagát is (ez szezononként ki- és bekapcsolható a Beállításokban)."]
