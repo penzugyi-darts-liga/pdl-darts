@@ -859,10 +859,16 @@ html[data-pdl-theme="base"] .p-card,
 html[data-pdl-theme="base"] .player-profile-card,
 html[data-pdl-theme="base"] .my-stat-card,
 html[data-pdl-theme="base"] .menu-tile,
-html[data-pdl-theme="base"] .pdl-hub-card,
 html[data-pdl-theme="base"] .gear-dropdown {
   background: #10604c !important;
   border-color: rgba(167, 243, 208, 0.28) !important;
+  color: #ecfdf5 !important;
+}
+
+/* 7 menükártya: picit sötétebb háttér a világos ikonnégyzetekhez */
+html[data-pdl-theme="base"] .pdl-hub-card {
+  background: #0c5241 !important;
+  border-color: rgba(167, 243, 208, 0.26) !important;
   color: #ecfdf5 !important;
 }
 
