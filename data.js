@@ -119,19 +119,72 @@ function loadPrefs() {
   }
 }
 
+function getDefaultSeasonPlayoffState() {
+  return {
+    cleared: false,
+    started: false,
+    mode: PLAYOFF_MODES.FULL_CARRY,
+    upperTeams: [],
+    lowerTeams: []
+  };
+}
+
+function normalizeSeasonPlayoffState(rawObj) {
+  const src = rawObj && typeof rawObj === "object" ? rawObj : {};
+  return {
+    cleared: Boolean(src.cleared),
+    started: Boolean(src.started),
+    mode: Object.values(PLAYOFF_MODES).includes(src.mode) ? src.mode : PLAYOFF_MODES.FULL_CARRY,
+    upperTeams: Array.isArray(src.upperTeams) ? src.upperTeams.map(String) : [],
+    lowerTeams: Array.isArray(src.lowerTeams) ? src.lowerTeams.map(String) : []
+  };
+}
+
+function getSeasonPlayoffState(seasonKey = st.season) {
+  const key = String(seasonKey || "2026").trim();
+  if (!st.playoffBySeason || typeof st.playoffBySeason !== "object") {
+    st.playoffBySeason = {};
+  }
+  if (!st.playoffBySeason[key]) {
+    st.playoffBySeason[key] = getDefaultSeasonPlayoffState();
+  }
+  return st.playoffBySeason[key];
+}
+
+function loadSeasonPlayoffStateIntoSt(seasonKey = st.season) {
+  const ps = normalizeSeasonPlayoffState(getSeasonPlayoffState(seasonKey));
+  st.playoffCleared = ps.cleared;
+  st.playoffStarted = ps.started;
+  st.playoffMode = ps.mode;
+  st.playoffUpperTeams = [...ps.upperTeams];
+  st.playoffLowerTeams = [...ps.lowerTeams];
+}
+
+function syncCurrentPlayoffStateToMap(seasonKey = st.season) {
+  const key = String(seasonKey || "2026").trim();
+  if (!st.playoffBySeason || typeof st.playoffBySeason !== "object") {
+    st.playoffBySeason = {};
+  }
+  st.playoffBySeason[key] = {
+    cleared: Boolean(st.playoffCleared),
+    started: Boolean(st.playoffStarted),
+    mode: Object.values(PLAYOFF_MODES).includes(st.playoffMode) ? st.playoffMode : PLAYOFF_MODES.FULL_CARRY,
+    upperTeams: Array.isArray(st.playoffUpperTeams) ? st.playoffUpperTeams.map(String) : [],
+    lowerTeams: Array.isArray(st.playoffLowerTeams) ? st.playoffLowerTeams.map(String) : []
+  };
+}
+
 function savePrefs() {
   try {
+    syncCurrentPlayoffStateToMap(st.season);
     localStorage.setItem("pdl_web_prefs_v1", JSON.stringify({
+      season: st.season,
       themeKey: st.themeKey,
       teamsCount: st.leagueTeams,
       roundsCount: st.leagueRounds,
       relegatedCount: st.leagueRelegated,
       favoriteName: st.favoriteName,
-      playoffCleared: st.playoffCleared,
-      playoffStarted: Boolean(st.playoffStarted),
-      playoffMode: st.playoffMode,
-      playoffUpperTeams: Array.isArray(st.playoffUpperTeams) ? st.playoffUpperTeams : [],
-      playoffLowerTeams: Array.isArray(st.playoffLowerTeams) ? st.playoffLowerTeams : [],
+      playoffBySeason: st.playoffBySeason,
       showThreeDartAvgBySeason: st.showThreeDartAvgBySeason
     }));
   } catch {}
@@ -150,6 +203,13 @@ if (saved.showThreeDartAvgBySeason && typeof saved.showThreeDartAvgBySeason === 
   }
 }
 
+const normalizedPlayoffBySeason = {};
+if (saved.playoffBySeason && typeof saved.playoffBySeason === "object") {
+  for (const [yr, ps] of Object.entries(saved.playoffBySeason)) {
+    normalizedPlayoffBySeason[String(yr)] = normalizeSeasonPlayoffState(ps);
+  }
+}
+
 const st = {
   isAdmin: false,
   season: "2026",
@@ -160,11 +220,12 @@ const st = {
   leagueRounds: saved.roundsCount !== undefined ? toZeroOrNum(saved.roundsCount) : 0,
   leagueRelegated: saved.relegatedCount !== undefined ? toZeroOrNum(saved.relegatedCount) : 0,
   favoriteName: String(saved.favoriteName || ""),
-  playoffCleared: Boolean(saved.playoffCleared),
-  playoffStarted: Boolean(saved.playoffStarted),
-  playoffMode: Object.values(PLAYOFF_MODES).includes(saved.playoffMode) ? saved.playoffMode : PLAYOFF_MODES.FULL_CARRY,
-  playoffUpperTeams: Array.isArray(saved.playoffUpperTeams) ? saved.playoffUpperTeams.map(String) : [],
-  playoffLowerTeams: Array.isArray(saved.playoffLowerTeams) ? saved.playoffLowerTeams.map(String) : [],
+  playoffBySeason: normalizedPlayoffBySeason,
+  playoffCleared: false,
+  playoffStarted: false,
+  playoffMode: PLAYOFF_MODES.FULL_CARRY,
+  playoffUpperTeams: [],
+  playoffLowerTeams: [],
   showThreeDartAvgBySeason: normalizedSeasonAvgMap,
   tab: "Férfi",
   showMatchesInCard: false,
@@ -1248,6 +1309,7 @@ function mergeIncomingMatchIntoArray(baseRawMatches, mergedMatch) {
 }
 
 async function loadSeason(season) {
+  loadSeasonPlayoffStateIntoSt(season);
   const base = `${REPO_BASE}/${season}`;
   const config = await getJson(`${REPO_BASE}/pdl_config.json`);
   let masterUrl = `${base}/mesterlista.json`;
