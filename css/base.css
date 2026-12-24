@@ -1043,11 +1043,13 @@ html[data-pdl-theme="base"] .rank-wrap .down {
   font-weight: 900 !important;
 }
 
-/* Ranglista előjeles különbség (+ / -): lágy zöld / piros, kiemelés nélkül */
+/* Ranglista L+/- és előjeles különbség (+ / -): lágy zöld / piros, kiemelés nélkül */
 html[data-pdl-theme="base"] .rank-diff.pos,
 html[data-pdl-theme="base"] .player-diff.pos,
 html[data-pdl-theme="base"] .r-diff.pos,
 html[data-pdl-theme="base"] .p-diff.pos,
+html[data-pdl-theme="base"] .rc-diff.pos,
+html[data-pdl-theme="base"] .rank-row .pos,
 html[data-pdl-theme="base"] [class*="diff"].pos {
   background: transparent !important;
   border: none !important;
@@ -1061,6 +1063,8 @@ html[data-pdl-theme="base"] .rank-diff.neg,
 html[data-pdl-theme="base"] .player-diff.neg,
 html[data-pdl-theme="base"] .r-diff.neg,
 html[data-pdl-theme="base"] .p-diff.neg,
+html[data-pdl-theme="base"] .rc-diff.neg,
+html[data-pdl-theme="base"] .rank-row .neg,
 html[data-pdl-theme="base"] [class*="diff"].neg {
   background: transparent !important;
   border: none !important;
