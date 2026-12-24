@@ -734,8 +734,9 @@ function pdlUiOpenClearLocalPinModal() {
           </div>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
             <span>Jelszó</span>
-            <input id="pdl12-clear-local-pin" type="password" inputmode="numeric" maxlength="8"
-              autocomplete="off" placeholder="••••"
+            <input id="pdl12-clear-local-pin" type="text" inputmode="numeric" maxlength="8"
+              autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+              data-lpignore="true" data-form-type="other" placeholder="••••"
               style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
           </label>
           <div id="pdl12-clear-local-err" style="display:none;color:#ef5350;font-size:0.8rem;font-weight:700;">
