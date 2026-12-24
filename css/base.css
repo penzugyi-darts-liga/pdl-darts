@@ -1043,6 +1043,45 @@ html[data-pdl-theme="base"] .rank-wrap .down {
   font-weight: 900 !important;
 }
 
+/* Ranglista előjeles különbség (+ / -): lágy zöld / piros, kiemelés nélkül */
+html[data-pdl-theme="base"] .rank-diff.pos,
+html[data-pdl-theme="base"] .player-diff.pos,
+html[data-pdl-theme="base"] .r-diff.pos,
+html[data-pdl-theme="base"] .p-diff.pos,
+html[data-pdl-theme="base"] [class*="diff"].pos {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: #6ee7b7 !important;
+  font-weight: 800 !important;
+}
+
+html[data-pdl-theme="base"] .rank-diff.neg,
+html[data-pdl-theme="base"] .player-diff.neg,
+html[data-pdl-theme="base"] .r-diff.neg,
+html[data-pdl-theme="base"] .p-diff.neg,
+html[data-pdl-theme="base"] [class*="diff"].neg {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: #fca5a5 !important;
+  font-weight: 800 !important;
+}
+
+/* Rekordok jobb oldali doboz (pl. "12 győzelem"): #0c5241 háttér */
+html[data-pdl-theme="base"] .rec-val-box,
+html[data-pdl-theme="base"] .record-val-box,
+html[data-pdl-theme="base"] .rec-badge,
+html[data-pdl-theme="base"] .record-badge,
+html[data-pdl-theme="base"] .rec-card-right,
+html[data-pdl-theme="base"] .rec-score-box {
+  background: #0c5241 !important;
+  border: 1px solid rgba(167, 243, 208, 0.26) !important;
+  box-shadow: none !important;
+}
+
 /* Tabella legkülönbség (+54, -20): kiemelés/keret nélkül, tiszta színnel */
 html[data-pdl-theme="base"] .tc-sz,
 html[data-pdl-theme="base"] .tc-sz.pos,
