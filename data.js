@@ -1360,7 +1360,7 @@ async function loadSeason(season) {
     return aliasMap.get(low) || normName(trimmedRaw);
   };
 
-  const nonMatchTypes = new Set(["naptar", "jatekosok", "bankok"]);
+  const nonMatchTypes = new Set(["naptar", "jatekosok", "bankok", "szabalyzat"]);
   const fileEntries = [];
   const seenUrls = new Set();
 
@@ -1384,6 +1384,14 @@ async function loadSeason(season) {
     if (!seenUrls.has(u)) {
       seenUrls.add(u);
       fileEntries.push({ url: u, roundName: `${i}. Forduló`, forduloNum: i, tipus: "alapszakasz" });
+    }
+  }
+
+  for (let i = 1; i <= 10; i++) {
+    const u = `${base}/rajatszas_${String(i).padStart(2, "0")}.json`;
+    if (!seenUrls.has(u)) {
+      seenUrls.add(u);
+      fileEntries.push({ url: u, roundName: `Rájátszás ${i}. Forduló`, forduloNum: i, tipus: "rajatszas" });
     }
   }
 
