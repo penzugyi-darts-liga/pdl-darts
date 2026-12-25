@@ -10,7 +10,7 @@ const SCORER_CHECKOUTS = {
   139: ["T20-T13-D20"], 138: ["T20-T18-D12"], 137: ["T17-T18-D16"],
   136: ["T20-T20-D8"], 135: ["T20-T17-D12"], 134: ["T20-T14-D16"],
   133: ["T20-T19-D8"], 132: ["T20-T16-D12", "BULL-BULL-D16"], 131: ["T20-T13-D16"],
-  130: ["T20-20-BULL", "T20-T18-D8"], 129: ["T19-T16-D12"], 128: ["T18-T14-D16"],
+  130: ["T20-T20-BULL", "T20-T18-D8"], 129: ["T19-T16-D12"], 128: ["T18-T14-D16"],
   127: ["T20-T17-D8"], 126: ["T19-19-BULL"], 125: ["BULL-25-BULL", "T18-T13-D16"],
   124: ["T20-T16-D8", "T20-T14-D11", "T20-T12-D14"], 123: ["T19-16-BULL"], 122: ["T18-18-BULL"],
   121: ["T20-11-BULL", "T17-T10-D20"], 120: ["T20-20-D20"], 119: ["T19-T10-D16"],
@@ -53,9 +53,65 @@ const SCORER_SHORTCUTS = {
 const SCORER_PERSIST_KEY = "pdl_scorer_live_state_v1";
 const SCORER_MATCHUPS_KEY = "pdl_scorer_saved_matchups_v1";
 const SCORER_PICK_HOLD_MS = 500;
+const SCORER_LOCK_WATCH_MS = 15000;
 const INVALID_3D_SCORES = new Set([159, 163, 166, 169, 172, 173, 175, 176, 178, 179]);
 const INVALID_DOUBLE_IN_SCORES = new Set([1, 162, 163, 165, 166, 168, 169, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180]);
 const BOGEY_CHECKOUT_SCORES = new Set([169, 168, 166, 165, 163, 162, 159]);
+
+let scorerLockWatchTimer = null;
+
+function scorerStopLockWatch() {
+  if (scorerLockWatchTimer !== null) {
+    clearInterval(scorerLockWatchTimer);
+    scorerLockWatchTimer = null;
+  }
+}
+
+window.scorerStopLockWatch = scorerStopLockWatch;
+
+function scorerHandleTakenOver(slotNum) {
+  scorerStopLockWatch();
+  sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
+  sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
+  sc.activePlayer = 1;
+  sc.matchStarter = 1;
+  sc.legStarter = 1;
+  sc.history = [];
+  sc.matchWinner = null;
+  sc.legWinner = null;
+  sc.setWinner = null;
+  sc.leagueSlotNum = null;
+  sc.isStarterLocked = false;
+  sc.starterSelected = false;
+  persistScorerLiveState();
+
+  if (typeof switchView === "function") {
+    switchView("league12");
+  }
+  if (typeof openModal === "function") {
+    openModal(
+      "Meccs átvéve másik eszközön",
+      `<div style="font-size:0.86rem;line-height:1.45;">Ezt a meccset átvették egy másik eszközön! A <strong>#${slotNum}.</strong> részmeccs számolása ezen a tableten leállt.</div>`
+    );
+  }
+}
+
+function scorerStartLockWatch() {
+  scorerStopLockWatch();
+  if (!sc.leagueSlotNum) return;
+  scorerLockWatchTimer = setInterval(async () => {
+    if (!sc.leagueSlotNum || (typeof st !== "undefined" && st.view !== "scorer")) {
+      scorerStopLockWatch();
+      return;
+    }
+    if (typeof window.pdlUiCheckSlotOwnership !== "function") return;
+    const slotNum = Number(sc.leagueSlotNum);
+    const check = await window.pdlUiCheckSlotOwnership(slotNum);
+    if (check?.ok && check.ownedByOther) {
+      scorerHandleTakenOver(slotNum);
+    }
+  }, SCORER_LOCK_WATCH_MS);
+}
 
 function getCheckoutHints(score) {
   if (!Number.isFinite(score) || score <= 1 || score > 170) return [];
@@ -458,6 +514,7 @@ function applyLeague12MatchupToScorer(payload) {
   tryRestoreMatchupSnapshot();
   persistScorerLiveState();
   renderScorer();
+  scorerStartLockWatch();
 }
 
 if (typeof window.pdlRegisterScorerBridge === "function") {
@@ -629,6 +686,7 @@ function scorerProcessCheckout(dartsUsed) {
   sc.showCheckoutModal = false;
 
   if (isMatchWon || (sc.legsToWin === 1 && sc.setsToWin === 1)) {
+    scorerStopLockWatch();
     sc.matchWinner = clonePlayer(finalPlayer);
     sc.chartZoom = 1;
     sc.lastCompletedMatchJson = JSON.stringify(buildScorerMatchPayload(), null, 2);
@@ -794,6 +852,7 @@ function scorerResolveSuddenDeath() {
   sc.suddenDeathP2 = "";
 
   if (isMatchWon || (sc.legsToWin === 1 && sc.setsToWin === 1)) {
+    scorerStopLockWatch();
     sc.matchWinner = clonePlayer(finalState);
     sc.chartZoom = 1;
     sc.lastCompletedMatchJson = JSON.stringify(buildScorerMatchPayload(), null, 2);
@@ -1111,6 +1170,7 @@ function openScorerSettingsModal() {
     e.currentTarget.classList.toggle("on", tDOut);
   });
   document.getElementById("sc-cfg-reset")?.addEventListener("click", () => {
+    scorerStopLockWatch();
     if (sc.leagueSlotNum && typeof window.pdlUiReleaseSlotLock === "function") {
       window.pdlUiReleaseSlotLock(sc.leagueSlotNum, false);
     }
@@ -1617,10 +1677,19 @@ function renderScorerOverlays() {
       renderScorer();
     });
     document.getElementById("sc-finish-btn")?.addEventListener("click", async () => {
+      scorerStopLockWatch();
       const finishedSlotNum = sc.leagueSlotNum ? Number(sc.leagueSlotNum) : null;
       const returnView = finishedSlotNum
         ? "league12"
         : (typeof st !== "undefined" && st.prevView && st.prevView !== "scorer" ? st.prevView : "home");
+
+      if (finishedSlotNum && typeof window.pdlUiCheckSlotOwnership === "function") {
+        const check = await window.pdlUiCheckSlotOwnership(finishedSlotNum);
+        if (check?.ok && check.ownedByOther) {
+          scorerHandleTakenOver(finishedSlotNum);
+          return;
+        }
+      }
 
       sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
       sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
@@ -1957,4 +2026,7 @@ function renderScorer() {
 
   bindScorerEvents(out);
   renderScorerOverlays();
+  if (sc.leagueSlotNum && !scorerLockWatchTimer) {
+    scorerStartLockWatch();
+  }
 }
