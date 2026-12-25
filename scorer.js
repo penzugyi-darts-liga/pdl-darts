@@ -1407,8 +1407,9 @@ function renderScorerPlayerColumn(idx, p, started) {
   const lastFiveThrows = (p.currentLegThrows || []).slice(-5);
 
   const showDoublesSlot2 = (!started && sc.isDoubles) || (started && sc.isDoubles && p.fullName2);
-  const thrower1Active = sc.isDoubles && p.activeThrower !== 2;
-  const thrower2Active = sc.isDoubles && p.activeThrower === 2;
+  const leadSlot = p.doublesLeadThrower === 2 ? 2 : 1;
+  const thrower1Active = sc.isDoubles && (started ? p.activeThrower !== 2 : leadSlot === 1);
+  const thrower2Active = sc.isDoubles && (started ? p.activeThrower === 2 : leadSlot === 2);
 
   const hasTeam = Boolean(p.teamName);
   const hasP1 = Boolean(p.fullName);
@@ -1418,8 +1419,17 @@ function renderScorerPlayerColumn(idx, p, started) {
   const p2SelectedStyle = hasP2 ? "border:1.5px solid var(--accent);background:rgba(139,69,19,0.12);border-radius:6px;font-weight:900;" : "";
 
   const doublesCompactSize = sc.isDoubles ? "font-size:0.86rem;line-height:1.15;padding:2px 7px;" : "";
-  const activeNameHighlightStyle = `${doublesCompactSize}background:rgba(139,69,19,0.2);border:1.5px solid var(--accent);border-radius:6px;font-weight:900;`;
-  const inactiveNameStyle = sc.isDoubles ? `${doublesCompactSize}opacity:0.78;` : "";
+  const activeNameHighlightStyle = `${doublesCompactSize}background:rgba(139,69,19,0.22);border:1.5px solid var(--accent);border-radius:6px;font-weight:900;opacity:1;`;
+  const dimmedPartnerStyle = `${doublesCompactSize}opacity:0.42;filter:grayscale(0.35);`;
+  const setupNameStyle = sc.isDoubles ? `${doublesCompactSize}opacity:0.82;` : "";
+
+  const p1NameStyle = sc.isDoubles && started
+    ? (thrower1Active ? activeNameHighlightStyle : dimmedPartnerStyle)
+    : (thrower1Active ? activeNameHighlightStyle : `${setupNameStyle}${p1SelectedStyle}`);
+
+  const p2NameStyle = sc.isDoubles && started
+    ? (thrower2Active ? activeNameHighlightStyle : dimmedPartnerStyle)
+    : (thrower2Active ? activeNameHighlightStyle : `${setupNameStyle}${p2SelectedStyle}`);
 
   const middleListHtml = hints.length
     ? hints.slice(0, 3).map(h => `<div class="sc-hint-item">${esc(h)}</div>`).join("")
@@ -1442,12 +1452,11 @@ function renderScorerPlayerColumn(idx, p, started) {
           type="button"
           class="sc-name-btn"
           data-sc-p1="${idx}"
-          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${thrower1Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p1SelectedStyle}`}"
+          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${p1NameStyle}"
           ${p1Disabled ? "disabled" : ""}
         >
           ${esc(extractShortPlayerPart(p.fullName) || (sc.isDoubles ? "1. Játékos" : "Játékos neve"))}
         </button>
-        ${isActive && started ? `<span class="sc-turn-arrow">▸</span>` : ""}
       </div>
 
       ${showDoublesSlot2 ? `
@@ -1455,7 +1464,7 @@ function renderScorerPlayerColumn(idx, p, started) {
           type="button"
           class="sc-name-btn sub"
           data-sc-p2="${idx}"
-          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${thrower2Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p2SelectedStyle}`}"
+          style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${p2NameStyle}"
           ${p2Disabled ? "disabled" : ""}
         >
           ${esc(extractShortPlayerPart(p.fullName2) || "2. Játékos")}
