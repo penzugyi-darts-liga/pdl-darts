@@ -1097,28 +1097,6 @@ function scorerOnKeyPress(key) {
   }
 }
 
-function getScorerTeams() {
-  const teams = new Set([
-    ...(st.data?.teamStandings?.baseRows || []).map(x => normTeam(x.team)),
-    ...(st.data?.players || []).map(x => normTeam(x.team))
-  ]);
-  return Array.from(teams).filter(Boolean).sort((a, b) => a.localeCompare(b, "hu"));
-}
-
-function getScorerPlayersForTeam(teamName) {
-  const target = normTeam(teamName);
-  if (!target) return [];
-  const names = new Set();
-
-  for (const p of (st.data?.players || [])) {
-    if (normTeam(p.team) === target && p.name && !isPairName(p.name)) {
-      names.add(normName(p.name));
-    }
-  }
-
-  return Array.from(names).sort((a, b) => a.localeCompare(b, "hu"));
-}
-
 function openScorerFreeNameModal(title, currentVal, onSave) {
   openModal(
     title,
@@ -1135,100 +1113,6 @@ function openScorerFreeNameModal(title, currentVal, onSave) {
     const val = normName(inp?.value || "");
     closeModal();
     if (val && typeof onSave === "function") onSave(val);
-  });
-}
-
-function openScorerCompactPicker(title, items, currentValue, onSelect) {
-  try {
-    const sel = window.getSelection ? window.getSelection() : null;
-    if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
-  } catch {}
-
-  const optionsHtml = items.map(it => {
-    const val = typeof it === "string" ? it : it.value;
-    const lbl = typeof it === "string" ? it : it.label;
-    const isSel = String(val) === String(currentValue) && String(val) !== "";
-    return `
-      <button type="button" class="compact-round-option ${isSel ? "active" : ""}" data-sc-pick="${esc(val)}"
-        style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${isSel ? "background:rgba(139,69,19,0.2);border-left:4px solid var(--accent);font-weight:900;" : ""}">
-        <span>${esc(lbl)}</span>
-        <span data-sc-mark="1" style="font-weight:900;color:var(--accent);">${isSel ? "✓ Kiválasztva" : ""}</span>
-      </button>
-    `;
-  }).join("");
-
-  openModal(
-    esc(title),
-    `<div class="compact-round-scroll" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">${optionsHtml || `<div class="muted">Nincs elérhető elem.</div>`}</div>`,
-    `<button type="button" class="btn-secondary" id="modal-cancel-btn" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">Bezár</button>`
-  );
-
-  document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
-  document.querySelectorAll("[data-sc-pick]").forEach(btn => {
-    let committed = false;
-    let pointerStarted = false;
-    let startY = 0;
-    let moved = false;
-
-    const markPressed = ev => {
-      try {
-        const sel = window.getSelection ? window.getSelection() : null;
-        if (sel && typeof sel.removeAllRanges === "function") sel.removeAllRanges();
-      } catch {}
-      pointerStarted = true;
-      moved = false;
-      startY = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
-    };
-
-    const trackMove = ev => {
-      if (!pointerStarted) return;
-      const y = ev.clientY ?? (ev.touches?.[0]?.clientY || 0);
-      if (Math.abs(y - startY) > 10) moved = true;
-    };
-
-    const triggerSelect = ev => {
-      if (committed) return;
-      if (pointerStarted && moved) {
-        pointerStarted = false;
-        return;
-      }
-      committed = true;
-      pointerStarted = false;
-      ev.preventDefault();
-      ev.stopPropagation();
-
-      const list = btn.parentElement;
-      if (list) {
-        list.querySelectorAll(".compact-round-option").forEach(el => {
-          el.classList.remove("active");
-          el.style.background = "";
-          el.style.borderLeft = "";
-          el.style.fontWeight = "";
-          const m = el.querySelector("[data-sc-mark]");
-          if (m) m.textContent = "";
-        });
-      }
-      btn.classList.add("active");
-      btn.style.background = "rgba(139,69,19,0.2)";
-      btn.style.borderLeft = "4px solid var(--accent)";
-      btn.style.fontWeight = "900";
-      const m = btn.querySelector("[data-sc-mark]");
-      if (m) m.textContent = "✓ Kiválasztva";
-
-      const picked = btn.dataset.scPick || "";
-      setTimeout(() => {
-        closeModal();
-        onSelect(picked);
-      }, SCORER_PICK_HOLD_MS);
-    };
-
-    btn.addEventListener("pointerdown", markPressed);
-    btn.addEventListener("pointermove", trackMove);
-    btn.addEventListener("pointerup", triggerSelect);
-    btn.addEventListener("click", ev => {
-      if (pointerStarted) return;
-      triggerSelect(ev);
-    });
   });
 }
 
@@ -1523,9 +1407,8 @@ function renderScorerPlayerColumn(idx, p, started) {
   const lastFiveThrows = (p.currentLegThrows || []).slice(-5);
 
   const showDoublesSlot2 = (!started && sc.isDoubles) || (started && sc.isDoubles && p.fullName2);
-  const leadSlot = p.doublesLeadThrower === 2 ? 2 : 1;
-  const thrower1Active = sc.isDoubles && (started ? p.activeThrower !== 2 : leadSlot === 1);
-  const thrower2Active = sc.isDoubles && (started ? p.activeThrower === 2 : leadSlot === 2);
+  const thrower1Active = sc.isDoubles && p.activeThrower !== 2;
+  const thrower2Active = sc.isDoubles && p.activeThrower === 2;
 
   const hasTeam = Boolean(p.teamName);
   const hasP1 = Boolean(p.fullName);
@@ -1543,7 +1426,7 @@ function renderScorerPlayerColumn(idx, p, started) {
     : lastFiveThrows.map(v => `<div class="sc-throw-item">${v}</div>`).join("");
 
   const p1Disabled = leagueMode || (started && !sc.isDoubles);
-  const p2Disabled = leagueMode || (started && !sc.isDoubles);
+  const p2Disabled = !sc.isDoubles && (leagueMode || started);
 
   return `
     <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};min-width:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
@@ -1562,7 +1445,7 @@ function renderScorerPlayerColumn(idx, p, started) {
           style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${thrower1Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p1SelectedStyle}`}"
           ${p1Disabled ? "disabled" : ""}
         >
-          ${sc.isDoubles && !started && leadSlot === 1 ? "▶ " : ""}${esc(extractShortPlayerPart(p.fullName) || (sc.isDoubles ? "1. Játékos" : "Játékos neve"))}
+          ${esc(extractShortPlayerPart(p.fullName) || (sc.isDoubles ? "1. Játékos" : "Játékos neve"))}
         </button>
         ${isActive && started ? `<span class="sc-turn-arrow">▸</span>` : ""}
       </div>
@@ -1575,7 +1458,7 @@ function renderScorerPlayerColumn(idx, p, started) {
           style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;${thrower2Active ? activeNameHighlightStyle : `${inactiveNameStyle}${p2SelectedStyle}`}"
           ${p2Disabled ? "disabled" : ""}
         >
-          ${sc.isDoubles && !started && leadSlot === 2 ? "▶ " : ""}${esc(extractShortPlayerPart(p.fullName2) || "2. Játékos")}
+          ${esc(extractShortPlayerPart(p.fullName2) || "2. Játékos")}
         </button>
       ` : ""}
 
@@ -1583,9 +1466,6 @@ function renderScorerPlayerColumn(idx, p, started) {
         <div class="sc-setup-pills">
           <button type="button" class="sc-mini-pill" data-sc-base="${idx}">Pont: ${p.baseScore}</button>
           <button type="button" class="sc-mini-pill ${isStarterPicked ? "active" : ""}" data-sc-starter="${idx}">Kezdő</button>
-          ${sc.isDoubles ? `
-            <button type="button" class="sc-mini-pill" data-sc-doubles-lead="${idx}" title="Csapaton belüli kezdő dobó">Sorrend: ${leadSlot}.</button>
-          ` : ""}
         </div>
       ` : ""}
 
@@ -1966,10 +1846,9 @@ function bindScorerEvents(container) {
 
   container.querySelectorAll("[data-sc-p1]").forEach(btn => {
     btn.addEventListener("click", () => {
-      if (leagueMode) return;
-      const pIdx = Number(btn.dataset.scP1);
-      if (started) return;
+      if (leagueMode || started) return;
       saveCurrentMatchupSnapshot();
+      const pIdx = Number(btn.dataset.scP1);
       const curP = pIdx === 1 ? sc.p1 : sc.p2;
       openScorerFreeNameModal("1. játékos neve", curP.fullName, val => {
         if (pIdx === 1) sc.p1 = { ...makeEmptyPlayer("", sc.p1.baseScore), fullName: val, fullName2: sc.isDoubles ? sc.p1.fullName2 : "", activeThrower: 1, doublesLeadThrower: 1 };
@@ -1983,32 +1862,16 @@ function bindScorerEvents(container) {
 
   container.querySelectorAll("[data-sc-p2]").forEach(btn => {
     btn.addEventListener("click", () => {
-      if (leagueMode) return;
       const pIdx = Number(btn.dataset.scP2);
       const curP = pIdx === 1 ? sc.p1 : sc.p2;
-      if (started) {
-        if (sc.isDoubles) {
-          const swappedP = {
-            ...curP,
-            fullName: curP.fullName2 || curP.fullName,
-            fullName2: curP.fullName || "",
-            activeThrower: curP.activeThrower === 2 ? 1 : 2,
-            doublesLeadThrower: curP.doublesLeadThrower === 2 ? 1 : 2
-          };
-          if (pIdx === 1) sc.p1 = swappedP;
-          else sc.p2 = swappedP;
-          persistScorerLiveState();
-          renderScorer();
-        }
-        return;
-      }
       if (sc.isDoubles && curP.fullName && curP.fullName2) {
+        const nextLead = curP.doublesLeadThrower === 2 ? 1 : 2;
         const swappedP = {
           ...curP,
           fullName: curP.fullName2,
           fullName2: curP.fullName,
-          activeThrower: 1,
-          doublesLeadThrower: 1
+          activeThrower: nextLead,
+          doublesLeadThrower: nextLead
         };
         if (pIdx === 1) sc.p1 = swappedP;
         else sc.p2 = swappedP;
@@ -2016,6 +1879,7 @@ function bindScorerEvents(container) {
         renderScorer();
         return;
       }
+      if (leagueMode || started) return;
       saveCurrentMatchupSnapshot();
       openScorerFreeNameModal("2. játékos neve", curP.fullName2, val => {
         if (pIdx === 1) sc.p1 = { ...makeEmptyPlayer("", sc.p1.baseScore), fullName: sc.p1.fullName, fullName2: val, activeThrower: sc.p1.doublesLeadThrower || 1, doublesLeadThrower: sc.p1.doublesLeadThrower || 1 };
@@ -2024,26 +1888,6 @@ function bindScorerEvents(container) {
         persistScorerLiveState();
         renderScorer();
       });
-    });
-  });
-
-  container.querySelectorAll("[data-sc-doubles-lead]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if (started) return;
-      const pIdx = Number(btn.dataset.scDoublesLead);
-      const curP = pIdx === 1 ? sc.p1 : sc.p2;
-      const nextLead = curP.doublesLeadThrower === 2 ? 1 : 2;
-      const swappedP = {
-        ...curP,
-        fullName: curP.fullName2 || curP.fullName,
-        fullName2: curP.fullName || "",
-        doublesLeadThrower: nextLead,
-        activeThrower: nextLead
-      };
-      if (pIdx === 1) sc.p1 = swappedP;
-      else sc.p2 = swappedP;
-      persistScorerLiveState();
-      renderScorer();
     });
   });
 
