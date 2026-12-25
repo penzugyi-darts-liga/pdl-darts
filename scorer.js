@@ -88,12 +88,16 @@ function scorerHandleTakenOver(slotNum) {
   if (typeof switchView === "function") {
     switchView("league12");
   }
-  if (typeof openModal === "function") {
-    openModal(
-      "Meccs átvéve másik eszközön",
-      `<div style="font-size:0.86rem;line-height:1.45;">Ezt a meccset átvették egy másik eszközön! A <strong>#${slotNum}.</strong> részmeccs számolása ezen a tableten leállt.</div>`
-    );
-  }
+  setTimeout(() => {
+    if (typeof openModal === "function") {
+      openModal(
+        "Meccs átvéve másik eszközön",
+        `<div style="font-size:0.86rem;line-height:1.45;">Ezt a meccset átvették egy másik eszközön! A <strong>#${slotNum}.</strong> részmeccs számolása ezen a tableten leállt.</div>`,
+        `<button type="button" class="btn-primary" id="sc-takenover-close-btn">Bezár</button>`
+      );
+      document.getElementById("sc-takenover-close-btn")?.addEventListener("click", closeModal);
+    }
+  }, 150);
 }
 
 function scorerStartLockWatch() {
