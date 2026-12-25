@@ -108,7 +108,6 @@ async function pdlUiAcquireSlotLock(slotNum, force = false) {
     }
     return { ok: true, locks: data?.locks || {} };
   } catch {
-    // Offline vagy hálózati hiba esetén helyben engedjük elindítani
     return { ok: true, offline: true };
   }
 }
@@ -460,9 +459,7 @@ async function pdlUiPushLineupToWorker() {
     if (data?.ok && data?.data?.updatedAt) {
       pdlUiLastRemoteUpdatedAt[key] = Number(data.data.updatedAt) || updatedAt;
     }
-  } catch {
-    // Offline vagy hálózati hiba esetén helyben továbbra is működik
-  }
+  } catch {}
 }
 
 async function pdlUiPullLineupFromWorker(opts = {}) {
@@ -905,9 +902,6 @@ function pdlUiCountTeamSwaps(side) {
 function pdlUiCanSwapInSlot(side, blockNum, pos, curVal) {
   if (blockNum <= 1) return true;
   const swapCount = pdlUiCountTeamSwaps(side);
-  const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
-    ? pdlIsPositionLockedAtBlock(side, 3, pos)
-    : false;
   const baseVal = String((pdlBlockState?.lineups?.[side]?.[1] || {})[pos] || "").trim();
   const isModifyingExistingSwap = Boolean(curVal && baseVal && String(curVal).trim() !== baseVal);
   if (swapCount >= PDL_UI_CFG.maxSwapsPerTeamPerMatch && !isModifyingExistingSwap) {
@@ -956,54 +950,58 @@ function pdlUiClearAllLocalMatchData() {
   pdlUiSetStatus("Minden helyi teszt- és meccsadat törölve (a program beállításai megmaradtak).");
 }
 
-function pdlUiOpenClearLocalPinModal() {
-  const executeClear = () => {
-    if (!confirm("Biztosan törlöd az összes helyben tárolt régi meccset és tesztadatot erről az eszközről?")) {
-      return;
-    }
-    pdlUiClearAllLocalMatchData();
+function pdlUiOpenPinModal({ title, description, confirmLabel, confirmColor, onConfirm }) {
+  const fieldName = `pdl12_ephemeral_pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+  const executeConfirm = () => {
+    if (typeof onConfirm === "function") onConfirm();
   };
 
   if (typeof openModal === "function") {
     openModal(
-      "Helyi adatok törlése",
+      title,
       `
         <div style="display:flex;flex-direction:column;gap:8px;text-align:left;">
           <div style="font-size:0.84rem;color:var(--muted,#aaa);line-height:1.4;">
-            A mentett részmeccsek gyűjtőjének és a helyi adatoknak a törléséhez add meg a jelszót.
+            ${pdlUiEsc(description)}
           </div>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
-            <span>Jelszó</span>
-            <input id="pdl12-clear-local-pin" type="text" inputmode="numeric" maxlength="8"
+            <span>PIN-kód (látható, a tablet nem jegyzi meg)</span>
+            <input id="pdl12-pin-modal-input" name="${fieldName}" type="text" inputmode="numeric" maxlength="8"
               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-              data-lpignore="true" data-form-type="other" placeholder="••••"
-              style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+              data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+              placeholder="••••"
+              style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);letter-spacing:0.16em;font-weight:700;" />
           </label>
-          <div id="pdl12-clear-local-err" style="display:none;color:#ef5350;font-size:0.8rem;font-weight:700;">
-            Hibás jelszó!
+          <div id="pdl12-pin-modal-err" style="display:none;color:#ef5350;font-size:0.8rem;font-weight:700;">
+            Hibás PIN-kód!
           </div>
         </div>
       `,
       `
-        <button type="button" class="btn-secondary" id="pdl12-clear-local-cancel">Mégse</button>
-        <button type="button" id="pdl12-clear-local-ok"
-          style="padding:8px 14px;border-radius:8px;border:none;background:#c62828;color:#fff;font-weight:700;cursor:pointer;">
-          Tovább
+        <button type="button" class="btn-secondary" id="pdl12-pin-modal-cancel">Mégse</button>
+        <button type="button" id="pdl12-pin-modal-ok"
+          style="padding:8px 14px;border-radius:8px;border:none;background:${confirmColor || "#c62828"};color:#fff;font-weight:700;cursor:pointer;">
+          ${pdlUiEsc(confirmLabel || "Tovább")}
         </button>
       `
     );
 
     const modalRoot = document.getElementById("modal-box") || document.getElementById("modal-backdrop") || document;
-    const pinInp = modalRoot.querySelector("#pdl12-clear-local-pin");
-    const errEl = modalRoot.querySelector("#pdl12-clear-local-err");
-    const cancelBtn = modalRoot.querySelector("#pdl12-clear-local-cancel");
-    const okBtn = modalRoot.querySelector("#pdl12-clear-local-ok");
+    const pinInp = modalRoot.querySelector("#pdl12-pin-modal-input");
+    const errEl = modalRoot.querySelector("#pdl12-pin-modal-err");
+    const cancelBtn = modalRoot.querySelector("#pdl12-pin-modal-cancel");
+    const okBtn = modalRoot.querySelector("#pdl12-pin-modal-ok");
 
-    if (pinInp) setTimeout(() => pinInp.focus(), 50);
+    if (pinInp) {
+      pinInp.value = "";
+      setTimeout(() => pinInp.focus(), 50);
+    }
 
     if (cancelBtn && typeof closeModal === "function") {
       cancelBtn.onclick = ev => {
         ev.preventDefault();
+        if (pinInp) pinInp.value = "";
         closeModal();
       };
     }
@@ -1016,8 +1014,9 @@ function pdlUiOpenClearLocalPinModal() {
         pinInp?.select();
         return;
       }
+      if (pinInp) pinInp.value = "";
       if (typeof closeModal === "function") closeModal();
-      executeClear();
+      executeConfirm();
     };
 
     if (okBtn) {
@@ -1036,13 +1035,47 @@ function pdlUiOpenClearLocalPinModal() {
     return;
   }
 
-  const attempt = prompt("A helyi adatok törléséhez add meg a jelszót:");
+  const attempt = prompt(`${description} (PIN):`);
   if (attempt === null) return;
   if (String(attempt).trim() !== PDL_UI_CFG.clearLocalPin) {
-    alert("Hibás jelszó!");
+    alert("Hibás PIN-kód!");
     return;
   }
-  executeClear();
+  executeConfirm();
+}
+
+function pdlUiOpenManualClosePinModal() {
+  if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return;
+  const h = pdlBlockState.hazaiCsapat;
+  const v = pdlBlockState.vendegCsapat;
+  const f = pdlBlockState.fordulo;
+
+  pdlUiOpenPinModal({
+    title: "Meccslapos lezárás megerősítése",
+    description: `A(z) ${h} vs ${v} (${f}) párosítás lezárásához add meg a PIN-kódot.`,
+    confirmLabel: "Lezárás",
+    confirmColor: "#1565c0",
+    onConfirm: () => {
+      pdlUiSetPairManuallyClosed(f, h, v, true);
+      pdlUiSwitchPairing("", "");
+      pdlUiSetStatus("A párosítás meccslapból feltöltöttként lezárva — tovább lehet lépni a következő meccsre.");
+    }
+  });
+}
+
+function pdlUiOpenClearLocalPinModal() {
+  pdlUiOpenPinModal({
+    title: "Helyi adatok törlése",
+    description: "A mentett részmeccsek gyűjtőjének és a helyi adatoknak a törléséhez add meg a PIN-kódot.",
+    confirmLabel: "Törlés",
+    confirmColor: "#c62828",
+    onConfirm: () => {
+      if (!confirm("Biztosan törlöd az összes helyben tárolt régi meccset és tesztadatot erről az eszközről?")) {
+        return;
+      }
+      pdlUiClearAllLocalMatchData();
+    }
+  });
 }
 
 function pdlUiResetPairingSelection() {
@@ -3166,10 +3199,7 @@ function pdlUiBindEventsOnce(containerId) {
     if (actionEl) {
       const act = actionEl.getAttribute("data-pdl12-action");
       if (act === "mark-manual-closed") {
-        if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return;
-        pdlUiSetPairManuallyClosed(pdlBlockState.fordulo, pdlBlockState.hazaiCsapat, pdlBlockState.vendegCsapat, true);
-        pdlUiSwitchPairing("", "");
-        pdlUiSetStatus("A párosítás meccslapból feltöltöttként lezárva — tovább lehet lépni a következő meccsre.");
+        pdlUiOpenManualClosePinModal();
         return;
       }
       if (act === "unmark-manual-closed") {
