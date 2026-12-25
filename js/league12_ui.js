@@ -1,8 +1,8 @@
 // js/league12_ui.js
 // Önáló UI-réteg a 12 meccses, 3 zárt blokkos (1-4, 5-8, 9-12), blokkhatári cserés,
 // "???" hiányzó játékos (2:0), "+ Új játékos megadása..." + nem nevezett játékos figyelmeztetés,
-// kilépéskor és 5 perc inaktivitás után PIN-zárolós, KV névsor-szinkronos
-// és JSON-összefűzős funkciókhoz.
+// kilépéskor és 5 perc inaktivitás után PIN-zárolós, KV névsor-szinkronos,
+// dupla indítás elleni slot-foglalós és JSON-összefűzős funkciókhoz.
 // Visszafelé kompatibilis: nem írja felül a meglévő nézeteket és adatbetöltést.
 
 const PDL_UI_CFG = Object.freeze({
@@ -14,6 +14,7 @@ const PDL_UI_CFG = Object.freeze({
   pairDraftsKey: "pdl_league12_pair_drafts_v1",
   manualClosedPairsKey: "pdl_manual_closed_pairs_v1",
   pinSessionKey: "pdl_league12_pin_unlocked_v1",
+  deviceIdKey: "pdl_league12_device_id_v1",
   clearLocalPin: "1194",
   workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
   selectionHoldMs: 500,
@@ -29,6 +30,143 @@ let pdlUiPickSeq = 0;
 let pdlUiIdleTimerId = null;
 let pdlUiLineupSyncTimerId = null;
 const pdlUiLastRemoteUpdatedAt = {};
+
+function pdlUiGetDeviceId() {
+  try {
+    let id = localStorage.getItem(PDL_UI_CFG.deviceIdKey);
+    if (!id) {
+      id = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem(PDL_UI_CFG.deviceIdKey, id);
+    }
+    return id;
+  } catch {
+    if (!window._pdlFallbackDeviceId) {
+      window._pdlFallbackDeviceId = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+    return window._pdlFallbackDeviceId;
+  }
+}
+
+function pdlUiIsSlotLockedByOther(slotNum) {
+  const entry = pdlUiState.remoteSlotLocks?.[String(slotNum)];
+  if (!entry || !entry.deviceId) return false;
+  return String(entry.deviceId) !== pdlUiGetDeviceId();
+}
+
+async function pdlUiAcquireSlotLock(slotNum, force = false) {
+  if (typeof pdlBlockState === "undefined") return { ok: true };
+  if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return { ok: true };
+
+  const key = pdlUiGetCurrentMatchContextKey();
+  const deviceId = pdlUiGetDeviceId();
+  try {
+    const res = await fetch(`${PDL_UI_CFG.workerUrl}/slot-lock`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        key,
+        slot: Number(slotNum),
+        deviceId,
+        action: "acquire",
+        force: Boolean(force)
+      })
+    });
+    const data = await res.json().catch(() => null);
+    if (data?.locks && typeof data.locks === "object") {
+      pdlUiState.remoteSlotLocks = data.locks;
+    }
+    if (res.status === 409 || data?.locked) {
+      return { ok: false, locked: true, lockedBy: data?.lockedBy || "", locks: data?.locks || {} };
+    }
+    return { ok: true, locks: data?.locks || {} };
+  } catch {
+    // Offline vagy hálózati hiba esetén helyben engedjük elindítani
+    return { ok: true, offline: true };
+  }
+}
+
+async function pdlUiReleaseSlotLock(slotNum, force = false) {
+  if (typeof pdlBlockState === "undefined") return false;
+  if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return false;
+  const sNum = Number(slotNum);
+  if (!Number.isInteger(sNum) || sNum < 1 || sNum > 12) return false;
+
+  const key = pdlUiGetCurrentMatchContextKey();
+  const deviceId = pdlUiGetDeviceId();
+  try {
+    const res = await fetch(`${PDL_UI_CFG.workerUrl}/slot-lock`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        key,
+        slot: sNum,
+        deviceId,
+        action: "release",
+        force: Boolean(force)
+      })
+    });
+    const data = await res.json().catch(() => null);
+    if (data?.locks && typeof data.locks === "object") {
+      pdlUiState.remoteSlotLocks = data.locks;
+    } else if (pdlUiState.remoteSlotLocks) {
+      delete pdlUiState.remoteSlotLocks[String(sNum)];
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+window.pdlUiReleaseSlotLock = pdlUiReleaseSlotLock;
+
+function pdlUiOpenTakeoverModal(slotNum, onConfirm) {
+  if (typeof openModal === "function") {
+    openModal(
+      `#${slotNum}. meccs már folyamatban van`,
+      `
+        <div style="font-size:0.86rem;line-height:1.45;text-align:left;">
+          <div style="margin-bottom:8px;">
+            Ezt a részmeccset (<strong>#${slotNum}</strong>) már megnyitották egy másik eszközön.
+          </div>
+          <div style="color:var(--muted,#aaa);font-size:0.82rem;">
+            Csak akkor vedd át, ha a másik tablet lefagyott vagy lemerült!
+          </div>
+        </div>
+      `,
+      `
+        <button type="button" class="btn-secondary" id="pdl12-takeover-cancel">Mégse</button>
+        <button type="button" id="pdl12-takeover-ok"
+          style="padding:8px 14px;border-radius:8px;border:none;background:#e65100;color:#fff;font-weight:700;cursor:pointer;">
+          Átvétel
+        </button>
+      `
+    );
+
+    const modalRoot = document.getElementById("modal-box") || document.getElementById("modal-backdrop") || document;
+    const cancelBtn = modalRoot.querySelector("#pdl12-takeover-cancel");
+    const okBtn = modalRoot.querySelector("#pdl12-takeover-ok");
+
+    if (cancelBtn && typeof closeModal === "function") {
+      cancelBtn.onclick = ev => {
+        ev.preventDefault();
+        closeModal();
+      };
+    }
+
+    if (okBtn) {
+      okBtn.onclick = ev => {
+        ev.preventDefault();
+        if (typeof closeModal === "function") closeModal();
+        if (typeof onConfirm === "function") onConfirm();
+      };
+    }
+    return;
+  }
+
+  if (confirm(`A #${slotNum}. meccset már megnyitották egy másik eszközön. Biztosan átveszed?`)) {
+    if (typeof onConfirm === "function") onConfirm();
+  }
+}
 
 function pdlUiSavePinSession(unlocked) {
   try {
@@ -265,16 +403,38 @@ async function pdlUiPullLineupFromWorker(opts = {}) {
     });
     if (!res.ok) return false;
     const json = await res.json().catch(() => null);
-    if (!json?.ok || !json?.data || !json.data.lineups) return false;
+    if (!json?.ok) return false;
 
     if (pdlUiGetCurrentMatchContextKey() !== key) return false;
+
+    let locksChanged = false;
+    if (json.locks && typeof json.locks === "object") {
+      const prevLocksStr = JSON.stringify(pdlUiState.remoteSlotLocks || {});
+      const nextLocksStr = JSON.stringify(json.locks);
+      if (prevLocksStr !== nextLocksStr) {
+        pdlUiState.remoteSlotLocks = json.locks;
+        locksChanged = true;
+      }
+    }
+
+    if (!json?.data || !json.data.lineups) {
+      if (locksChanged && rerender) {
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      }
+      return locksChanged;
+    }
 
     const remoteUpdatedAt = Number(json.data.updatedAt) || 0;
     const localUpdatedAt = Number(pdlUiLastRemoteUpdatedAt[key]) || 0;
     const localHasNames = pdlUiHasAnyLineupNames(pdlBlockState.lineups);
     const remoteHasNames = pdlUiHasAnyLineupNames(json.data.lineups);
 
-    if (!remoteHasNames) return false;
+    if (!remoteHasNames) {
+      if (locksChanged && rerender) {
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      }
+      return locksChanged;
+    }
 
     const curStr = JSON.stringify({
       lineups: pdlBlockState.lineups || pdlUiCloneEmptyLineups(),
@@ -290,7 +450,10 @@ async function pdlUiPullLineupFromWorker(opts = {}) {
       if (remoteUpdatedAt > localUpdatedAt) {
         pdlUiLastRemoteUpdatedAt[key] = remoteUpdatedAt;
       }
-      return false;
+      if (locksChanged && rerender) {
+        pdlRenderLeague12UI(pdlUiState.containerId);
+      }
+      return locksChanged;
     }
 
     pdlBlockState.lineups = JSON.parse(JSON.stringify(json.data.lineups));
@@ -356,6 +519,7 @@ function pdlUiSwitchPairing(nextHazai, nextVendeg) {
   pdlBlockState.slots = {};
   pdlBlockState.lineups = pdlUiCloneEmptyLineups();
   pdlBlockState.lockedPositions = pdlUiCloneEmptyLockedPositions();
+  pdlUiState.remoteSlotLocks = {};
 
   if (pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat) {
     pdlUiRestorePairDraftForCurrentContext();
@@ -699,6 +863,7 @@ function pdlUiClearAllLocalMatchData() {
   pdlUiState.loadedSlotJsons = [];
   pdlUiState.uploadedSlotBadges = {};
   pdlUiState.manualClosedPairs = {};
+  pdlUiState.remoteSlotLocks = {};
   pdlUiState.uploadingSlotNum = null;
   pdlUiState.userPickedRound = false;
 
@@ -817,6 +982,7 @@ const pdlUiState = {
   pinError: "",
   statusMsg: "",
   uploadingSlotNum: null,
+  remoteSlotLocks: {},
   mergedPreview: pdlUiLoadSavedMergedPreview(),
   loadedSlotJsons: pdlUiLoadUploadedJsons(),
   uploadedSlotBadges: pdlUiLoadUploadedSlotBadges(),
@@ -1937,6 +2103,9 @@ async function pdlUiRunMergeAndUpload(triggerSlotNum = null, opts = {}) {
     if (uploadedNums.length) {
       pdlUiMarkSlotsUploaded(uploadedNums, mergedWith2027);
     }
+    if (slotNum) {
+      await pdlUiReleaseSlotLock(slotNum, true);
+    }
     pdlUiState.uploadingSlotNum = null;
     pdlUiRefreshLeagueViews();
     pdlUiSetStatus(`${baseMsg} GitHub Inbox: OK (${workerRes.savedAs}).`);
@@ -2556,14 +2725,17 @@ function pdlUiRender12Grid() {
           const isDone = rec.status === "completed" || rec.status === "forfeit_missing";
           const isUploaded = isDone && pdlUiIsSlotUploaded(slotNum);
           const isUploadingThis = Number(pdlUiState.uploadingSlotNum) === slotNum;
+          const lockedByOther = !isDone && pdlUiIsSlotLockedByOther(slotNum);
           const hasMissing = (rec.hPlayers || []).some(pdlIsMissingPlayer) || (rec.vPlayers || []).some(pdlIsMissingPlayer);
           const statusBadge = rec.status === "forfeit_missing"
             ? `Játék nélkül (${rec.eredmeny})`
             : rec.status === "completed"
               ? `Kész (${rec.eredmeny})`
-              : rec.status === "in_progress"
-                ? `Folyamatban (${rec.eredmeny})`
-                : "Várakozik";
+              : lockedByOther
+                ? "Másik táblán fut"
+                : rec.status === "in_progress"
+                  ? `Folyamatban (${rec.eredmeny})`
+                  : "Várakozik";
 
           return `
             <div style="box-sizing:border-box;min-width:0;padding:10px;border-radius:8px;border:1px solid ${isSelected ? "var(--accent,#2196f3)" : "var(--border,#444)"};background:var(--surface-elevated,#262626);display:flex;flex-direction:column;gap:6px;">
@@ -2594,8 +2766,8 @@ function pdlUiRender12Grid() {
                   `}
                 ` : `
                   <button type="button" data-pdl12-select-slot="${slotNum}"
-                    style="padding:6px 12px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">
-                    Kiválaszt
+                    style="padding:6px 12px;border-radius:6px;border:none;background:${lockedByOther ? "#e65100" : "var(--accent,#2196f3)"};color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">
+                    ${lockedByOther ? "Másik táblán (Átvétel)" : "Kiválaszt"}
                   </button>
                 `}
                 ${hasMissing && !isDone ? `
@@ -2752,6 +2924,16 @@ function pdlUiBindEventsOnce(containerId) {
   });
 
   document.addEventListener("click", async ev => {
+    if (ev.target && ev.target.closest("#scorer-back-btn")) {
+      const activeS = (typeof sc !== "undefined" && sc?.leagueSlotNum)
+        ? Number(sc.leagueSlotNum)
+        : (typeof pdlBlockState !== "undefined" ? Number(pdlBlockState.activeSlot) : 0);
+      if (activeS >= 1 && activeS <= 12) {
+        pdlUiReleaseSlotLock(activeS, false);
+      }
+      return;
+    }
+
     const root = document.getElementById(pdlUiState.containerId || containerId);
     const inModal = ev.target && ev.target.closest("#modal-backdrop, #modal-box, .modal-backdrop, .modal-box");
     const inScorer = ev.target && ev.target.closest("#view-scorer");
@@ -2973,11 +3155,25 @@ function pdlUiBindEventsOnce(containerId) {
 
       await pdlUiPullLineupFromWorker({ silent: false, rerender: false });
 
-      pdlBlockState.activeSlot = sNum;
-      pdlUiSaveCurrentPairDraft();
-      if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
-      if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
-      pdlUiSyncToLegacyScorer(sNum);
+      const openSlotInScorer = () => {
+        pdlBlockState.activeSlot = sNum;
+        pdlUiSaveCurrentPairDraft();
+        if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
+        if (typeof pdlTouchActivity === "function") pdlTouchActivity(pdlBlockState);
+        pdlUiSyncToLegacyScorer(sNum);
+      };
+
+      const lockRes = await pdlUiAcquireSlotLock(sNum, false);
+      if (!lockRes.ok && lockRes.locked) {
+        pdlRenderLeague12UI(pdlUiState.containerId);
+        pdlUiOpenTakeoverModal(sNum, async () => {
+          await pdlUiAcquireSlotLock(sNum, true);
+          openSlotInScorer();
+        });
+        return;
+      }
+
+      openSlotInScorer();
       return;
     }
 
@@ -2992,6 +3188,7 @@ function pdlUiBindEventsOnce(containerId) {
           if (jsonObj && typeof pdlSaveSlotJsonLocally === "function") pdlSaveSlotJsonLocally(jsonObj);
           pdlUiSaveCurrentPairDraft();
           pdlUiPushLineupToWorker();
+          pdlUiReleaseSlotLock(sNum, true);
           pdlUiSetStatus(`#${sNum}. részmeccs lezárva játék nélkül (${r.eredmeny}).`);
         }
       }
