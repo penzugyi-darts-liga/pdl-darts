@@ -1111,6 +1111,9 @@ function openScorerSettingsModal() {
     e.currentTarget.classList.toggle("on", tDOut);
   });
   document.getElementById("sc-cfg-reset")?.addEventListener("click", () => {
+    if (sc.leagueSlotNum && typeof window.pdlUiReleaseSlotLock === "function") {
+      window.pdlUiReleaseSlotLock(sc.leagueSlotNum, false);
+    }
     sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
     sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
     sc.activePlayer = 1;
@@ -1638,6 +1641,9 @@ function renderScorerOverlays() {
       }
 
       if (finishedSlotNum) {
+        if (typeof window.pdlUiReleaseSlotLock === "function") {
+          await window.pdlUiReleaseSlotLock(finishedSlotNum, true);
+        }
         if (typeof window.pdlUiRunMergeAndUpload === "function") {
           await window.pdlUiRunMergeAndUpload(finishedSlotNum, { skipDownload: true });
         }
