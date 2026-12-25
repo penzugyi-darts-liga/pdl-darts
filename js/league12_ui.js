@@ -53,6 +53,34 @@ function pdlUiIsSlotLockedByOther(slotNum) {
   return String(entry.deviceId) !== pdlUiGetDeviceId();
 }
 
+async function pdlUiCheckSlotOwnership(slotNum) {
+  if (typeof pdlBlockState === "undefined") return { ok: true, ownedByOther: false };
+  if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return { ok: true, ownedByOther: false };
+  const sNum = Number(slotNum);
+  if (!Number.isInteger(sNum) || sNum < 1 || sNum > 12) return { ok: true, ownedByOther: false };
+
+  const key = pdlUiGetCurrentMatchContextKey();
+  const deviceId = pdlUiGetDeviceId();
+  try {
+    const res = await fetch(`${PDL_UI_CFG.workerUrl}/slot-lock?key=${encodeURIComponent(key)}`, {
+      method: "GET",
+      cache: "no-store"
+    });
+    if (!res.ok) return { ok: false, ownedByOther: false };
+    const data = await res.json().catch(() => null);
+    if (data?.locks && typeof data.locks === "object") {
+      pdlUiState.remoteSlotLocks = data.locks;
+    }
+    const entry = data?.locks?.[String(sNum)];
+    const ownedByOther = Boolean(entry && entry.deviceId && String(entry.deviceId) !== deviceId);
+    return { ok: true, ownedByOther, lockedBy: entry?.deviceId || "" };
+  } catch {
+    return { ok: false, ownedByOther: false };
+  }
+}
+
+window.pdlUiCheckSlotOwnership = pdlUiCheckSlotOwnership;
+
 async function pdlUiAcquireSlotLock(slotNum, force = false) {
   if (typeof pdlBlockState === "undefined") return { ok: true };
   if (!pdlBlockState.hazaiCsapat || !pdlBlockState.vendegCsapat) return { ok: true };
@@ -120,6 +148,54 @@ async function pdlUiReleaseSlotLock(slotNum, force = false) {
 window.pdlUiReleaseSlotLock = pdlUiReleaseSlotLock;
 
 function pdlUiOpenTakeoverModal(slotNum, onConfirm) {
+  const openFinalConfirm = () => {
+    if (typeof openModal === "function") {
+      openModal(
+        `Biztosan átveszed a #${slotNum}. meccset?`,
+        `
+          <div style="font-size:0.86rem;line-height:1.45;text-align:left;">
+            <div style="margin-bottom:8px;">
+              Ha megerősíted az átvételt, a másik tableten <strong>megszakad a számolás</strong>, és ez az eszköz veszi át a #${slotNum}. részmeccset.
+            </div>
+            <div style="color:#ef5350;font-size:0.82rem;font-weight:700;">
+              Valóban át szeretnéd venni?
+            </div>
+          </div>
+        `,
+        `
+          <button type="button" class="btn-secondary" id="pdl12-takeover2-cancel">Mégse</button>
+          <button type="button" id="pdl12-takeover2-ok"
+            style="padding:8px 14px;border-radius:8px;border:none;background:#c62828;color:#fff;font-weight:700;cursor:pointer;">
+            Igen, átveszem
+          </button>
+        `
+      );
+
+      const modalRoot2 = document.getElementById("modal-box") || document.getElementById("modal-backdrop") || document;
+      const cancelBtn2 = modalRoot2.querySelector("#pdl12-takeover2-cancel");
+      const okBtn2 = modalRoot2.querySelector("#pdl12-takeover2-ok");
+
+      if (cancelBtn2 && typeof closeModal === "function") {
+        cancelBtn2.onclick = ev => {
+          ev.preventDefault();
+          closeModal();
+        };
+      }
+      if (okBtn2) {
+        okBtn2.onclick = ev => {
+          ev.preventDefault();
+          if (typeof closeModal === "function") closeModal();
+          if (typeof onConfirm === "function") onConfirm();
+        };
+      }
+      return;
+    }
+
+    if (confirm(`Biztosan átveszed a #${slotNum}. meccset? A másik tableten ezzel megszakad a számolás!`)) {
+      if (typeof onConfirm === "function") onConfirm();
+    }
+  };
+
   if (typeof openModal === "function") {
     openModal(
       `#${slotNum}. meccs már folyamatban van`,
@@ -156,15 +232,14 @@ function pdlUiOpenTakeoverModal(slotNum, onConfirm) {
     if (okBtn) {
       okBtn.onclick = ev => {
         ev.preventDefault();
-        if (typeof closeModal === "function") closeModal();
-        if (typeof onConfirm === "function") onConfirm();
+        openFinalConfirm();
       };
     }
     return;
   }
 
-  if (confirm(`A #${slotNum}. meccset már megnyitották egy másik eszközön. Biztosan átveszed?`)) {
-    if (typeof onConfirm === "function") onConfirm();
+  if (confirm(`A #${slotNum}. meccset már megnyitották egy másik eszközön. Átveszed?`)) {
+    openFinalConfirm();
   }
 }
 
@@ -2925,6 +3000,9 @@ function pdlUiBindEventsOnce(containerId) {
 
   document.addEventListener("click", async ev => {
     if (ev.target && ev.target.closest("#scorer-back-btn")) {
+      if (typeof window.scorerStopLockWatch === "function") {
+        window.scorerStopLockWatch();
+      }
       const activeS = (typeof sc !== "undefined" && sc?.leagueSlotNum)
         ? Number(sc.leagueSlotNum)
         : (typeof pdlBlockState !== "undefined" ? Number(pdlBlockState.activeSlot) : 0);
