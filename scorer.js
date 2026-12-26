@@ -60,6 +60,109 @@ const BOGEY_CHECKOUT_SCORES = new Set([169, 168, 166, 165, 163, 162, 159]);
 
 let scorerLockWatchTimer = null;
 
+function ensureScorerFlashStyles() {
+  if (document.getElementById("pdl-scorer-flash-styles")) return;
+  const style = document.createElement("style");
+  style.id = "pdl-scorer-flash-styles";
+  style.textContent = `
+    .sc-key-btn.is-flashing {
+      border-color: var(--accent) !important;
+      background: var(--accent) !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 0 1.5px var(--accent), 0 0 12px var(--accent) !important;
+      transform: scale(0.97);
+      transition: none !important;
+    }
+    .sc-key-btn.is-flashing .sc-key-sub {
+      color: #ffffff !important;
+    }
+    @supports (background: color-mix(in srgb, red 40%, transparent)) {
+      .sc-key-btn.is-flashing {
+        background: color-mix(in srgb, var(--accent) 42%, var(--card)) !important;
+        color: var(--text) !important;
+        box-shadow: 0 0 0 1.5px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 10px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+      }
+      .sc-key-btn.is-flashing .sc-key-sub {
+        color: var(--text) !important;
+      }
+    }
+    .sc-key-btn.enter.is-flashing {
+      border-color: var(--text) !important;
+      background: var(--accent) !important;
+      background-image: linear-gradient(0deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.28)) !important;
+      color: #ffffff !important;
+      filter: brightness(1.16);
+      box-shadow: 0 0 0 2px var(--text), 0 0 16px var(--accent), inset 0 0 12px rgba(255, 255, 255, 0.35) !important;
+      transform: scale(0.97);
+      transition: none !important;
+    }
+    .sc-key-btn.is-flashing-shortcut {
+      border-color: var(--text) !important;
+      background: var(--accent) !important;
+      background-image: none !important;
+      color: #ffffff !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent) !important;
+      transform: scale(0.95);
+      transition: none !important;
+    }
+    .sc-key-btn.is-flashing-shortcut .sc-key-sub {
+      color: #ffffff !important;
+      font-weight: 900;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function scorerCanFlashKey(key) {
+  if (sc.legWinner || sc.setWinner || sc.matchWinner || sc.showCheckoutModal) return false;
+  if (sc.showSuddenDeath) {
+    if (key === "UNDO") {
+      return Boolean(
+        (sc.sdActiveField === 1 && sc.suddenDeathP1.length) ||
+        (sc.sdActiveField === 2 && sc.suddenDeathP2.length)
+      );
+    }
+    return true;
+  }
+  if (key === "UNDO") {
+    return Boolean(sc.history.length > 0 || sc.inputBuffer.length > 0);
+  }
+  if (sc.shortcutTimer) return false;
+  return true;
+}
+
+function scorerClearFlashClasses() {
+  document.querySelectorAll("#scorer-out .sc-key-btn.is-flashing, #scorer-out .sc-key-btn.is-flashing-shortcut").forEach(el => {
+    el.classList.remove("is-flashing", "is-flashing-shortcut");
+  });
+}
+
+function scorerFlashKey(key, isShortcut = false) {
+  if (!scorerCanFlashKey(key)) return;
+  if (sc.flashTimer) {
+    clearTimeout(sc.flashTimer);
+    sc.flashTimer = null;
+  }
+  scorerClearFlashClasses();
+
+  sc.flashKey = String(key);
+  sc.flashIsShortcut = Boolean(isShortcut);
+
+  const btn = document.querySelector(`#scorer-out [data-sckey="${sc.flashKey}"]`);
+  if (btn) {
+    btn.classList.add(sc.flashIsShortcut ? "is-flashing-shortcut" : "is-flashing");
+  }
+
+  const duration = sc.flashIsShortcut ? 240 : 170;
+  sc.flashTimer = setTimeout(() => {
+    sc.flashTimer = null;
+    sc.flashKey = null;
+    sc.flashIsShortcut = false;
+    scorerClearFlashClasses();
+  }, duration);
+}
+
 function isLeagueScorerMatch() {
   return Boolean(sc.leagueSlotNum);
 }
@@ -75,6 +178,12 @@ window.scorerStopLockWatch = scorerStopLockWatch;
 
 function scorerHandleTakenOver(slotNum) {
   scorerStopLockWatch();
+  if (sc.flashTimer) {
+    clearTimeout(sc.flashTimer);
+    sc.flashTimer = null;
+  }
+  sc.flashKey = null;
+  sc.flashIsShortcut = false;
   sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
   sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
   sc.activePlayer = 1;
@@ -322,6 +431,9 @@ const sc = {
   celebrationScore: null,
   celebrationTimer: null,
   shortcutTimer: null,
+  flashKey: null,
+  flashIsShortcut: false,
+  flashTimer: null,
   history: Array.isArray(_savedSc?.history) ? _savedSc.history : [],
   setsToWin: Number(_savedSc?.setsToWin) || 1,
   legsToWin: Number(_savedSc?.legsToWin) || 2,
@@ -1834,12 +1946,16 @@ function renderScorerKeypadHtml() {
       ${r.map(k => {
         const isEnter = k === "ENTER";
         const scVal = SCORER_SHORTCUTS[k];
+        const isFlashing = sc.flashKey === k;
+        const flashCls = isFlashing
+          ? (sc.flashIsShortcut ? "is-flashing-shortcut" : "is-flashing")
+          : "";
         let inner = esc(k);
         if (k === "UNDO") inner = sc.inputBuffer.length ? "✕" : "↺";
         else if (k === "ENTER") inner = "✓";
 
         return `
-          <button type="button" class="sc-key-btn ${isEnter ? "enter" : ""}" data-sckey="${esc(k)}" ${scVal ? `data-scshort="${scVal}"` : ""}>
+          <button type="button" class="sc-key-btn ${isEnter ? "enter" : ""} ${flashCls}" data-sckey="${esc(k)}" ${scVal ? `data-scshort="${scVal}"` : ""}>
             ${scVal ? `<span class="sc-key-sub">${scVal}</span>` : ""}
             <span style="opacity:${k === "UNDO" && !canUndo && !sc.inputBuffer.length ? "0.35" : "1"};">${inner}</span>
           </button>
@@ -1942,12 +2058,16 @@ function bindScorerEvents(container) {
     const shortVal = btn.dataset.scshort;
     let longPressTimer = null;
     let longPressTriggered = false;
+    let pointerFlashed = false;
 
     const startLong = () => {
+      pointerFlashed = true;
+      scorerFlashKey(key, false);
       if (!shortVal) return;
       longPressTriggered = false;
       longPressTimer = setTimeout(() => {
         longPressTriggered = true;
+        scorerFlashKey(key, true);
         scorerOnKeyPress(`SHORTCUT_${shortVal}`);
       }, 450);
     };
@@ -1962,17 +2082,24 @@ function bindScorerEvents(container) {
     btn.addEventListener("pointerdown", startLong);
     btn.addEventListener("pointerup", cancelLong);
     btn.addEventListener("pointerleave", cancelLong);
+    btn.addEventListener("pointercancel", cancelLong);
     btn.addEventListener("click", () => {
       if (longPressTriggered) {
         longPressTriggered = false;
+        pointerFlashed = false;
         return;
       }
+      if (!pointerFlashed) {
+        scorerFlashKey(key, false);
+      }
+      pointerFlashed = false;
       scorerOnKeyPress(key);
     });
   });
 }
 
 function renderScorer() {
+  ensureScorerFlashStyles();
   const out = document.getElementById("scorer-out");
   if (!out) return;
 
