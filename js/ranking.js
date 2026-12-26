@@ -1,3 +1,73 @@
+let ranglistaResizeObserver = null;
+let lastRanglistaOutWidth = 0;
+
+function fitRanglistaPlayerNames(outEl) {
+  if (!outEl) return;
+  const outW = Math.round(outEl.getBoundingClientRect().width || 0);
+  if (outW <= 0) return;
+  lastRanglistaOutWidth = outW;
+
+  const minSize = 10.5;
+  outEl.querySelectorAll(".p-name").forEach(el => {
+    el.style.fontSize = "";
+    el.style.whiteSpace = "nowrap";
+    el.style.overflow = "hidden";
+    el.style.textOverflow = "clip";
+    el.style.wordBreak = "normal";
+    el.style.overflowWrap = "normal";
+    el.style.display = "block";
+    el.style.lineHeight = "1.15";
+    el.style.webkitLineClamp = "";
+    el.style.webkitBoxOrient = "";
+
+    const availW = el.clientWidth;
+    if (!availW || availW <= 0) return;
+
+    const baseSize = parseFloat(window.getComputedStyle(el).fontSize) || 14;
+    let size = baseSize;
+
+    while (el.scrollWidth > availW + 0.5 && size > minSize) {
+      size = Math.max(minSize, size - 0.5);
+      el.style.fontSize = `${size}px`;
+    }
+
+    if (el.scrollWidth > availW + 0.5) {
+      el.style.whiteSpace = "normal";
+      el.style.lineHeight = "1.12";
+      el.style.overflow = "hidden";
+      el.style.textOverflow = "clip";
+      el.style.overflowWrap = "anywhere";
+      el.style.wordBreak = "break-word";
+      el.style.display = "-webkit-box";
+      el.style.webkitBoxOrient = "vertical";
+      el.style.webkitLineClamp = "2";
+    }
+  });
+}
+
+function ensureRanglistaNameObserver(outEl) {
+  if (!outEl) return;
+  if (typeof ResizeObserver === "function") {
+    if (ranglistaResizeObserver) {
+      ranglistaResizeObserver.disconnect();
+    }
+    ranglistaResizeObserver = new ResizeObserver(entries => {
+      const w = Math.round(entries[0]?.contentRect?.width || 0);
+      if (w > 0 && w !== lastRanglistaOutWidth) {
+        lastRanglistaOutWidth = w;
+        fitRanglistaPlayerNames(outEl);
+      }
+    });
+    ranglistaResizeObserver.observe(outEl);
+  } else if (!window._pdlRanglistaResizeBound) {
+    window._pdlRanglistaResizeBound = true;
+    window.addEventListener("resize", () => {
+      const curOut = document.getElementById("ranglista-out");
+      if (curOut) fitRanglistaPlayerNames(curOut);
+    });
+  }
+}
+
 function renderRanglista() {
   const out = document.getElementById("ranglista-out");
   const d = st.data;
@@ -28,20 +98,21 @@ function renderRanglista() {
   const histCat = st.tab === "Névsor" ? "Összes" : st.tab;
   const catHistMap = d.rankHistory?.[histCat] || new Map();
 
-  const metricsWrapStyle = "display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-shrink:0;";
-  const mDiffColStyle = "box-sizing:border-box;flex:0 0 34px;width:34px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
-  const mAvgColStyle = "box-sizing:border-box;flex:0 0 52px;width:52px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
-  const mPtsColStyle = "box-sizing:border-box;flex:0 0 28px;width:28px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
-  const mNumBaseStyle = "font-size:0.85rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;";
+  const metricsWrapStyle = "display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-shrink:0;";
+  const mDiffColStyle = "box-sizing:border-box;flex:0 0 32px;width:32px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
+  const mAvgColStyle = "box-sizing:border-box;flex:0 0 44px;width:44px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
+  const mPtsColStyle = "box-sizing:border-box;flex:0 0 25px;width:25px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
+  const mHeadBaseStyle = "font-size:0.72rem;line-height:1;";
+  const mNumBaseStyle = "font-size:0.75rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;";
 
   const head = `
-    <div class="col-head">
+    <div class="col-head" style="padding-left:10px;padding-right:10px;gap:6px;align-items:center;">
       <div>#</div>
       <div>Név</div>
       <div class="metrics" style="${metricsWrapStyle}">
-        <div class="m-diff" style="${mDiffColStyle}">L+/-</div>
-        ${showAvg ? `<div class="m-avg" style="${mAvgColStyle}">Átl</div>` : ""}
-        <div class="m-pts" style="${mPtsColStyle}">P</div>
+        <div class="m-diff" style="${mDiffColStyle}${mHeadBaseStyle}">L+/-</div>
+        ${showAvg ? `<div class="m-avg" style="${mAvgColStyle}${mHeadBaseStyle}">Átl</div>` : ""}
+        <div class="m-pts" style="${mPtsColStyle}${mHeadBaseStyle}">P</div>
       </div>
     </div>
   `;
@@ -81,15 +152,15 @@ function renderRanglista() {
     }
 
     return `
-      <div class="p-card neu-card ${favCls}" data-player="${esc(pk)}">
-        <div class="p-row-top">
+      <div class="p-card neu-card ${favCls}" data-player="${esc(pk)}" style="padding:6px 10px;height:auto;min-height:0;">
+        <div class="p-row-top" style="align-items:center;gap:6px;height:auto;min-height:0;">
           <div class="rank-wrap">
             <div class="rank-main">${medal(pos)}</div>
             ${trendHtml(p.trend)}
           </div>
-          <div class="p-info">
-            <div class="p-name">${esc(p.name)}</div>
-            <div class="p-team">${esc(p.team || "-")}</div>
+          <div class="p-info" style="flex:1;min-width:0;overflow:hidden;">
+            <div class="p-name" style="line-height:1.15;">${esc(p.name)}</div>
+            <div class="p-team" style="line-height:1.15;margin-top:1px;">${esc(p.team || "-")}</div>
           </div>
           <div class="metrics" style="${metricsWrapStyle}">
             <div class="m-diff" style="${mDiffColStyle}${mNumBaseStyle}color:var(--muted);">${fmtDiff(p.diff)}</div>
@@ -111,4 +182,7 @@ function renderRanglista() {
       renderRanglista();
     });
   });
+
+  fitRanglistaPlayerNames(out);
+  ensureRanglistaNameObserver(out);
 }
