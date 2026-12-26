@@ -1,1 +1,1 @@
-window.APP_VERSION = "12-26-6";
+window.APP_VERSION = "12-26-7";
