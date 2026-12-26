@@ -28,14 +28,20 @@ function renderRanglista() {
   const histCat = st.tab === "Névsor" ? "Összes" : st.tab;
   const catHistMap = d.rankHistory?.[histCat] || new Map();
 
+  const metricsWrapStyle = "display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-shrink:0;";
+  const mDiffColStyle = "box-sizing:border-box;flex:0 0 34px;width:34px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
+  const mAvgColStyle = "box-sizing:border-box;flex:0 0 52px;width:52px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
+  const mPtsColStyle = "box-sizing:border-box;flex:0 0 28px;width:28px;min-width:0;padding:0;text-align:right;white-space:nowrap;";
+  const mNumBaseStyle = "font-size:0.85rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;";
+
   const head = `
     <div class="col-head">
       <div>#</div>
       <div>Név</div>
-      <div class="metrics">
-        <div class="m-diff">L+/-</div>
-        ${showAvg ? `<div class="m-avg">Átl</div>` : ""}
-        <div class="m-pts">P</div>
+      <div class="metrics" style="${metricsWrapStyle}">
+        <div class="m-diff" style="${mDiffColStyle}">L+/-</div>
+        ${showAvg ? `<div class="m-avg" style="${mAvgColStyle}">Átl</div>` : ""}
+        <div class="m-pts" style="${mPtsColStyle}">P</div>
       </div>
     </div>
   `;
@@ -85,10 +91,10 @@ function renderRanglista() {
             <div class="p-name">${esc(p.name)}</div>
             <div class="p-team">${esc(p.team || "-")}</div>
           </div>
-          <div class="metrics">
-            <div class="m-diff">${fmtDiff(p.diff)}</div>
-            ${showAvg ? `<div class="m-avg">${fmtAvg(p.avg)}</div>` : ""}
-            <div class="m-pts">${p.pts}</div>
+          <div class="metrics" style="${metricsWrapStyle}">
+            <div class="m-diff" style="${mDiffColStyle}${mNumBaseStyle}color:var(--muted);">${fmtDiff(p.diff)}</div>
+            ${showAvg ? `<div class="m-avg" style="${mAvgColStyle}${mNumBaseStyle}color:var(--text);">${fmtAvg(p.avg)}</div>` : ""}
+            <div class="m-pts" style="${mPtsColStyle}${mNumBaseStyle}color:var(--accent);">${p.pts}</div>
           </div>
         </div>
         ${detailsHtml}
