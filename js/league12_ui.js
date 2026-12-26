@@ -966,7 +966,6 @@ function pdlUiOpenPinModal({ title, description, confirmLabel, confirmColor, onC
             ${pdlUiEsc(description)}
           </div>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;">
-            <span>PIN-kód (látható, a tablet nem jegyzi meg)</span>
             <input id="pdl12-pin-modal-input" name="${fieldName}" type="text" inputmode="numeric" maxlength="8"
               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
               data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
