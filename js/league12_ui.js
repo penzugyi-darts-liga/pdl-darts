@@ -22,7 +22,8 @@ const PDL_UI_CFG = Object.freeze({
   idleTimeoutMs: 5 * 60 * 1000,
   lineupSyncIntervalMs: 12000,
   showTestButtons: true,
-  showDebugInfo: false
+  showDebugInfo: false,
+  showTeamFields: false
 });
 
 const PDL_UI_PICK_CACHE = new Map();
@@ -2788,7 +2789,7 @@ function pdlUiRenderLineupAndSwaps() {
           </button>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+        <div style="display:${PDL_UI_CFG.showTeamFields ? "flex" : "none"};flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;"${PDL_UI_CFG.showTeamFields ? "" : ' aria-hidden="true"'}>
           <span>Hazai csapat</span>
           <button type="button" id="pdl12-hazai-btn" disabled aria-readonly="true"
             style="${pdlUiGetPickerBtnStyle(Boolean(stRef.hazaiCsapat), "opacity:0.78;cursor:default;")}">
@@ -2796,7 +2797,7 @@ function pdlUiRenderLineupAndSwaps() {
           </button>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
+        <div style="display:${PDL_UI_CFG.showTeamFields ? "flex" : "none"};flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;"${PDL_UI_CFG.showTeamFields ? "" : ' aria-hidden="true"'}>
           <span>Vendég csapat</span>
           <button type="button" id="pdl12-vendeg-btn" disabled aria-readonly="true"
             style="${pdlUiGetPickerBtnStyle(Boolean(stRef.vendegCsapat), "opacity:0.78;cursor:default;")}">
