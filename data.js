@@ -623,16 +623,27 @@ function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
 
     if (Array.isArray(m.statisztikak)) {
       for (const s of m.statisztikak) {
-        if (isPairName(s.nev)) continue;
+        if (!s || isPairName(s.nev)) continue;
+        const d140 = Number(s.d_140 || 0);
+        const d170 = Number(s.d_170 || 0);
+        const co70 = Number(s.co_70 || 0);
+        const do100 = Number(s.do_100 || 0);
+        if (d140 + d170 + co70 + do100 <= 0) continue;
+
         const sTeam = normTeam(s.csapat);
         const official = resolver(s.nev, sTeam);
-        const p = pMap.get(makePlayerKey(official, sTeam)) ||
+        if (!official || isPairName(official)) continue;
+
+        let p = pMap.get(makePlayerKey(official, sTeam)) ||
           Array.from(pMap.values()).find(x => x.name.toLowerCase() === official.toLowerCase() && (!sTeam || x.team === sTeam));
+        if (!p) {
+          p = ensureP(official, sTeam);
+        }
         if (!p) continue;
-        p.d140 += Number(s.d_140 || 0);
-        p.d170 += Number(s.d_170 || 0);
-        p.co70 += Number(s.co_70 || 0);
-        p.do100 += Number(s.do_100 || 0);
+        p.d140 += d140;
+        p.d170 += d170;
+        p.co70 += co70;
+        p.do100 += do100;
       }
     }
   }
@@ -655,7 +666,7 @@ function computeIndividualRanking(rawMatches, playerMetaMap, resolver) {
         historyMatches: [...p.historyMatches].reverse()
       };
     })
-    .filter(p => p.matchesPlayed > 0)
+    .filter(p => p.matchesPlayed > 0 || p.extraPts > 0)
     .sort((a, b) =>
       (b.pts - a.pts) ||
       (b.diff - a.diff) ||
