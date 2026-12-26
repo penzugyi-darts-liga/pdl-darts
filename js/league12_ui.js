@@ -2604,6 +2604,10 @@ function pdlUiApplyPickedPlayer(side, bNum, pNum, picked) {
 }
 
 function pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, autoAdvance = false) {
+  if (bNum === 3 && typeof pdlIsPositionLockedAtBlock === "function" && pdlIsPositionLockedAtBlock(side, 3, pNum)) {
+    return;
+  }
+
   const curVal = pdlBlockState.lineups?.[side]?.[bNum]?.[pNum] || "";
 
   if (bNum > 1 && !pdlUiCanSwapInSlot(side, bNum, pNum, curVal)) {
@@ -2692,20 +2696,23 @@ function pdlUiRenderLineupAndSwaps() {
               : false;
             const curVal = posMap[pos] || "";
             const allowedByCap = pdlUiCanSwapInSlot(side, blockNum, pos, curVal);
-            const disabled = (blockNum > 1 && (!canSwap || !allowedByCap));
+            const disabled = isLocked || (blockNum > 1 && (!canSwap || !allowedByCap));
             const pickId = `pdl12_pick_${++pdlUiPickSeq}`;
             PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, teamName });
             const hasVal = Boolean(curVal && curVal !== "— Válassz —");
             const lockNote = isLocked
               ? " (fix — már cserélve)"
               : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : "");
+            const btnStyle = isLocked
+              ? `${pdlUiGetPickerBtnStyle(false, "opacity:0.48;cursor:not-allowed;background:rgba(128,128,128,0.16);border-color:rgba(128,128,128,0.35);")}`
+              : `${pdlUiGetPickerBtnStyle(hasVal, `opacity:${disabled ? "0.6" : "1"};cursor:${disabled ? "default" : "pointer"};`)}`;
             return `
               <div style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;min-width:0;">
                 <span>${pos}. játékos${lockNote}</span>
                 <button type="button"
                   data-pdl12-pick-id="${pickId}"
                   ${disabled ? "disabled" : ""}
-                  style="${pdlUiGetPickerBtnStyle(hasVal, `opacity:${disabled ? "0.6" : "1"};cursor:${disabled ? "default" : "pointer"};`)}">
+                  style="${btnStyle}">
                   <span>${pdlUiEsc(curVal || "— Válassz —")}</span>
                   <span>▾</span>
                 </button>
