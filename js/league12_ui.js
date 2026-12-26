@@ -2602,7 +2602,30 @@ function pdlUiApplyPickedPlayer(side, bNum, pNum, picked) {
   pdlRenderLeague12UI(pdlUiState.containerId);
 }
 
+function pdlUiHasSelectedContext() {
+  return Boolean(
+    typeof pdlBlockState !== "undefined" &&
+    pdlBlockState.szakasz &&
+    pdlBlockState.fordulo &&
+    pdlBlockState.hazaiCsapat &&
+    pdlBlockState.vendegCsapat
+  );
+}
+
 function pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, autoAdvance = false) {
+  if (!pdlUiHasSelectedContext()) {
+    if (typeof openModal === "function") {
+      openModal(
+        "Hiányzó kiválasztás",
+        `<div style="font-size:0.86rem;line-height:1.45;">Előbb válaszd ki a megfelelő <strong>szakaszt</strong>, <strong>fordulót</strong> és <strong>párosítást</strong>!</div>`,
+        `<button type="button" class="btn-primary" id="pdl12-missing-pair-ok">Rendben</button>`
+      );
+      const okBtn = document.getElementById("pdl12-missing-pair-ok");
+      if (okBtn && typeof closeModal === "function") okBtn.onclick = closeModal;
+    }
+    return;
+  }
+
   if (bNum === 3 && typeof pdlIsPositionLockedAtBlock === "function" && pdlIsPositionLockedAtBlock(side, 3, pNum)) {
     return;
   }
@@ -2666,6 +2689,7 @@ function pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, autoAdvance = false) 
 
 function pdlUiRenderLineupAndSwaps() {
   const stRef = pdlBlockState;
+  const hasSelectedContext = pdlUiHasSelectedContext();
   const alreadyCompleted = typeof pdlIsCurrentTeamMatchupCompleted === "function"
     ? pdlIsCurrentTeamMatchupCompleted()
     : false;
@@ -2695,14 +2719,16 @@ function pdlUiRenderLineupAndSwaps() {
               : false;
             const curVal = posMap[pos] || "";
             const allowedByCap = pdlUiCanSwapInSlot(side, blockNum, pos, curVal);
-            const disabled = isLocked || (blockNum > 1 && (!canSwap || !allowedByCap));
+            const disabled = !hasSelectedContext || isLocked || (blockNum > 1 && (!canSwap || !allowedByCap));
             const pickId = `pdl12_pick_${++pdlUiPickSeq}`;
             PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, teamName });
             const hasVal = Boolean(curVal && curVal !== "— Válassz —");
-            const lockNote = isLocked
-              ? " (fix — már cserélve)"
-              : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : "");
-            const btnStyle = isLocked
+            const lockNote = !hasSelectedContext
+              ? ""
+              : (isLocked
+                ? " (fix — már cserélve)"
+                : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : ""));
+            const btnStyle = (isLocked || !hasSelectedContext)
               ? `${pdlUiGetPickerBtnStyle(false, "opacity:0.48;cursor:not-allowed;background:rgba(128,128,128,0.16);border-color:rgba(128,128,128,0.35);")}`
               : `${pdlUiGetPickerBtnStyle(hasVal, `opacity:${disabled ? "0.6" : "1"};cursor:${disabled ? "default" : "pointer"};`)}`;
             return `
@@ -2764,20 +2790,26 @@ function pdlUiRenderLineupAndSwaps() {
 
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Hazai csapat</span>
-          <button type="button" id="pdl12-hazai-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.hazaiCsapat))}">
-            <span>${pdlUiEsc(stRef.hazaiCsapat || "— Válassz —")}</span>
-            <span>▾</span>
+          <button type="button" id="pdl12-hazai-btn" disabled aria-readonly="true"
+            style="${pdlUiGetPickerBtnStyle(Boolean(stRef.hazaiCsapat), "opacity:0.78;cursor:default;")}">
+            <span>${pdlUiEsc(stRef.hazaiCsapat || "—")}</span>
           </button>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Vendég csapat</span>
-          <button type="button" id="pdl12-vendeg-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.vendegCsapat))}">
-            <span>${pdlUiEsc(stRef.vendegCsapat || "— Válassz —")}</span>
-            <span>▾</span>
+          <button type="button" id="pdl12-vendeg-btn" disabled aria-readonly="true"
+            style="${pdlUiGetPickerBtnStyle(Boolean(stRef.vendegCsapat), "opacity:0.78;cursor:default;")}">
+            <span>${pdlUiEsc(stRef.vendegCsapat || "—")}</span>
           </button>
         </div>
       </div>
+
+      ${!hasSelectedContext ? `
+        <div style="padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid var(--accent,#2196f3);background:var(--surface-elevated,#262626);font-size:0.84rem;color:var(--text,#fff);line-height:1.4;">
+          Előbb válaszd ki a megfelelő <strong>szakaszt</strong>, <strong>fordulót</strong> és <strong>párosítást</strong> a játékosok beállításához.
+        </div>
+      ` : ""}
 
       ${alreadyCompleted ? `
         <div style="padding:10px 12px;border-radius:8px;border:1px solid var(--accent,#2196f3);background:var(--surface-elevated,#262626);font-size:0.84rem;color:var(--text,#fff);">
@@ -2811,6 +2843,7 @@ function pdlUiRenderLineupAndSwaps() {
 
 function pdlUiRender12Grid() {
   const stRef = pdlBlockState;
+  const hasSelectedContext = pdlUiHasSelectedContext();
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
@@ -2879,14 +2912,14 @@ function pdlUiRender12Grid() {
                     </button>
                   `}
                 ` : `
-                  <button type="button" data-pdl12-select-slot="${slotNum}"
-                    style="padding:6px 12px;border-radius:6px;border:none;background:${lockedByOther ? "#e65100" : "var(--accent,#2196f3)"};color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">
+                  <button type="button" data-pdl12-select-slot="${slotNum}" ${!hasSelectedContext ? "disabled" : ""}
+                    style="padding:6px 12px;border-radius:6px;border:none;background:${!hasSelectedContext ? "rgba(128,128,128,0.35)" : (lockedByOther ? "#e65100" : "var(--accent,#2196f3)")};color:#fff;font-size:0.8rem;font-weight:700;opacity:${!hasSelectedContext ? "0.55" : "1"};cursor:${!hasSelectedContext ? "not-allowed" : "pointer"};">
                     ${lockedByOther ? "Másik táblán (Átvétel)" : "Kiválaszt"}
                   </button>
                 `}
                 ${hasMissing && !isDone ? `
-                  <button type="button" data-pdl12-forfeit-slot="${slotNum}"
-                    style="padding:5px 9px;border-radius:6px;border:none;background:#e65100;color:#fff;font-size:0.78rem;cursor:pointer;">
+                  <button type="button" data-pdl12-forfeit-slot="${slotNum}" ${!hasSelectedContext ? "disabled" : ""}
+                    style="padding:5px 9px;border-radius:6px;border:none;background:#e65100;color:#fff;font-size:0.78rem;opacity:${!hasSelectedContext ? "0.5" : "1"};cursor:${!hasSelectedContext ? "not-allowed" : "pointer"};">
                     ??? → 2:0
                   </button>
                 ` : ""}
@@ -3173,26 +3206,9 @@ function pdlUiBindEventsOnce(containerId) {
       return;
     }
 
-    if (ev.target.closest("#pdl12-hazai-btn")) {
-      const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
-      pdlUiOpenPicker("Hazai csapat választása", opts, pdlBlockState.hazaiCsapat, picked => {
-        pdlUiSwitchPairing(picked, pdlBlockState.vendegCsapat || "");
-        pdlRenderLeague12UI(pdlUiState.containerId);
-      });
-      return;
-    }
-
-    if (ev.target.closest("#pdl12-vendeg-btn")) {
-      const opts = ["", ...pdlUiGetAvailableTeams()].map(t => ({ value: t, label: t || "— Válassz —" }));
-      pdlUiOpenPicker("Vendég csapat választása", opts, pdlBlockState.vendegCsapat, picked => {
-        pdlUiSwitchPairing(pdlBlockState.hazaiCsapat || "", picked);
-        pdlRenderLeague12UI(pdlUiState.containerId);
-      });
-      return;
-    }
-
     const pickPlayerBtn = ev.target.closest("[data-pdl12-pick-id]");
     if (pickPlayerBtn && !pickPlayerBtn.disabled) {
+      if (!pdlUiHasSelectedContext()) return;
       const pickId = pickPlayerBtn.getAttribute("data-pdl12-pick-id");
       const meta = PDL_UI_PICK_CACHE.get(pickId);
       if (!meta) return;
@@ -3263,6 +3279,7 @@ function pdlUiBindEventsOnce(containerId) {
 
     const selSlotEl = ev.target.closest("[data-pdl12-select-slot]");
     if (selSlotEl) {
+      if (!pdlUiHasSelectedContext() || selSlotEl.disabled) return;
       const sNum = Number(selSlotEl.getAttribute("data-pdl12-select-slot")) || 1;
       const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(sNum) : null;
       if (rec && (rec.status === "completed" || rec.status === "forfeit_missing")) return;
@@ -3293,6 +3310,7 @@ function pdlUiBindEventsOnce(containerId) {
 
     const forfeitSlotEl = ev.target.closest("[data-pdl12-forfeit-slot]");
     if (forfeitSlotEl) {
+      if (!pdlUiHasSelectedContext() || forfeitSlotEl.disabled) return;
       const sNum = Number(forfeitSlotEl.getAttribute("data-pdl12-forfeit-slot")) || 1;
       if (typeof pdlApplyMissingForfeit === "function") {
         const r = pdlApplyMissingForfeit(sNum);
