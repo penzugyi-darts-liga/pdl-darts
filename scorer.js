@@ -1407,9 +1407,10 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
   if (!yLabels.length) yLabels.push(100, 50, 0);
 
   const z = Math.max(1, Math.min(6, Number(zoom || 1)));
-  const h = 165;
-  const padT = 10;
-  const padB = 18;
+  const vh = window.innerHeight || 800;
+  const h = vh < 680 ? 105 : (vh < 800 ? 124 : 158);
+  const padT = 8;
+  const padB = 16;
   const uh = Math.max(1, h - padT - padB);
   const steps = Math.max(1, maxRounds - 1);
   const plotW = Math.round(260 * z);
@@ -1475,13 +1476,17 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
   const hasSet = (setBoundaries || []).length > 0;
 
   return `
-    <div style="margin-top:12px;padding:10px;border-radius:8px;background:rgba(128,128,128,0.1);">
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;font-weight:900;color:var(--accent);margin-bottom:8px;">
+    <div class="sc-chart-box">
+      <div class="sc-chart-head">
         <span>Körönkénti dobott pontok</span>
-        <span style="color:var(--muted);font-size:0.66rem;font-weight:700;">${z.toFixed(1).replace(".", ",")}x nagyítás</span>
+        <span class="sc-chart-zoom-wrap">
+          <span class="sc-chart-zoom-lbl">${z.toFixed(1).replace(".", ",")}x</span>
+          <button type="button" class="sc-zoom-btn" id="sc-zoom-out" aria-label="Kicsinyítés">−</button>
+          <button type="button" class="sc-zoom-btn" id="sc-zoom-in" aria-label="Nagyítás">+</button>
+        </span>
       </div>
       <div style="display:flex;align-items:stretch;">
-        <div style="width:28px;display:flex;flex-direction:column;justify-content:space-between;padding-top:6px;padding-bottom:16px;font-size:0.65rem;font-weight:700;color:var(--muted);text-align:right;padding-right:5px;flex-shrink:0;">
+        <div style="width:28px;display:flex;flex-direction:column;justify-content:space-between;padding-top:4px;padding-bottom:14px;font-size:0.64rem;font-weight:700;color:var(--muted);text-align:right;padding-right:5px;flex-shrink:0;">
           ${yLabels.map(l => `<span>${l}</span>`).join("")}
         </div>
         <div style="flex:1;overflow-x:auto;min-width:0;">
@@ -1498,7 +1503,7 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
           </svg>
         </div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:0.72rem;font-weight:800;margin-top:8px;align-items:center;">
+      <div class="sc-chart-legend">
         <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#2979ff;display:inline-block;"></span><span>${esc(p1Name)}</span></span>
         <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#e91e63;display:inline-block;"></span><span>${esc(p2Name)}</span></span>
         ${hasLeg ? `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:0.68rem;"><span style="width:12px;border-top:2px dashed #ffb74d;display:inline-block;"></span><span>Leg</span></span>` : ""}
@@ -1738,16 +1743,16 @@ function renderScorerOverlays() {
 
     host.innerHTML = `
       <div class="sc-overlay-backdrop">
-        <div class="modal-box" style="max-width:440px;">
-          <div class="modal-title" style="justify-content:center;color:var(--accent);">🏆 Mérkőzés vége!</div>
-          <div style="text-align:center;margin-bottom:10px;">
-            <div class="muted">A mérkőzést nyerte:</div>
-            <div style="font-size:0.78rem;font-weight:800;margin-top:2px;">${esc(sc.matchWinner.teamName || "")}</div>
-            <div style="font-size:1.35rem;font-weight:900;">${esc(getPlayerDisplayName(sc.matchWinner, sc.isDoubles, true))}</div>
-            ${savedToSlot ? `<div style="font-size:0.76rem;color:var(--accent);font-weight:700;margin-top:4px;">Mentve a #${sc.leagueSlotNum}. részmeccsbe</div>` : ""}
+        <div class="modal-box sc-match-end-modal" style="max-width:440px;">
+          <div class="modal-title sc-end-title" style="justify-content:center;color:var(--accent);">🏆 Mérkőzés vége!</div>
+          <div class="sc-end-winner-wrap">
+            <div class="muted sc-end-sub">A mérkőzést nyerte:</div>
+            <div class="sc-end-team">${esc(sc.matchWinner.teamName || "")}</div>
+            <div class="sc-end-winner">${esc(getPlayerDisplayName(sc.matchWinner, sc.isDoubles, true))}</div>
+            ${savedToSlot ? `<div class="sc-end-saved">Mentve a #${sc.leagueSlotNum}. részmeccsbe</div>` : ""}
           </div>
           <div class="sc-summary-box">
-            <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.8rem;padding-bottom:6px;border-bottom:1px solid var(--menu-border);">
+            <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.8rem;padding-bottom:5px;border-bottom:1px solid var(--menu-border);">
               <span>${esc(p1N)}</span>
               <span style="color:var(--accent);">VS</span>
               <span>${esc(p2N)}</span>
@@ -1764,21 +1769,30 @@ function renderScorerOverlays() {
           <div id="sc-chart-container">
             ${renderScorerThrowsChartSvg(p1N, p2N, sc.p1.matchRoundThrows, sc.p2.matchRoundThrows, legBounds, setBounds, sc.chartZoom)}
           </div>
-          <div style="display:flex;justify-content:center;gap:6px;margin-top:8px;">
-            <button type="button" class="btn-secondary" id="sc-zoom-out">−</button>
-            <button type="button" class="btn-secondary" id="sc-zoom-in">+</button>
-            <button type="button" class="btn-secondary" id="sc-copy-json" style="display:none;">JSON másolás</button>
-          </div>
-          <div style="text-align:center;margin-top:8px;">
+          <button type="button" class="btn-secondary" id="sc-copy-json" style="display:none;">JSON másolás</button>
+          <div class="sc-end-actions-top">
             <button type="button" class="btn-secondary" id="sc-undo-win">Elrontottam (Vissza)</button>
           </div>
-          <div style="display:flex;justify-content:space-evenly;gap:8px;margin-top:8px;">
+          <div class="sc-end-actions-bottom">
             <button type="button" class="btn-secondary" id="sc-finish-btn">Vége</button>
             <button type="button" class="btn-primary" id="sc-rematch-btn">Visszavágó</button>
           </div>
         </div>
       </div>
     `;
+
+    const bindChartZoomButtons = () => {
+      document.getElementById("sc-zoom-out")?.addEventListener("click", () => {
+        sc.chartZoom = Math.max(1, (sc.chartZoom || 1) - 0.5);
+        persistScorerLiveState();
+        updateChartOnly();
+      });
+      document.getElementById("sc-zoom-in")?.addEventListener("click", () => {
+        sc.chartZoom = Math.min(4, (sc.chartZoom || 1) + 0.5);
+        persistScorerLiveState();
+        updateChartOnly();
+      });
+    };
 
     const updateChartOnly = () => {
       const chartBox = document.getElementById("sc-chart-container");
@@ -1792,19 +1806,12 @@ function renderScorerOverlays() {
           setBounds,
           sc.chartZoom
         );
+        bindChartZoomButtons();
       }
     };
 
-    document.getElementById("sc-zoom-out")?.addEventListener("click", () => {
-      sc.chartZoom = Math.max(1, (sc.chartZoom || 1) - 0.5);
-      persistScorerLiveState();
-      updateChartOnly();
-    });
-    document.getElementById("sc-zoom-in")?.addEventListener("click", () => {
-      sc.chartZoom = Math.min(4, (sc.chartZoom || 1) + 0.5);
-      persistScorerLiveState();
-      updateChartOnly();
-    });
+    bindChartZoomButtons();
+
     document.getElementById("sc-copy-json")?.addEventListener("click", () => {
       const payload = sc.lastCompletedMatchJson || JSON.stringify(buildScorerMatchPayload(), null, 2);
       navigator.clipboard?.writeText(payload).catch(() => {});
