@@ -1,5 +1,6 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const ACTIVE_VIEW_SESSION_KEY = "pdl_web_active_view_v1";
+const SEASON_CONFIGS_KEY = "pdl_web_season_configs_v1";
 const UI_SELECTION_HOLD_MS = 500;
 const SHOW_LEGACY_THEMES = false;
 const AVAILABLE_SEASONS = ["2026", "2027"];
@@ -313,6 +314,65 @@ function parseNonNegInt(raw) {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 }
 
+function readAllSeasonConfigs() {
+  try {
+    const raw = localStorage.getItem(SEASON_CONFIGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function readSeasonConfig(seasonStr) {
+  const s = String(seasonStr || st.season || getLatestActiveSeason()).trim();
+  const all = readAllSeasonConfigs();
+  const entry = all[s];
+  if (entry && typeof entry === "object") {
+    return {
+      leagueTeams: parseNonNegInt(entry.leagueTeams),
+      leagueRounds: parseNonNegInt(entry.leagueRounds),
+      leagueRelegated: parseNonNegInt(entry.leagueRelegated)
+    };
+  }
+  try {
+    const raw = localStorage.getItem("pdl_web_prefs_v1");
+    const cur = raw ? JSON.parse(raw) : null;
+    if (cur && typeof cur === "object") {
+      return {
+        leagueTeams: parseNonNegInt(cur.leagueTeams),
+        leagueRounds: parseNonNegInt(cur.leagueRounds),
+        leagueRelegated: parseNonNegInt(cur.leagueRelegated)
+      };
+    }
+  } catch {}
+  return {
+    leagueTeams: parseNonNegInt(st.leagueTeams),
+    leagueRounds: parseNonNegInt(st.leagueRounds),
+    leagueRelegated: parseNonNegInt(st.leagueRelegated)
+  };
+}
+
+function writeSeasonConfig(seasonStr, cfg) {
+  const s = String(seasonStr || st.season || getLatestActiveSeason()).trim();
+  try {
+    const all = readAllSeasonConfigs();
+    all[s] = {
+      leagueTeams: parseNonNegInt(cfg?.leagueTeams),
+      leagueRounds: parseNonNegInt(cfg?.leagueRounds),
+      leagueRelegated: parseNonNegInt(cfg?.leagueRelegated)
+    };
+    localStorage.setItem(SEASON_CONFIGS_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+function applySeasonConfigToState(seasonStr) {
+  const cfg = readSeasonConfig(seasonStr);
+  st.leagueTeams = cfg.leagueTeams;
+  st.leagueRounds = cfg.leagueRounds;
+  st.leagueRelegated = cfg.leagueRelegated;
+}
+
 function syncSeasonInPrefs(explicitSeason) {
   try {
     const raw = localStorage.getItem("pdl_web_prefs_v1");
@@ -339,6 +399,7 @@ function restoreSeasonFromPrefs() {
   } catch {
     st.season = getLatestActiveSeason();
   }
+  applySeasonConfigToState(st.season);
   if (typeof loadSeasonPlayoffStateIntoSt === "function") {
     loadSeasonPlayoffStateIntoSt(st.season);
   }
@@ -379,6 +440,7 @@ function openSeasonSwitcherModal() {
       const picked = el.dataset.pickSeason;
       if (!picked || !AVAILABLE_SEASONS.includes(picked)) return;
       syncSeasonInPrefs(picked);
+      applySeasonConfigToState(picked);
       syncHeaderBrandAndSeason();
       closeModal();
       refresh();
@@ -455,6 +517,7 @@ function applyChosenPlayoffMode(chosenMode) {
   st.playoffStarted = true;
   st.playoffCleared = false;
   st.showBaseArchive = false;
+  writeSeasonConfig(st.season, st);
   savePrefs();
   syncSeasonInPrefs(st.season);
   recomputeAndRenderAll();
@@ -687,6 +750,7 @@ function switchView(nextView) {
     document.getElementById("modal-cancel-btn")?.addEventListener("click", closeModal);
     document.getElementById("switch-to-latest-season-btn")?.addEventListener("click", () => {
       syncSeasonInPrefs(latestSeason);
+      applySeasonConfigToState(latestSeason);
       syncHeaderBrandAndSeason();
       closeModal();
       refresh().then(() => switchView("league12"));
@@ -952,6 +1016,7 @@ function openCompactDropdownModal(title, options, currentVal, onSelect) {
 
 function openWelcomeSetupModal() {
   ensureSeasonRosterLoaded(st.season);
+  applySeasonConfigToState(st.season);
   let pickedTheme = st.themeKey;
   let pickedThemeMode = getCurrentThemeMode();
   const initTeamsVal = Number(st.leagueTeams) > 0 ? st.leagueTeams : "";
@@ -980,7 +1045,7 @@ function openWelcomeSetupModal() {
           ${legacyThemeListHtml ? `<div style="margin-top:6px;">${legacyThemeListHtml}</div>` : ""}
         </div>
         <div class="pdl-settings-card">
-          <div class="pdl-settings-card-title">Liga adatok</div>
+          <div class="pdl-settings-card-title">Liga adatok (${esc(st.season)})</div>
           <div class="form-grid-3">
             <div class="form-field">
               <label>Csapatok</label>
@@ -1040,6 +1105,7 @@ function openWelcomeSetupModal() {
     st.leagueRounds = parseNonNegInt(document.getElementById("init-rounds")?.value);
     st.leagueRelegated = parseNonNegInt(document.getElementById("init-rel")?.value);
     st.favoriteName = String(document.getElementById("init-fav")?.value || "").trim();
+    writeSeasonConfig(st.season, st);
     markOnboardingCompleted();
     savePrefs();
     syncSeasonInPrefs(st.season);
@@ -1052,6 +1118,7 @@ function openWelcomeSetupModal() {
 
 function openCombinedSettingsModal() {
   ensureSeasonRosterLoaded(st.season);
+  applySeasonConfigToState(st.season);
   const initialTheme = st.themeKey;
   const initialThemeMode = getCurrentThemeMode();
   let pickedTheme = st.themeKey;
@@ -1104,7 +1171,7 @@ function openCombinedSettingsModal() {
       </div>
 
       <div class="pdl-settings-card">
-        <div class="pdl-settings-card-title">Liga adatok</div>
+        <div class="pdl-settings-card-title">Liga adatok (${esc(st.season)})</div>
         <div class="form-grid-3">
           <div class="form-field">
             <label>Csapatok</label>
@@ -1220,6 +1287,7 @@ function openCombinedSettingsModal() {
     st.leagueRelegated = parseNonNegInt(document.getElementById("cfg-rel")?.value);
     st.favoriteName = String(document.getElementById("cfg-fav")?.value || "").trim();
     st.themeKey = pickedThemeMode === "base" ? getDefaultLegacyThemeKey() : pickedTheme;
+    writeSeasonConfig(st.season, st);
     markOnboardingCompleted();
     applyTheme(st.themeKey);
     setLeagueThemeMode(pickedThemeMode, true);
@@ -1286,6 +1354,7 @@ function handleGearAction(action) {
       st.playoffUpperTeams = [];
       st.playoffLowerTeams = [];
       st.showBaseArchive = false;
+      writeSeasonConfig(st.season, st);
       savePrefs();
       syncSeasonInPrefs(st.season);
       closeModal();
