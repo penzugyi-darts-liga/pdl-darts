@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Pénzügyi Darts Liga</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b111b" id="pdl-theme-color-meta" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PDL" />
   <link rel="stylesheet" href="css/base.css?v=14" />
   <link rel="stylesheet" href="css/views.css?v=14" />
   <link rel="stylesheet" href="css/scorer.css?v=14" />
@@ -415,7 +421,14 @@
       const normalized = mode === "light" || mode === "base" ? mode : "dark";
       const darkLink = document.getElementById("pdl-theme-live-dark-link");
       const lightLink = document.getElementById("pdl-theme-light-neomorph-link");
+      const themeMeta = document.getElementById("pdl-theme-color-meta");
       const suffix = versionTag ? `?v=${encodeURIComponent(versionTag)}` : "";
+
+      if (themeMeta) {
+        themeMeta.content = normalized === "light"
+          ? "#e2e8f0"
+          : (normalized === "base" ? "#07291e" : "#0b111b");
+      }
 
       if (darkLink && suffix) {
         darkLink.href = `css/theme-live-dark.css${suffix}`;
