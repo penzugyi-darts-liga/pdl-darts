@@ -119,6 +119,17 @@ function loadPrefs() {
   }
 }
 
+function readSeasonConfigFromStorage(seasonKey) {
+  try {
+    const raw = localStorage.getItem("pdl_web_season_configs_v1");
+    const map = raw ? JSON.parse(raw) : null;
+    if (map && typeof map === "object" && map[seasonKey]) {
+      return map[seasonKey];
+    }
+  } catch {}
+  return null;
+}
+
 function getDefaultSeasonPlayoffState() {
   return {
     cleared: false,
@@ -177,12 +188,20 @@ function syncCurrentPlayoffStateToMap(seasonKey = st.season) {
 function savePrefs() {
   try {
     syncCurrentPlayoffStateToMap(st.season);
+    const prev = loadPrefs();
+    const sKey = String(st.season || prev.season || "2026").trim();
+    const sCfg = readSeasonConfigFromStorage(sKey);
+    const teamsVal = sCfg && sCfg.leagueTeams !== undefined ? sCfg.leagueTeams : st.leagueTeams;
+    const roundsVal = sCfg && sCfg.leagueRounds !== undefined ? sCfg.leagueRounds : st.leagueRounds;
+    const relVal = sCfg && sCfg.leagueRelegated !== undefined ? sCfg.leagueRelegated : st.leagueRelegated;
+
     localStorage.setItem("pdl_web_prefs_v1", JSON.stringify({
-      season: st.season,
+      ...prev,
+      season: sKey,
       themeKey: st.themeKey,
-      teamsCount: st.leagueTeams,
-      roundsCount: st.leagueRounds,
-      relegatedCount: st.leagueRelegated,
+      teamsCount: teamsVal,
+      roundsCount: roundsVal,
+      relegatedCount: relVal,
       favoriteName: st.favoriteName,
       playoffBySeason: st.playoffBySeason,
       showThreeDartAvgBySeason: st.showThreeDartAvgBySeason
@@ -210,15 +229,24 @@ if (saved.playoffBySeason && typeof saved.playoffBySeason === "object") {
   }
 }
 
+const initialSeasonKey = String(saved.season || "2026").trim();
+const initialSeasonCfg = readSeasonConfigFromStorage(initialSeasonKey);
+
 const st = {
   isAdmin: false,
-  season: "2026",
+  season: initialSeasonKey,
   view: "home",
   prevView: "home",
   themeKey: THEMES[saved.themeKey] ? saved.themeKey : "neumorph",
-  leagueTeams: saved.teamsCount !== undefined ? toZeroOrNum(saved.teamsCount) : 0,
-  leagueRounds: saved.roundsCount !== undefined ? toZeroOrNum(saved.roundsCount) : 0,
-  leagueRelegated: saved.relegatedCount !== undefined ? toZeroOrNum(saved.relegatedCount) : 0,
+  leagueTeams: initialSeasonCfg && initialSeasonCfg.leagueTeams !== undefined
+    ? toZeroOrNum(initialSeasonCfg.leagueTeams)
+    : (saved.teamsCount !== undefined ? toZeroOrNum(saved.teamsCount) : 0),
+  leagueRounds: initialSeasonCfg && initialSeasonCfg.leagueRounds !== undefined
+    ? toZeroOrNum(initialSeasonCfg.leagueRounds)
+    : (saved.roundsCount !== undefined ? toZeroOrNum(saved.roundsCount) : 0),
+  leagueRelegated: initialSeasonCfg && initialSeasonCfg.leagueRelegated !== undefined
+    ? toZeroOrNum(initialSeasonCfg.leagueRelegated)
+    : (saved.relegatedCount !== undefined ? toZeroOrNum(saved.relegatedCount) : 0),
   favoriteName: String(saved.favoriteName || ""),
   playoffBySeason: normalizedPlayoffBySeason,
   playoffCleared: false,
