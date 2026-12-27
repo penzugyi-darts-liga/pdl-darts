@@ -1816,7 +1816,11 @@ function renderScorerOverlays() {
       persistScorerLiveState();
       renderScorer();
     });
-    document.getElementById("sc-finish-btn")?.addEventListener("click", async () => {
+    document.getElementById("sc-finish-btn")?.addEventListener("click", async e => {
+      const finishBtn = e.currentTarget;
+      if (finishBtn && finishBtn.disabled) return;
+      if (finishBtn) finishBtn.disabled = true;
+
       scorerStopLockWatch();
       const finishedSlotNum = sc.leagueSlotNum ? Number(sc.leagueSlotNum) : null;
       const returnView = finishedSlotNum
@@ -1850,11 +1854,13 @@ function renderScorerOverlays() {
       }
 
       if (finishedSlotNum) {
-        if (typeof window.pdlUiReleaseSlotLock === "function") {
-          await window.pdlUiReleaseSlotLock(finishedSlotNum, true);
-        }
         if (typeof window.pdlUiRunMergeAndUpload === "function") {
           await window.pdlUiRunMergeAndUpload(finishedSlotNum, { skipDownload: true });
+        } else if (typeof window.pdlUiReleaseSlotLock === "function") {
+          await window.pdlUiReleaseSlotLock(finishedSlotNum, true);
+        }
+        if (typeof window.pdlUiPullLiveMatchesFromWorker === "function") {
+          await window.pdlUiPullLiveMatchesFromWorker({ rerender: false });
         }
         if (typeof window.refresh === "function") {
           await window.refresh();
