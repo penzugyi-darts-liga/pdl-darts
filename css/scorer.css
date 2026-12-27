@@ -1,14 +1,66 @@
+html:has(body.scorer-active) {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body.scorer-active {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  display: flex;
+  flex-direction: column;
+}
+
+body.scorer-active .topbar {
+  flex: 0 0 auto;
+}
+
 body.scorer-active .menu-grid {
   display: none;
 }
 
 body.scorer-active .wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   padding-top: 6px;
   padding-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body.scorer-active #view-scorer.active {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 body.scorer-active #view-scorer .section {
   padding: 6px 8px 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body.scorer-active #scorer-out {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body.scorer-active #pdl-league12-scorer-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .scorer-head-bar {
@@ -17,6 +69,7 @@ body.scorer-active #view-scorer .section {
   justify-content: space-between;
   gap: 8px;
   padding: 0 4px 5px;
+  flex-shrink: 0;
 }
 
 .scorer-head-title {
@@ -47,8 +100,10 @@ body.scorer-active #view-scorer .section {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: calc(100dvh - 96px);
-  min-height: 440px;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  touch-action: manipulation;
 }
 
 .sc-board-wrap {
@@ -309,6 +364,7 @@ body.scorer-active #view-scorer .section {
   flex-direction: column;
   gap: 5px;
   flex-shrink: 0;
+  touch-action: manipulation;
 }
 
 .sc-key-row {
@@ -330,6 +386,7 @@ body.scorer-active #view-scorer .section {
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: manipulation;
 }
 
 .sc-key-btn.enter {
@@ -405,15 +462,16 @@ body.scorer-active #view-scorer .section {
   }
 
   body.scorer-active #scorer-out {
-    display: block;
+    display: flex;
+    flex-direction: column;
     width: 100%;
   }
 
   .sc-shell {
     max-width: none;
     width: 100%;
-    height: calc(100dvh - 106px);
-    min-height: 520px;
+    height: 100%;
+    min-height: 0;
   }
 
   .sc-col {
