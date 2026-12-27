@@ -2952,12 +2952,13 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
     pdlBlockState.hazaiCsapat,
     pdlBlockState.vendegCsapat
   );
+  const extraBtnStyle = "box-sizing:border-box;flex:1 1 auto;min-width:0;padding:4px 2px;font-size:0.66rem;line-height:1.15;letter-spacing:-0.02em;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums;";
 
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <h4 style="margin:0 0 8px 0;">Aktív részmeccs (#${activeSlot}) — egyéni extrák (párosban is játékosonként)</h4>
       ${participants.length ? `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-bottom:14px;">
           ${participants.map(p => {
             const cleanTeam = typeof normTeam === "function" ? normTeam(p.csapat) : String(p.csapat || "").toUpperCase();
             const key = `${cleanTeam}|${p.nev}`.toLowerCase();
@@ -2965,11 +2966,11 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
             return `
               <div style="box-sizing:border-box;min-width:0;padding:9px;border-radius:8px;border:1px solid var(--border,#444);background:var(--surface-elevated,#262626);font-size:0.82rem;">
                 <div style="font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;">[${p.side}] ${pdlUiEsc(p.nev)} <span style="font-weight:400;color:var(--muted,#aaa);">(${pdlUiEsc(cleanTeam)})</span></div>
-                <div style="display:flex;flex-wrap:wrap;gap:5px;">
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_170">+170+ (${stObj.d_170})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_140">+140+ (${stObj.d_140})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="do_100">+DO100 (${stObj.do_100})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="co_70">+CO70 (${stObj.co_70})</button>
+                <div style="display:flex;flex-wrap:nowrap;gap:4px;align-items:stretch;width:100%;">
+                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_170" style="${extraBtnStyle}">170+ (${stObj.d_170})</button>
+                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_140" style="${extraBtnStyle}">140+ (${stObj.d_140})</button>
+                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="do_100" style="${extraBtnStyle}">DO100 (${stObj.do_100})</button>
+                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="co_70" style="${extraBtnStyle}">CO70 (${stObj.co_70})</button>
                 </div>
                 <div style="margin-top:6px;color:var(--muted,#aaa);">Extra pont: <strong>${stObj.extra_pont}</strong></div>
               </div>
