@@ -109,12 +109,18 @@ body {
   box-shadow: 4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light) !important;
 }
 
-.gear-dropdown,
-.modal-box {
+.gear-dropdown {
   background: #e6ebf2 !important;
   color: #1e293b !important;
   border: 1px solid rgba(255, 255, 255, 0.85) !important;
   box-shadow: 10px 10px 24px var(--shadow-dark), -8px -8px 20px var(--shadow-light) !important;
+}
+
+.modal-box {
+  background: #e6ebf2 !important;
+  color: #1e293b !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.35) !important;
 }
 
 .gear-item,
