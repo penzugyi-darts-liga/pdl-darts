@@ -1487,7 +1487,7 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
           ${yLabels.map(l => `<span>${l}</span>`).join("")}
         </div>
         <div style="flex:1;overflow-x:auto;min-width:0;">
-          <svg viewBox="0 0 ${plotW} ${h}" style="display:block;width:${widthPct}%;min-width:100%;height:${h}px;max-width:none;">
+          <svg viewBox="0 0 ${plotW} ${h}" preserveAspectRatio="xMinYMid meet" style="display:block;width:${plotW}px;min-width:100%;height:${h}px;max-width:none;">
             ${hLines}
             ${vLines}
             ${legLines}
