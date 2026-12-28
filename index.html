@@ -84,6 +84,9 @@
       overflow: hidden !important;
       height: 100dvh;
     }
+    body.pdl-locked > :not(#pdl-pin-lock) {
+      display: none !important;
+    }
     body.pdl-locked #pdl-pin-lock {
       display: flex;
     }
@@ -1158,6 +1161,7 @@
 
       let pinBuffer = "";
       let lastWriteTs = 0;
+      let lockGuardPushed = false;
 
       const card = document.getElementById("pdl-pin-card");
       const dots = Array.from(document.querySelectorAll("#pdl-pin-dots .pdl-pin-dot"));
@@ -1189,12 +1193,22 @@
         dots.forEach((d, i) => d.classList.toggle("filled", i < pinBuffer.length));
       }
 
+      function pushLockGuardState() {
+        try {
+          if (!lockGuardPushed) {
+            history.pushState({ pdlLocked: true }, "", location.href);
+            lockGuardPushed = true;
+          }
+        } catch {}
+      }
+
       function showLock(reasonText = "") {
         pinBuffer = "";
         renderDots();
         if (msg) msg.textContent = reasonText;
         document.body.classList.add("pdl-locked");
         document.getElementById("gear-dropdown")?.classList.remove("open");
+        pushLockGuardState();
       }
 
       function hideLock() {
@@ -1202,6 +1216,7 @@
         renderDots();
         if (msg) msg.textContent = "";
         document.body.classList.remove("pdl-locked");
+        lockGuardPushed = false;
       }
 
       function checkExpiration() {
@@ -1277,6 +1292,17 @@
         btn.addEventListener("click", () => handlePinInput(btn.dataset.pinKey));
       });
 
+      window.addEventListener("popstate", () => {
+        if (!checkExpiration()) {
+          lockGuardPushed = false;
+          showLock("A belépéshez PIN-kód szükséges.");
+        }
+      });
+
+      window.addEventListener("pageshow", () => {
+        checkExpiration();
+      });
+
       window.addEventListener("keydown", ev => {
         if (!document.body.classList.contains("pdl-locked")) {
           recordActivity();
@@ -1299,6 +1325,7 @@
 
       window.pdlLockNow = function pdlLockNow() {
         clearLockState();
+        lockGuardPushed = false;
         showLock("Zárolva. A böngészőben bezárhatod a lapot.");
         try {
           window.close();
