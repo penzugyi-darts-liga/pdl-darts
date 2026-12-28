@@ -1,5 +1,6 @@
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const ACTIVE_VIEW_SESSION_KEY = "pdl_web_active_view_v1";
+const ACTIVE_SCORER_RESUME_KEY = "pdl_web_scorer_resume_v1";
 const SEASON_CONFIGS_KEY = "pdl_web_season_configs_v1";
 const UI_SELECTION_HOLD_MS = 500;
 const SHOW_LEGACY_THEMES = false;
@@ -22,10 +23,29 @@ const SWIPE_VIEW_ORDER = [
 
 function saveActiveViewInSession(viewName) {
   try {
-    if (viewName && viewName !== "fixer" && viewName !== "scorer") {
+    if (viewName === "scorer") {
+      localStorage.setItem(ACTIVE_SCORER_RESUME_KEY, "1");
+      return;
+    }
+    localStorage.removeItem(ACTIVE_SCORER_RESUME_KEY);
+    if (viewName && viewName !== "fixer") {
       sessionStorage.setItem(ACTIVE_VIEW_SESSION_KEY, String(viewName));
     }
   } catch {}
+}
+
+function shouldResumeScorerView() {
+  try {
+    if (localStorage.getItem(ACTIVE_SCORER_RESUME_KEY) !== "1") return false;
+    if (typeof sc !== "undefined" && sc && !sc.matchWinner) {
+      const hasStarted = (typeof scorerIsStarted === "function" && scorerIsStarted()) || Boolean(sc.leagueSlotNum);
+      if (hasStarted) return true;
+    }
+    localStorage.removeItem(ACTIVE_SCORER_RESUME_KEY);
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 function loadActiveViewFromSession() {
@@ -1322,13 +1342,6 @@ function handleGearAction(action) {
     return;
   }
 
-  if (action === "lock") {
-    if (typeof window.pdlLockNow === "function") {
-      window.pdlLockNow();
-    }
-    return;
-  }
-
   if (action === "fixer") {
     renderFixer();
     switchView("fixer");
@@ -1782,12 +1795,16 @@ document.addEventListener("click", e => {
 });
 
 refresh().then(() => {
-  const restoredView = loadActiveViewFromSession();
-  if (restoredView && restoredView !== "home") {
-    if (restoredView === "league12" && isSeasonClosed()) {
-      switchView("home");
-    } else {
-      switchView(restoredView);
+  if (shouldResumeScorerView()) {
+    switchView("scorer");
+  } else {
+    const restoredView = loadActiveViewFromSession();
+    if (restoredView && restoredView !== "home") {
+      if (restoredView === "league12" && isSeasonClosed()) {
+        switchView("home");
+      } else {
+        switchView(restoredView);
+      }
     }
   }
   if (!hasCompletedOnboarding()) {
