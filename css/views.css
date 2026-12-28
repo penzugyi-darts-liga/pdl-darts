@@ -320,15 +320,24 @@
   font-size: 0.88rem;
 }
 
+.top3-rank-cell {
+  width: 28px;
+  min-width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .top3-fav-divider {
   border-top: 1px solid rgba(255, 255, 255, 0.25);
   margin: 8px 0 6px;
 }
 
 .top3-fav-rank {
-  min-width: 24px;
   font-weight: 900;
-  opacity: 0.9;
+  font-size: 0.86rem;
+  opacity: 0.92;
   font-variant-numeric: tabular-nums;
 }
 
@@ -346,8 +355,8 @@
 .mate-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 8px;
   padding: 7px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
@@ -360,15 +369,18 @@
 .mate-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
 .mate-rank {
-  min-width: 24px;
+  width: 30px;
+  min-width: 30px;
+  text-align: center;
   font-weight: 900;
-  font-size: 0.88rem;
-  opacity: 0.9;
+  font-size: 0.86rem;
+  opacity: 0.92;
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -381,6 +393,7 @@
 }
 
 .mate-right {
+  margin-left: auto;
   text-align: right;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
