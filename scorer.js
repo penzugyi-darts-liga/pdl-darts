@@ -1552,8 +1552,8 @@ function renderScorerPlayerColumn(idx, p, started) {
     ? hints.slice(0, 3).map(h => `<div class="sc-hint-item">${esc(h)}</div>`).join("")
     : lastFiveThrows.map(v => `<div class="sc-throw-item">${v}</div>`).join("");
 
-  const p1Disabled = leagueMode || (started && !sc.isDoubles);
-  const p2Disabled = !sc.isDoubles && (leagueMode || started);
+  const p1Disabled = leagueMode || started;
+  const p2Disabled = started || (!sc.isDoubles && leagueMode);
 
   return `
     <div class="sc-col ${isActive ? "is-active" : ""}" style="opacity:${alpha};min-width:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
@@ -1563,8 +1563,8 @@ function renderScorerPlayerColumn(idx, p, started) {
         </button>
       ` : ""}
 
-      <div class="sc-name-row" style="${sc.isDoubles ? "margin-bottom:2px;" : ""}">
-        ${isMatchStarter ? `<span class="sc-flag">🏁</span>` : ""}
+      <div class="sc-name-row" style="position:relative;width:100%;display:flex;align-items:center;justify-content:center;${sc.isDoubles ? "margin-bottom:2px;" : ""}">
+        ${isMatchStarter ? `<span class="sc-flag" style="position:absolute;left:2px;top:50%;transform:translateY(-50%);font-size:0.72rem;line-height:1;pointer-events:none;">🏁</span>` : ""}
         <button
           type="button"
           class="sc-name-btn"
@@ -2000,6 +2000,7 @@ function bindScorerEvents(container) {
 
   container.querySelectorAll("[data-sc-p2]").forEach(btn => {
     btn.addEventListener("click", () => {
+      if (started || scorerIsStarted()) return;
       const pIdx = Number(btn.dataset.scP2);
       const curP = pIdx === 1 ? sc.p1 : sc.p2;
       if (sc.isDoubles && curP.fullName && curP.fullName2) {
