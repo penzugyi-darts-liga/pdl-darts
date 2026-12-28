@@ -1322,6 +1322,13 @@ function handleGearAction(action) {
     return;
   }
 
+  if (action === "lock") {
+    if (typeof window.pdlLockNow === "function") {
+      window.pdlLockNow();
+    }
+    return;
+  }
+
   if (action === "fixer") {
     renderFixer();
     switchView("fixer");
