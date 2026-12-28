@@ -276,7 +276,7 @@
 
 .top3-card {
   border-radius: 12px;
-  padding: 13px;
+  padding: 13px 10px;
   color: #fff;
   cursor: pointer;
   box-shadow: 4px 5px 10px rgba(45, 52, 64, 0.22);
@@ -285,7 +285,7 @@
 .top3-header-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 10px;
   font-weight: 900;
   font-size: 0.92rem;
@@ -314,15 +314,15 @@
 .top3-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
   font-weight: 800;
   font-size: 0.88rem;
 }
 
 .top3-rank-cell {
-  width: 28px;
-  min-width: 28px;
+  width: 24px;
+  min-width: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -356,7 +356,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   padding: 7px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
@@ -369,14 +369,14 @@
 .mate-left {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
 .mate-rank {
-  width: 30px;
-  min-width: 30px;
-  text-align: center;
+  width: 26px;
+  min-width: 26px;
+  text-align: left;
   font-weight: 900;
   font-size: 0.86rem;
   opacity: 0.92;
