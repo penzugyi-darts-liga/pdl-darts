@@ -14,6 +14,7 @@ const PDL_UI_CFG = Object.freeze({
   pairDraftsKey: "pdl_league12_pair_drafts_v1",
   manualClosedPairsKey: "pdl_manual_closed_pairs_v1",
   pinSessionKey: "pdl_league12_pin_unlocked_v1",
+  pinEnabled: false,
   deviceIdKey: "pdl_league12_device_id_v1",
   clearLocalPin: "1194",
   workerUrl: "https://pdl-inbox-worker.veresszoltan1970.workers.dev",
@@ -1203,7 +1204,7 @@ function pdlUiResetPairingSelection() {
 
 const pdlUiState = {
   containerId: PDL_UI_CFG.defaultContainerId,
-  sessionUnlocked: pdlUiLoadPinSession(),
+  sessionUnlocked: !PDL_UI_CFG.pinEnabled || pdlUiLoadPinSession(),
   userPickedRound: false,
   pinInput: "",
   pinError: "",
@@ -1232,6 +1233,7 @@ function pdlUiEsc(val) {
 }
 
 function pdlUiIsUnlocked() {
+  if (!PDL_UI_CFG.pinEnabled) return true;
   if (!pdlUiState.sessionUnlocked) return false;
   if (typeof pdlPinState !== "undefined" && !pdlPinState.unlocked) {
     pdlPinState.unlocked = true;
@@ -1248,6 +1250,7 @@ function pdlUiClearIdleTimer() {
 
 function pdlUiResetIdleTimer() {
   pdlUiClearIdleTimer();
+  if (!PDL_UI_CFG.pinEnabled) return;
   if (!pdlUiIsUnlocked()) return;
   pdlUiSavePinSession(true);
   pdlUiIdleTimerId = setTimeout(() => {
@@ -1263,6 +1266,7 @@ function pdlUiResetIdleTimer() {
 function pdlUiLockOnLeave() {
   pdlUiClearIdleTimer();
   pdlUiStopLineupSyncTimer();
+  if (!PDL_UI_CFG.pinEnabled) return;
   pdlUiSavePinSession(false);
   pdlUiState.sessionUnlocked = false;
   pdlUiState.userPickedRound = false;
@@ -2672,6 +2676,12 @@ function pdlUiSyncToLegacyScorer(slotNum) {
 
   pdlUiResetIdleTimer();
 
+  if (typeof saveActiveViewInSession === "function") {
+    saveActiveViewInSession("scorer");
+  } else {
+    try { localStorage.setItem("pdl_web_scorer_resume_v1", "1"); } catch {}
+  }
+
   if (typeof window.setView === "function") {
     window.setView("scorer");
   } else {
@@ -3184,7 +3194,7 @@ function pdlUiBindEventsOnce(containerId) {
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && pdlUiIsUnlocked()) {
-      if (!pdlUiLoadPinSession()) {
+      if (PDL_UI_CFG.pinEnabled && !pdlUiLoadPinSession()) {
         pdlUiLockOnLeave();
         pdlRenderLeague12UI(pdlUiState.containerId);
         return;
