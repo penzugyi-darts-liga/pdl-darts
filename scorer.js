@@ -1525,8 +1525,8 @@ function renderScorerPlayerColumn(idx, p, started) {
 
   const showDoublesSlot2 = (!started && sc.isDoubles) || (started && sc.isDoubles && p.fullName2);
   const leadSlot = p.doublesLeadThrower === 2 ? 2 : 1;
-  const thrower1Active = sc.isDoubles && (started ? p.activeThrower !== 2 : leadSlot === 1);
-  const thrower2Active = sc.isDoubles && (started ? p.activeThrower === 2 : leadSlot === 2);
+  const thrower1Active = sc.isDoubles && (started ? (isActive && p.activeThrower !== 2) : leadSlot === 1);
+  const thrower2Active = sc.isDoubles && (started ? (isActive && p.activeThrower === 2) : leadSlot === 2);
 
   const hasTeam = Boolean(p.teamName);
   const hasP1 = Boolean(p.fullName);
