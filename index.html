@@ -1165,7 +1165,7 @@
 
       function readLockState() {
         try {
-          const raw = localStorage.getItem(PDL_LOCK_KEY);
+          const raw = sessionStorage.getItem(PDL_LOCK_KEY);
           return raw ? JSON.parse(raw) : null;
         } catch {
           return null;
@@ -1174,12 +1174,13 @@
 
       function writeLockState(state) {
         try {
-          localStorage.setItem(PDL_LOCK_KEY, JSON.stringify(state));
+          sessionStorage.setItem(PDL_LOCK_KEY, JSON.stringify(state));
         } catch {}
       }
 
       function clearLockState() {
         try {
+          sessionStorage.removeItem(PDL_LOCK_KEY);
           localStorage.removeItem(PDL_LOCK_KEY);
         } catch {}
       }
@@ -1298,7 +1299,10 @@
 
       window.pdlLockNow = function pdlLockNow() {
         clearLockState();
-        showLock("");
+        showLock("Zárolva. A böngészőben bezárhatod a lapot.");
+        try {
+          window.close();
+        } catch {}
       };
 
       document.getElementById("pdl-gear-lock-btn")?.addEventListener("click", () => {
