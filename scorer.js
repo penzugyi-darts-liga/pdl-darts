@@ -852,9 +852,6 @@ function scorerProcessCheckout(dartsUsed) {
     ? [...cur.setBoundaryRounds, boundaryRound]
     : [...cur.setBoundaryRounds];
 
-  const nextLead = cur.doublesLeadThrower === 2 ? 1 : 2;
-  const nextThrower = sc.isDoubles ? nextLead : (cur.activeThrower === 2 ? 2 : 1);
-
   const withExtras = addPlayerExtraToSide(cur, throwerName, {
     d170: extra170,
     d140: extra140,
@@ -864,8 +861,8 @@ function scorerProcessCheckout(dartsUsed) {
 
   const finalPlayer = {
     ...withExtras,
-    activeThrower: nextThrower,
-    doublesLeadThrower: sc.isDoubles ? nextLead : cur.doublesLeadThrower,
+    activeThrower: sc.isDoubles ? 1 : (cur.activeThrower === 2 ? 2 : 1),
+    doublesLeadThrower: 1,
     currentScore: 0,
     legsWon: updatedLegs,
     setsWon: updatedSets,
@@ -1887,8 +1884,10 @@ function renderScorerOverlays() {
       sc.p2 = { ...sc.p2, currentScore: sc.p2.baseScore, legsWon: 0, setsWon: 0, legDartsThrown: 0, totalDartsThrown: 0, totalPointsScored: 0, currentLegThrows: [], matchRoundThrows: [], legBoundaryRounds: [], setBoundaryRounds: [], count170Plus: 0, count140Plus: 0, countDO100Plus: 0, countDO70Plus: 0, extrasByPlayer: makeEmptyExtrasMap(), highestCheckout: 0 };
       sc.legStarter = sc.matchStarter;
       sc.activePlayer = sc.matchStarter;
-      sc.p1.activeThrower = sc.p1.doublesLeadThrower || 1;
-      sc.p2.activeThrower = sc.p2.doublesLeadThrower || 1;
+      sc.p1.doublesLeadThrower = 1;
+      sc.p2.doublesLeadThrower = 1;
+      sc.p1.activeThrower = 1;
+      sc.p2.activeThrower = 1;
       sc.history = [];
       sc.matchWinner = null;
       sc.isStarterLocked = false;
@@ -1932,8 +1931,10 @@ function renderScorerOverlays() {
       }
       sc.legStarter = sc.legStarter === 1 ? 2 : 1;
       sc.activePlayer = sc.legStarter;
-      sc.p1.activeThrower = sc.p1.doublesLeadThrower || 1;
-      sc.p2.activeThrower = sc.p2.doublesLeadThrower || 1;
+      sc.p1.doublesLeadThrower = 1;
+      sc.p2.doublesLeadThrower = 1;
+      sc.p1.activeThrower = 1;
+      sc.p2.activeThrower = 1;
       sc.legWinner = null;
       sc.setWinner = null;
       persistScorerLiveState();
@@ -2004,13 +2005,12 @@ function bindScorerEvents(container) {
       const pIdx = Number(btn.dataset.scP2);
       const curP = pIdx === 1 ? sc.p1 : sc.p2;
       if (sc.isDoubles && curP.fullName && curP.fullName2) {
-        const nextLead = curP.doublesLeadThrower === 2 ? 1 : 2;
         const swappedP = {
           ...curP,
           fullName: curP.fullName2,
           fullName2: curP.fullName,
-          activeThrower: nextLead,
-          doublesLeadThrower: nextLead
+          activeThrower: 1,
+          doublesLeadThrower: 1
         };
         if (pIdx === 1) sc.p1 = swappedP;
         else sc.p2 = swappedP;
@@ -2053,8 +2053,10 @@ function bindScorerEvents(container) {
       sc.matchStarter = 1;
       sc.legStarter = 1;
       sc.activePlayer = 1;
-      sc.p1.activeThrower = sc.p1.doublesLeadThrower || 1;
-      sc.p2.activeThrower = sc.p2.doublesLeadThrower || 1;
+      sc.p1.doublesLeadThrower = 1;
+      sc.p2.doublesLeadThrower = 1;
+      sc.p1.activeThrower = 1;
+      sc.p2.activeThrower = 1;
       sc.starterSelected = true;
       persistScorerLiveState();
       renderScorer();
