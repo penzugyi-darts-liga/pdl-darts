@@ -120,10 +120,10 @@ function renderHeroWinnersHtml(winners, categoryLabel) {
 }
 
 function renderTop3RankBadge(rank) {
-  if (rank === 1) return `<span class="medal">🥇</span>`;
-  if (rank === 2) return `<span class="medal">🥈</span>`;
-  if (rank === 3) return `<span class="medal">🥉</span>`;
-  return `<span class="top3-fav-rank">${rank}.</span>`;
+  if (rank === 1) return `<span class="top3-rank-cell"><span class="medal">🥇</span></span>`;
+  if (rank === 2) return `<span class="top3-rank-cell"><span class="medal">🥈</span></span>`;
+  if (rank === 3) return `<span class="top3-rank-cell"><span class="medal">🥉</span></span>`;
+  return `<span class="top3-rank-cell top3-fav-rank">${rank}.</span>`;
 }
 
 function renderHome() {
