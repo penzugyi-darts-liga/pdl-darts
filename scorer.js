@@ -1537,8 +1537,8 @@ function renderScorerPlayerColumn(idx, p, started) {
   const dimmedPartnerStyle = `${doublesCompactSize}opacity:0.42;filter:grayscale(0.35);`;
   const setupNameStyle = sc.isDoubles ? `${doublesCompactSize}opacity:0.82;` : "";
 
-  const p1NameStyle = sc.isDoubles && started
-    ? (thrower1Active ? activeNameHighlightStyle : dimmedPartnerStyle)
+  const p1NameStyle = started
+    ? ((sc.isDoubles ? thrower1Active : isActive) ? activeNameHighlightStyle : dimmedPartnerStyle)
     : (thrower1Active ? activeNameHighlightStyle : `${setupNameStyle}${p1SelectedStyle}`);
 
   const p2NameStyle = sc.isDoubles && started
