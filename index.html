@@ -23,7 +23,7 @@
     body.app-booting {
       overflow: hidden;
     }
-    body.app-booting > :not(#pdl-loading-screen) {
+    body.app-booting > :not(#pdl-loading-screen):not(#pdl-pin-lock) {
       opacity: 0;
       pointer-events: none;
     }
@@ -64,6 +64,106 @@
     @keyframes pdlSpin {
       to { transform: rotate(360deg); }
     }
+
+    /* Önálló PIN-zár képernyő */
+    #pdl-pin-lock {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--bg, #0b111b);
+      color: var(--text, #f3f6fb);
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body.pdl-locked {
+      overflow: hidden !important;
+      height: 100dvh;
+    }
+    body.pdl-locked #pdl-pin-lock {
+      display: flex;
+    }
+    .pdl-pin-card {
+      width: 100%;
+      max-width: 320px;
+      border-radius: 16px;
+      padding: 20px 18px;
+      background: var(--card, #111827);
+      border: 1.5px solid var(--menu-border, rgba(148, 163, 184, 0.28));
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    .pdl-pin-card.is-error {
+      animation: pdlPinShake 0.3s ease;
+    }
+    @keyframes pdlPinShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+    .pdl-pin-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .pdl-pin-sub {
+      font-size: 0.8rem;
+      color: var(--muted, #94a3b8);
+      margin-bottom: 14px;
+    }
+    .pdl-pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .pdl-pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--accent, #38bdf8);
+      background: transparent;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+    .pdl-pin-dot.filled {
+      background: var(--accent, #38bdf8);
+      transform: scale(1.1);
+    }
+    .pdl-pin-msg {
+      min-height: 16px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #ef5350;
+      margin-bottom: 10px;
+    }
+    .pdl-pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .pdl-pin-key {
+      height: 48px;
+      border-radius: 10px;
+      border: 1.5px solid var(--menu-border, rgba(148, 163, 184, 0.28));
+      background: var(--surface-elevated, var(--bg, #0b111b));
+      color: var(--text, #f3f6fb);
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .pdl-pin-key:active {
+      transform: scale(0.96);
+      border-color: var(--accent, #38bdf8);
+    }
+
     html, body {
       max-width: 100%;
       overflow-x: clip;
@@ -680,6 +780,34 @@
   </script>
 </head>
 <body class="app-booting">
+  <div id="pdl-pin-lock" role="dialog" aria-modal="true" aria-label="PIN belépés">
+    <div class="pdl-pin-card" id="pdl-pin-card">
+      <div class="pdl-pin-title">Pénzügyi Darts Liga</div>
+      <div class="pdl-pin-sub">Add meg a belépési PIN-kódot</div>
+      <div class="pdl-pin-dots" id="pdl-pin-dots">
+        <span class="pdl-pin-dot"></span>
+        <span class="pdl-pin-dot"></span>
+        <span class="pdl-pin-dot"></span>
+        <span class="pdl-pin-dot"></span>
+      </div>
+      <div class="pdl-pin-msg" id="pdl-pin-msg"></div>
+      <div class="pdl-pin-pad">
+        <button type="button" class="pdl-pin-key" data-pin-key="1">1</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="2">2</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="3">3</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="4">4</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="5">5</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="6">6</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="7">7</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="8">8</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="9">9</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="C" aria-label="Törlés">C</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="0">0</button>
+        <button type="button" class="pdl-pin-key" data-pin-key="BS" aria-label="Vissza">⌫</button>
+      </div>
+    </div>
+  </div>
+
   <div id="pdl-loading-screen" aria-live="polite" aria-label="Betöltés">
     <div class="pdl-loading-spinner"></div>
     <div class="pdl-loading-title">Pénzügyi Darts Liga 2027</div>
@@ -719,6 +847,10 @@
         <button type="button" class="gear-item" data-gaction="settings">
           <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
           <span>Beállítások</span>
+        </button>
+        <button type="button" class="gear-item" data-gaction="lock" id="pdl-gear-lock-btn">
+          <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm3 11c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+          <span>Zárolás</span>
         </button>
         <button type="button" class="gear-item danger" data-gaction="reset-playoff">
           <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
@@ -1014,6 +1146,168 @@
       <div class="modal-footer" id="modal-footer"></div>
     </div>
   </div>
+
+  <script>
+    (function initPdlAccessLock() {
+      const PDL_LOCK_PIN = "1234";
+      const PDL_LOCK_KEY = "pdl_access_lock_v1";
+      const MAX_SESSION_MS = 180 * 60 * 1000;
+      const MAX_IDLE_MS = 30 * 60 * 1000;
+      const ACTIVITY_THROTTLE_MS = 30 * 1000;
+      const CHECK_INTERVAL_MS = 60 * 1000;
+
+      let pinBuffer = "";
+      let lastWriteTs = 0;
+
+      const card = document.getElementById("pdl-pin-card");
+      const dots = Array.from(document.querySelectorAll("#pdl-pin-dots .pdl-pin-dot"));
+      const msg = document.getElementById("pdl-pin-msg");
+
+      function readLockState() {
+        try {
+          const raw = localStorage.getItem(PDL_LOCK_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function writeLockState(state) {
+        try {
+          localStorage.setItem(PDL_LOCK_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      function clearLockState() {
+        try {
+          localStorage.removeItem(PDL_LOCK_KEY);
+        } catch {}
+      }
+
+      function renderDots() {
+        dots.forEach((d, i) => d.classList.toggle("filled", i < pinBuffer.length));
+      }
+
+      function showLock(reasonText = "") {
+        pinBuffer = "";
+        renderDots();
+        if (msg) msg.textContent = reasonText;
+        document.body.classList.add("pdl-locked");
+        document.getElementById("gear-dropdown")?.classList.remove("open");
+      }
+
+      function hideLock() {
+        pinBuffer = "";
+        renderDots();
+        if (msg) msg.textContent = "";
+        document.body.classList.remove("pdl-locked");
+      }
+
+      function checkExpiration() {
+        const s = readLockState();
+        if (!s || !s.unlockedAt || !s.lastActivityAt) {
+          showLock("");
+          return false;
+        }
+        const now = Date.now();
+        if (now - s.unlockedAt >= MAX_SESSION_MS) {
+          clearLockState();
+          showLock("Lejárt a 180 perces munkamenet.");
+          return false;
+        }
+        if (now - s.lastActivityAt >= MAX_IDLE_MS) {
+          clearLockState();
+          showLock("30 perc tétlenség miatt zárolva.");
+          return false;
+        }
+        hideLock();
+        return true;
+      }
+
+      function recordActivity() {
+        if (document.body.classList.contains("pdl-locked")) return;
+        const now = Date.now();
+        if (now - lastWriteTs < ACTIVITY_THROTTLE_MS) return;
+        const s = readLockState();
+        if (!s || !s.unlockedAt) return;
+        lastWriteTs = now;
+        s.lastActivityAt = now;
+        writeLockState(s);
+      }
+
+      function handlePinInput(key) {
+        if (msg) msg.textContent = "";
+        if (key === "C") {
+          pinBuffer = "";
+          renderDots();
+          return;
+        }
+        if (key === "BS") {
+          pinBuffer = pinBuffer.slice(0, -1);
+          renderDots();
+          return;
+        }
+        if (!/^\d$/.test(key) || pinBuffer.length >= PDL_LOCK_PIN.length) return;
+        pinBuffer += key;
+        renderDots();
+
+        if (pinBuffer.length === PDL_LOCK_PIN.length) {
+          if (pinBuffer === PDL_LOCK_PIN) {
+            const now = Date.now();
+            lastWriteTs = now;
+            writeLockState({ unlockedAt: now, lastActivityAt: now });
+            hideLock();
+          } else {
+            if (msg) msg.textContent = "Hibás PIN-kód!";
+            if (card) {
+              card.classList.remove("is-error");
+              void card.offsetWidth;
+              card.classList.add("is-error");
+            }
+            setTimeout(() => {
+              pinBuffer = "";
+              renderDots();
+            }, 260);
+          }
+        }
+      }
+
+      document.querySelectorAll("[data-pin-key]").forEach(btn => {
+        btn.addEventListener("click", () => handlePinInput(btn.dataset.pinKey));
+      });
+
+      window.addEventListener("keydown", ev => {
+        if (!document.body.classList.contains("pdl-locked")) {
+          recordActivity();
+          return;
+        }
+        if (/^\d$/.test(ev.key)) handlePinInput(ev.key);
+        else if (ev.key === "Backspace") handlePinInput("BS");
+        else if (ev.key === "Escape") handlePinInput("C");
+      });
+
+      ["pointerdown", "touchstart"].forEach(evt => {
+        document.addEventListener(evt, recordActivity, { passive: true });
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) checkExpiration();
+      });
+      window.addEventListener("focus", checkExpiration);
+      setInterval(checkExpiration, CHECK_INTERVAL_MS);
+
+      window.pdlLockNow = function pdlLockNow() {
+        clearLockState();
+        showLock("");
+      };
+
+      document.getElementById("pdl-gear-lock-btn")?.addEventListener("click", () => {
+        window.pdlLockNow();
+      });
+
+      checkExpiration();
+    })();
+  </script>
 
   <script>
     const PDL_DEV_BANNER_ENABLED = false;
