@@ -1059,7 +1059,7 @@ function pdlUiClearAllLocalMatchData() {
 
   if (typeof pdlBlockState !== "undefined") {
     const openRounds = pdlUiGetAvailableRounds();
-    pdlBlockState.fordulo = openRounds[0] || "1. Forduló";
+    pdlBlockState.fordulo = openRounds[0] || "";
     pdlBlockState.hazaiCsapat = "";
     pdlBlockState.vendegCsapat = "";
     pdlBlockState.activeSlot = 1;
@@ -1742,10 +1742,12 @@ function pdlUiGetAvailableRounds() {
 }
 
 function pdlUiGetPairingsForRound(roundLabel) {
+  const targetRound = String(roundLabel || "").trim().toLowerCase();
+  if (!targetRound) return [];
+
   const normT = typeof normTeam === "function"
     ? normTeam
     : (t => String(t || "").trim().toUpperCase());
-  const targetRound = String(roundLabel || "").trim().toLowerCase();
   const targetIsPlayoff = pdlUiIsPlayoffText(targetRound);
   const targetBranch = pdlUiGetBranchFromText(targetRound);
   const targetNumMatch = targetRound.match(/\d+/);
@@ -2928,7 +2930,7 @@ function pdlUiRenderLineupAndSwaps() {
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Forduló <span style="font-weight:400;color:var(--muted,#aaa);font-size:0.75rem;">(Lejátszott fordulók nem jelennek meg)</span></span>
           <button type="button" id="pdl12-fordulo-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.fordulo))}">
-            <span>${pdlUiEsc(stRef.fordulo)}</span>
+            <span>${pdlUiEsc(stRef.fordulo || "Minden forduló lejátszva")}</span>
             <span>▾</span>
           </button>
         </div>
@@ -3277,7 +3279,7 @@ function pdlUiBindEventsOnce(containerId) {
         if (changed) {
           pdlUiState.userPickedRound = false;
           const openRounds = pdlUiGetAvailableRounds();
-          if (openRounds.length) pdlBlockState.fordulo = openRounds[0];
+          pdlBlockState.fordulo = openRounds.length ? openRounds[0] : "";
           pdlUiResetPairingSelection();
         } else {
           if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
@@ -3301,7 +3303,7 @@ function pdlUiBindEventsOnce(containerId) {
         if (changed) {
           pdlUiState.userPickedRound = false;
           const openRounds = pdlUiGetAvailableRounds();
-          if (openRounds.length) pdlBlockState.fordulo = openRounds[0];
+          pdlBlockState.fordulo = openRounds.length ? openRounds[0] : "";
           pdlUiResetPairingSelection();
         } else {
           if (typeof pdlPersistBlockState === "function") pdlPersistBlockState();
@@ -3343,7 +3345,7 @@ function pdlUiBindEventsOnce(containerId) {
         return { value: p.value, label: p.label, badge: prog.badge, disabled: prog.isFinished };
       });
       pdlUiOpenPicker(
-        `Párosítások (${pdlBlockState.fordulo})`,
+        `Párosítások (${pdlBlockState.fordulo || "—"})`,
         pickerItems,
         curPairVal,
         picked => {
@@ -3537,9 +3539,14 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
       if (openRounds.length) {
         pdlBlockState.fordulo = openRounds[0];
         pdlUiSwitchPairing("", "");
-      } else if (pdlBlockState.hazaiCsapat || pdlBlockState.vendegCsapat) {
-        pdlUiSwitchPairing("", "");
-        pdlUiState.statusMsg = "Ebben a szakaszban már minden forduló lejátszásra került (12/12).";
+      } else {
+        pdlBlockState.fordulo = "";
+        if (pdlBlockState.hazaiCsapat || pdlBlockState.vendegCsapat) {
+          pdlUiSwitchPairing("", "");
+        } else if (typeof pdlPersistBlockState === "function") {
+          pdlPersistBlockState();
+        }
+        pdlUiState.statusMsg = "Ebben a szakaszban / ágban már minden forduló lejátszásra került (12/12).";
       }
     } else if (
       !pdlUiState.userPickedRound &&
