@@ -2908,7 +2908,7 @@ function pdlUiRenderLineupAndSwaps() {
 
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-bottom:12px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;margin-bottom:12px;">
         <div style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;min-width:0;">
           <span>Szakasz</span>
           <button type="button" id="pdl12-szakasz-btn" style="${pdlUiGetPickerBtnStyle(Boolean(stRef.szakasz))}">
