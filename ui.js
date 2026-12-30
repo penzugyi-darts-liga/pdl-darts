@@ -475,15 +475,15 @@ function syncResetPlayoffMenuItem() {
     resetBtn.classList.add("hidden-item");
     return;
   }
-  const hasActivePlayoff = (Boolean(st.data?.teamStandings?.hasPlayoff) || Boolean(st.playoffStarted)) && !Boolean(st.playoffCleared);
-  resetBtn.classList.toggle("hidden-item", !hasActivePlayoff);
+  const hasExplicitPlayoff = Boolean(st.playoffStarted) && !Boolean(st.playoffCleared);
+  resetBtn.classList.toggle("hidden-item", !hasExplicitPlayoff);
 }
 
 function hasPlayoffRoundsInMatches() {
   const d = st.data;
   if (!d || !Array.isArray(d.rawMatches)) return false;
   return d.rawMatches.some(m =>
-    /rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz|\br\s*\d+/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`)
+    /rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz/i.test(`${m.tipus || ""} ${m.szakasz || ""}`)
   );
 }
 
@@ -491,7 +491,7 @@ function isRegularSeasonFinished() {
   if (isSeasonClosed()) return false;
   const d = st.data;
   if (!d || !d.teamStandings) return false;
-  if (d.teamStandings.hasPlayoff || (Boolean(st.playoffStarted) && !Boolean(st.playoffCleared))) return false;
+  if (Boolean(st.playoffStarted) && !Boolean(st.playoffCleared)) return false;
 
   const baseRows = d.teamStandings.baseRows || [];
   if (baseRows.length < 2) return false;
@@ -502,7 +502,7 @@ function isRegularSeasonFinished() {
 
   const baseRoundNames = new Set(
     (d.rawMatches || [])
-      .filter(m => !/rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz|\br\s*\d+/i.test(`${m.tipus || ""} ${m.forduloNev || ""}`))
+      .filter(m => !/rájátszás|rajatszas|alsóház|alsohaz|felsőház|felsohaz/i.test(`${m.tipus || ""} ${m.szakasz || ""}`))
       .map(m => normName(m.forduloNev || ""))
       .filter(Boolean)
   );
