@@ -59,6 +59,7 @@ const INVALID_DOUBLE_IN_SCORES = new Set([1, 162, 163, 165, 166, 168, 169, 171, 
 const BOGEY_CHECKOUT_SCORES = new Set([169, 168, 166, 165, 163, 162, 159]);
 
 let scorerLockWatchTimer = null;
+let scorerFinishInFlight = false;
 
 function ensureScorerFlashStyles() {
   if (document.getElementById("pdl-scorer-flash-styles")) return;
@@ -511,7 +512,7 @@ function tryRestoreMatchupSnapshot() {
   return true;
 }
 
-function persistScorerLiveState() {
+function persistScorerLiveState(skipSnapshot = false) {
   try {
     const snap = {
       p1: sc.p1,
@@ -543,7 +544,9 @@ function persistScorerLiveState() {
     };
     localStorage.setItem(SCORER_PERSIST_KEY, JSON.stringify(snap));
   } catch {}
-  saveCurrentMatchupSnapshot();
+  if (!skipSnapshot) {
+    saveCurrentMatchupSnapshot();
+  }
 }
 
 function buildSideExtraEntries(playerObj, fallbackNamesArr, teamCode) {
@@ -647,12 +650,6 @@ function saveCompletedMatchToLeague12Slot() {
   }
   if (typeof pdlTouchActivity === "function" && typeof pdlBlockState !== "undefined") {
     pdlTouchActivity(pdlBlockState);
-  }
-  if (typeof window.pdlRenderLeague12UI === "function") {
-    const targetId = (typeof pdlUiState !== "undefined" && pdlUiState.containerId)
-      ? pdlUiState.containerId
-      : "pdl-league12-root";
-    window.pdlRenderLeague12UI(targetId);
   }
 }
 
@@ -1411,7 +1408,6 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
   const uh = Math.max(1, h - padT - padB);
   const steps = Math.max(1, maxRounds - 1);
   const plotW = Math.round(260 * z);
-  const widthPct = Math.round(z * 100);
 
   const getX = i => maxRounds === 1 ? plotW / 2 : 12 + ((plotW - 24) / steps) * i;
   const getY = v => padT + uh - (((Math.max(minY, Math.min(maxY, v)) - minY) / yRange) * uh);
@@ -1486,7 +1482,7 @@ function renderScorerThrowsChartSvg(p1Name, p2Name, p1Throws, p2Throws, legBound
         <div style="width:28px;display:flex;flex-direction:column;justify-content:space-between;padding-top:4px;padding-bottom:14px;font-size:0.64rem;font-weight:700;color:var(--muted);text-align:right;padding-right:5px;flex-shrink:0;">
           ${yLabels.map(l => `<span>${l}</span>`).join("")}
         </div>
-        <div style="flex:1;overflow-x:auto;min-width:0;">
+        <div style="flex:1;overflow-x:auto;min-width:0;-webkit-overflow-scrolling:touch;">
           <svg viewBox="0 0 ${plotW} ${h}" preserveAspectRatio="xMinYMid meet" style="display:block;width:${plotW}px;min-width:100%;height:${h}px;max-width:none;">
             ${hLines}
             ${vLines}
@@ -1614,6 +1610,47 @@ function renderScorerPlayerColumn(idx, p, started) {
   `;
 }
 
+async function runScorerFinishBackgroundSync(finishedSlotNum) {
+  if (!finishedSlotNum || scorerFinishInFlight) return;
+  scorerFinishInFlight = true;
+  try {
+    if (typeof window.pdlUiCheckSlotOwnership === "function") {
+      const check = await window.pdlUiCheckSlotOwnership(finishedSlotNum);
+      if (check?.ok && check.ownedByOther) {
+        scorerHandleTakenOver(finishedSlotNum);
+        return;
+      }
+    }
+
+    if (typeof window.pdlUiRunMergeAndUpload === "function") {
+      await window.pdlUiRunMergeAndUpload(finishedSlotNum, { skipDownload: true });
+    } else if (typeof window.pdlUiReleaseSlotLock === "function") {
+      await window.pdlUiReleaseSlotLock(finishedSlotNum, true);
+    }
+
+    if (typeof window.pdlUiPullLiveMatchesFromWorker === "function") {
+      await window.pdlUiPullLiveMatchesFromWorker({ rerender: false });
+    }
+
+    if (typeof window.refresh === "function") {
+      await window.refresh();
+    }
+
+    if (typeof window.pdlUiPullLineupFromWorker === "function") {
+      await window.pdlUiPullLineupFromWorker({ silent: true, rerender: true });
+    } else if (typeof window.pdlRenderLeague12UI === "function") {
+      const targetId = (typeof pdlUiState !== "undefined" && pdlUiState.containerId)
+        ? pdlUiState.containerId
+        : "pdl-league12-root";
+      window.pdlRenderLeague12UI(targetId);
+    }
+  } catch (err) {
+    console.warn("Scorer background finish sync warning:", err);
+  } finally {
+    scorerFinishInFlight = false;
+  }
+}
+
 function renderScorerOverlays() {
   const host = document.getElementById("scorer-overlays");
   if (!host) return;
@@ -1739,8 +1776,8 @@ function renderScorerOverlays() {
     const savedToSlot = Boolean(sc.leagueSlotNum);
 
     host.innerHTML = `
-      <div class="sc-overlay-backdrop">
-        <div class="modal-box sc-match-end-modal" style="max-width:440px;">
+      <div class="sc-overlay-backdrop" style="-webkit-overflow-scrolling:touch;">
+        <div class="modal-box sc-match-end-modal" style="max-width:440px;-webkit-overflow-scrolling:touch;">
           <div class="modal-title sc-end-title" style="justify-content:center;color:var(--accent);">🏆 Mérkőzés vége!</div>
           <div class="sc-end-winner-wrap">
             <div class="muted sc-end-sub">A mérkőzést nyerte:</div>
@@ -1820,7 +1857,7 @@ function renderScorerOverlays() {
       persistScorerLiveState();
       renderScorer();
     });
-    document.getElementById("sc-finish-btn")?.addEventListener("click", async e => {
+    document.getElementById("sc-finish-btn")?.addEventListener("click", e => {
       const finishBtn = e.currentTarget;
       if (finishBtn && finishBtn.disabled) return;
       if (finishBtn) finishBtn.disabled = true;
@@ -1830,14 +1867,6 @@ function renderScorerOverlays() {
       const returnView = finishedSlotNum
         ? "league12"
         : (typeof st !== "undefined" && st.prevView && st.prevView !== "scorer" ? st.prevView : "home");
-
-      if (finishedSlotNum && typeof window.pdlUiCheckSlotOwnership === "function") {
-        const check = await window.pdlUiCheckSlotOwnership(finishedSlotNum);
-        if (check?.ok && check.ownedByOther) {
-          scorerHandleTakenOver(finishedSlotNum);
-          return;
-        }
-      }
 
       sc.p1 = makeEmptyPlayer(sc.p1.teamName, sc.p1.baseScore);
       sc.p2 = makeEmptyPlayer(sc.p2.teamName, sc.p2.baseScore);
@@ -1849,7 +1878,7 @@ function renderScorerOverlays() {
       sc.leagueSlotNum = null;
       sc.isStarterLocked = false;
       sc.starterSelected = false;
-      persistScorerLiveState();
+      persistScorerLiveState(true);
 
       if (typeof switchView === "function") {
         switchView(returnView);
@@ -1858,25 +1887,15 @@ function renderScorerOverlays() {
       }
 
       if (finishedSlotNum) {
-        if (typeof window.pdlUiRunMergeAndUpload === "function") {
-          await window.pdlUiRunMergeAndUpload(finishedSlotNum, { skipDownload: true });
-        } else if (typeof window.pdlUiReleaseSlotLock === "function") {
-          await window.pdlUiReleaseSlotLock(finishedSlotNum, true);
-        }
-        if (typeof window.pdlUiPullLiveMatchesFromWorker === "function") {
-          await window.pdlUiPullLiveMatchesFromWorker({ rerender: false });
-        }
-        if (typeof window.refresh === "function") {
-          await window.refresh();
-        }
-        if (typeof window.pdlUiPullLineupFromWorker === "function") {
-          await window.pdlUiPullLineupFromWorker({ silent: false, rerender: true });
-        } else if (typeof window.pdlRenderLeague12UI === "function") {
+        if (typeof window.pdlRenderLeague12UI === "function") {
           const targetId = (typeof pdlUiState !== "undefined" && pdlUiState.containerId)
             ? pdlUiState.containerId
             : "pdl-league12-root";
           window.pdlRenderLeague12UI(targetId);
         }
+        setTimeout(() => {
+          void runScorerFinishBackgroundSync(finishedSlotNum);
+        }, 0);
       }
     });
     document.getElementById("sc-rematch-btn")?.addEventListener("click", () => {
