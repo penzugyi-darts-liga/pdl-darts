@@ -135,7 +135,7 @@ function renderHome() {
     syncResetPlayoffMenuItem();
   }
 
-  const scorerBannerHtml = st.showScorerBtn ? `
+  const scorerBannerHtml = ((typeof SHOW_STANDALONE_SCORER !== "undefined" ? SHOW_STANDALONE_SCORER : false) && st.showScorerBtn) ? `
     <div class="scorer-launch-banner">
       <button type="button" class="scorer-launch-btn" id="home-open-scorer-btn">
         <span class="scorer-btn-content">
