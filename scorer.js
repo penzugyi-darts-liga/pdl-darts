@@ -768,7 +768,7 @@ function scorerTriggerCelebration(val) {
   sc.celebrationTimer = setTimeout(() => {
     sc.celebrationScore = null;
     renderScorer();
-  }, 900);
+  }, 700);
 }
 
 function buildScorerMatchPayload() {
