@@ -1163,7 +1163,7 @@ function scorerOnKeyPress(key) {
     sc.shortcutTimer = setTimeout(() => {
       sc.shortcutTimer = null;
       scorerHandleInput(score);
-    }, 1200);
+    }, 600);
     return;
   }
 
