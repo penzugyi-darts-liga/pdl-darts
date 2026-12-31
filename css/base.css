@@ -1116,3 +1116,13 @@ html[data-pdl-theme="base"] select {
 html[data-pdl-theme="base"] input::placeholder {
   color: rgba(209, 250, 229, 0.6) !important;
 }
+
+/* Tabella kieső sáv és címke az Alap témában: lágyabb, jól olvasható piros */
+html[data-pdl-theme="base"] .team-section-divider.relegation {
+  color: #fca5a5 !important;
+  border-bottom-color: rgba(252, 165, 165, 0.35) !important;
+}
+
+html[data-pdl-theme="base"] .relegated-lbl {
+  color: #fca5a5 !important;
+}
