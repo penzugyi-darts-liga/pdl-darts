@@ -1,3 +1,5 @@
+const SHOW_STANDALONE_SCORER = false;
+
 const ONBOARDING_DONE_KEY = "pdl_web_onboarded_v1";
 const ACTIVE_VIEW_SESSION_KEY = "pdl_web_active_view_v1";
 const ACTIVE_SCORER_RESUME_KEY = "pdl_web_scorer_resume_v1";
@@ -1180,7 +1182,7 @@ function openCombinedSettingsModal() {
         <div class="pdl-settings-card-title">Megjelenés</div>
         ${renderNewThemeCardsHtml(pickedThemeMode, "data-pick-theme-mode")}
         ${legacyThemesHtml}
-        <div class="pdl-settings-row">
+        <div class="pdl-settings-row"${SHOW_STANDALONE_SCORER ? "" : ' style="display:none;"'}>
           <span class="pdl-settings-row-label">Darts számláló megjelenítése</span>
           <button type="button" class="switch ${pickedScorerShow ? "on" : ""}" id="theme-scorer-switch" aria-pressed="${pickedScorerShow}"></button>
         </div>
