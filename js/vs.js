@@ -20,6 +20,31 @@ function getVsPlayerNameFontSize(name) {
   return "0.82rem";
 }
 
+function syncVsColumnsScrollHeight() {
+  const panel = document.getElementById("view-vs");
+  if (!panel || !panel.classList.contains("active")) return;
+  const colsEl = document.querySelector("#vs-out .vs-cols");
+  if (!colsEl) return;
+  const rect = colsEl.getBoundingClientRect();
+  const avail = Math.max(220, Math.floor(window.innerHeight - rect.top - 16));
+  colsEl.style.setProperty("--vs-cols-height", `${avail}px`);
+}
+
+if (!window._pdlVsResizeBound) {
+  window._pdlVsResizeBound = true;
+  window.addEventListener("resize", () => {
+    requestAnimationFrame(syncVsColumnsScrollHeight);
+  });
+  const vsPanel = document.getElementById("view-vs");
+  if (vsPanel && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => {
+      if (vsPanel.classList.contains("active")) {
+        requestAnimationFrame(syncVsColumnsScrollHeight);
+      }
+    }).observe(vsPanel, { attributes: true, attributeFilter: ["class"] });
+  }
+}
+
 function renderVs() {
   const out = document.getElementById("vs-out");
   const d = st.data;
@@ -80,14 +105,14 @@ function renderVs() {
     <div class="vs-summary-card neu-card">
       <div>
         <div class="vs-pill">HAZAI</div>
-        <div style="font-weight:900;font-size:0.9rem;">${esc(h)}</div>
+        <div style="font-weight:900;font-size:0.82rem;line-height:1.15;">${esc(h)}</div>
         ${showAvg ? `<div class="vs-avg-val">${fmtAvg(hAvg)}</div>` : `<div class="vs-avg-val">${hPlayers.length} fő</div>`}
         <div class="vs-form-row">${formHtml(hForm)}</div>
       </div>
       <div class="vs-divider"></div>
       <div>
         <div class="vs-pill">VENDÉG</div>
-        <div style="font-weight:900;font-size:0.9rem;">${esc(a)}</div>
+        <div style="font-weight:900;font-size:0.82rem;line-height:1.15;">${esc(a)}</div>
         ${showAvg ? `<div class="vs-avg-val">${fmtAvg(aAvg)}</div>` : `<div class="vs-avg-val">${aPlayers.length} fő</div>`}
         <div class="vs-form-row">${formHtml(aForm)}</div>
       </div>
@@ -97,4 +122,6 @@ function renderVs() {
       <div class="vs-col-list" style="min-width:0;">${renderCol(aPlayers)}</div>
     </div>
   `;
+
+  requestAnimationFrame(syncVsColumnsScrollHeight);
 }
