@@ -126,6 +126,60 @@ function renderTop3RankBadge(rank) {
   return `<span class="top3-rank-cell top3-fav-rank">${rank}.</span>`;
 }
 
+function renderHomeNextRoundCardHtml() {
+  if (typeof isSeasonClosed === "function" && isSeasonClosed()) return "";
+  if (typeof getNextUpcomingScheduleRound !== "function") return "";
+
+  const nextRound = getNextUpcomingScheduleRound();
+  if (!nextRound) return "";
+
+  const isOpen = Boolean(st.homeNextRoundExpanded);
+  const fullMap = cachedContext?.fullTeamNameMap || new Map();
+  const toFull = rawT => formatFullTeamName(rawT, fullMap);
+  const titleText = typeof formatScheduleRoundTitle === "function"
+    ? formatScheduleRoundTitle(nextRound.rn)
+    : nextRound.rn;
+  const statusPillHtml = typeof renderScheduleStatusPill === "function"
+    ? renderScheduleStatusPill(nextRound.dt, false)
+    : `<span class="cal-status-pill active">Aktuális</span>`;
+
+  const matchesHtml = nextRound.items && nextRound.items.length
+    ? nextRound.items.map(it => `
+        <div class="cal-match-row">
+          <div class="cal-m-home">${esc(toFull(it.hazai_csapat))}</div>
+          <div class="cal-m-vs">vs</div>
+          <div class="cal-m-away">${esc(toFull(it.vendeg_csapat))}</div>
+        </div>
+      `).join("")
+    : `<div class="muted" style="font-size:0.8rem;">Még nincsenek rögzített mérkőzések ehhez a fordulóhoz.</div>`;
+
+  const byeHtml = nextRound.byeFullNames && nextRound.byeFullNames.length
+    ? `<div class="cal-bye-row">Pihenő: ${esc(nextRound.byeFullNames.join(", "))}</div>`
+    : "";
+
+  const bodyHtml = isOpen
+    ? `<div class="cal-round-body">${matchesHtml}${byeHtml}</div>`
+    : (byeHtml ? `<div class="cal-round-body">${byeHtml}</div>` : "");
+
+  return `
+    <div class="dash-stack" style="margin-bottom:12px;">
+      <div class="cal-round-card" id="home-next-round-card">
+        <div class="cal-round-head" id="home-next-round-head">
+          <div class="cal-round-left">
+            <div class="cal-round-title">${esc(titleText)}</div>
+            ${nextRound.dt ? `<div class="cal-round-date">${esc(nextRound.dt)}</div>` : ""}
+          </div>
+          <div class="cal-round-right">
+            ${statusPillHtml}
+            <span class="mc-arrow">${isOpen ? "▴" : "▾"}</span>
+          </div>
+        </div>
+        ${bodyHtml}
+      </div>
+    </div>
+  `;
+}
+
 function renderHome() {
   const out = document.getElementById("home-out");
   const d = st.data;
@@ -146,14 +200,21 @@ function renderHome() {
     </div>
   ` : "";
 
+  const nextRoundCardHtml = renderHomeNextRoundCardHtml();
+
   if (!d || !Array.isArray(d.players) || !d.players.length) {
     out.innerHTML = `
       ${scorerBannerHtml}
+      ${nextRoundCardHtml}
       <div class="muted" style="text-align:center;padding:18px 8px;">
         A(z) ${esc(st.season || "")}. évi szezonhoz még nincs elérhető adat.
       </div>
     `;
     document.getElementById("home-open-scorer-btn")?.addEventListener("click", () => switchView("scorer"));
+    document.getElementById("home-next-round-head")?.addEventListener("click", () => {
+      st.homeNextRoundExpanded = !st.homeNextRoundExpanded;
+      renderHome();
+    });
     return;
   }
 
@@ -394,6 +455,8 @@ function renderHome() {
 
     ${scorerBannerHtml}
 
+    ${nextRoundCardHtml}
+
     ${myStatSectionHtml}
 
     ${weekSectionHtml}
@@ -456,6 +519,10 @@ function renderHome() {
 
   document.getElementById("home-start-playoff-btn")?.addEventListener("click", triggerStartPlayoff);
   document.getElementById("home-open-scorer-btn")?.addEventListener("click", () => switchView("scorer"));
+  document.getElementById("home-next-round-head")?.addEventListener("click", () => {
+    st.homeNextRoundExpanded = !st.homeNextRoundExpanded;
+    renderHome();
+  });
 
   out.querySelectorAll("[data-jump]").forEach(el => {
     el.addEventListener("click", () => switchView(el.dataset.jump));
