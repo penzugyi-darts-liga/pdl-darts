@@ -2945,16 +2945,9 @@ function pdlUiRenderLineupAndSwaps() {
     const posMap = stRef.lineups[side][blockNum] || { 1: "", 2: "", 3: "" };
     const teamName = side === "hazai" ? stRef.hazaiCsapat : stRef.vendegCsapat;
     const sideLabel = side === "hazai" ? `Hazai (${teamName || "—"})` : `Vendég (${teamName || "—"})`;
-    const swapUsed = pdlUiCountTeamSwaps(side);
-    const hintText = blockNum === 1
-      ? `Kezdő (1–4. meccs, csere nélkül · csere: ${swapUsed}/${PDL_UI_CFG.maxSwapsPerTeamPerMatch})`
-      : blockNum === 2
-        ? `2. blokk (5–8.) — max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere/meccs (${swapUsed}/${PDL_UI_CFG.maxSwapsPerTeamPerMatch})`
-        : `3. blokk (9–12.) — max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere/meccs, cserélt pozíció fix`;
-
     return `
       <div style="margin-bottom:12px;max-width:100%;">
-        <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;overflow-wrap:anywhere;">${pdlUiEsc(sideLabel)} — <span style="font-weight:400;color:var(--muted,#aaa);">${pdlUiEsc(hintText)}</span></div>
+        <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;overflow-wrap:anywhere;">${pdlUiEsc(sideLabel)}</div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;">
           ${[1, 2, 3].map(pos => {
             const blockLocked = pdlUiIsBlockLocked(blockNum);
@@ -2970,7 +2963,7 @@ function pdlUiRenderLineupAndSwaps() {
             const lockNote = !hasSelectedContext
               ? ""
               : (blockLocked
-                ? " (zárolva — blokkon belül elindult a játék)"
+                ? " (zárolva — elindult blokk)"
                 : (isLocked
                   ? " (fix — már cserélve)"
                   : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : "")));
