@@ -2970,7 +2970,7 @@ function pdlUiRenderLineupAndSwaps() {
             const lockNote = !hasSelectedContext
               ? ""
               : (blockLocked
-                ? " (zárolva — elindult blokk)"
+                ? " (zárolva — blokkon belül elindult a játék)"
                 : (isLocked
                   ? " (fix — már cserélve)"
                   : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : "")));
