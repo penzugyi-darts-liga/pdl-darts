@@ -1467,33 +1467,39 @@ function pdlUiOpenNewPlayerModal(teamName, onAdded) {
   }
 
   if (typeof openModal === "function") {
+    let selectedGender = "";
+
     openModal(
       `+ Új játékos megadása (${teamClean})`,
       `
-        <div style="display:flex;flex-direction:column;gap:10px;text-align:left;">
-          <div style="font-size:0.82rem;color:var(--muted,#aaa);">
+        <div style="display:flex;flex-direction:column;gap:8px;text-align:left;max-width:300px;margin:0 auto;">
+          <div style="font-size:0.78rem;color:var(--muted,#aaa);line-height:1.35;">
             A név bekerül a csapat aktuális névsorába, és a feltöltött JSON-ban figyelmeztetés + <strong>nem_nevezett_jatekosok</strong> jelzés is lesz róla.
           </div>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;font-weight:700;color:var(--text,#fff);">
             <span>Teljes név *</span>
             <input id="pdl12-new-player-name" type="text" placeholder="pl. Nagy Péter"
-              style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+              style="padding:7px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#666));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;" />
           </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;font-weight:700;color:var(--text,#fff);">
             <span>Becenév (opcionális)</span>
             <input id="pdl12-new-player-nick" type="text" placeholder="pl. Peti"
-              style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);" />
+              style="padding:7px 10px;border-radius:8px;border:1px solid var(--menu-border,var(--border,#666));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.84rem;" />
           </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:0.84rem;">
-            <span>Nem (opcionális)</span>
-            <select id="pdl12-new-player-gender"
-              style="padding:8px 10px;border-radius:8px;border:1px solid var(--border,#666);background:var(--surface-elevated,#262626);color:var(--text,#fff);">
-              <option value="Ismeretlen">— Nem megadva —</option>
-              <option value="Férfi">Férfi</option>
-              <option value="Női">Női</option>
-            </select>
-          </label>
-          <div id="pdl12-new-player-err" style="color:#ef5350;font-size:0.82rem;min-height:16px;"></div>
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:0.8rem;font-weight:700;color:var(--text,#fff);">
+            <span>Nem *</span>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button type="button" data-pdl12-gender="Férfi" aria-pressed="false"
+                style="padding:7px 10px;border-radius:8px;border:1.5px solid var(--menu-border,var(--border,#666));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.82rem;font-weight:700;cursor:pointer;transition:all 0.15s ease;">
+                Férfi
+              </button>
+              <button type="button" data-pdl12-gender="Női" aria-pressed="false"
+                style="padding:7px 10px;border-radius:8px;border:1.5px solid var(--menu-border,var(--border,#666));background:var(--surface-elevated,#262626);color:var(--text,#fff);font-size:0.82rem;font-weight:700;cursor:pointer;transition:all 0.15s ease;">
+                Női
+              </button>
+            </div>
+          </div>
+          <div id="pdl12-new-player-err" style="color:#ef5350;font-size:0.78rem;min-height:15px;font-weight:700;"></div>
         </div>
       `,
       `
@@ -1510,8 +1516,27 @@ function pdlUiOpenNewPlayerModal(teamName, onAdded) {
     const saveBtn = modalRoot.querySelector("#pdl12-new-player-save");
     const nameInp = modalRoot.querySelector("#pdl12-new-player-name");
     const nickInp = modalRoot.querySelector("#pdl12-new-player-nick");
-    const genderSel = modalRoot.querySelector("#pdl12-new-player-gender");
+    const genderBtns = modalRoot.querySelectorAll("[data-pdl12-gender]");
     const errEl = modalRoot.querySelector("#pdl12-new-player-err");
+
+    const syncGenderButtons = () => {
+      genderBtns.forEach(btn => {
+        const active = btn.getAttribute("data-pdl12-gender") === selectedGender;
+        btn.setAttribute("aria-pressed", String(active));
+        btn.style.borderColor = active ? "var(--accent,#2196f3)" : "var(--menu-border,var(--border,#666))";
+        btn.style.background = active ? "var(--accent,#2196f3)" : "var(--surface-elevated,#262626)";
+        btn.style.color = active ? "#ffffff" : "var(--text,#fff)";
+      });
+    };
+
+    genderBtns.forEach(btn => {
+      btn.onclick = ev => {
+        ev.preventDefault();
+        selectedGender = btn.getAttribute("data-pdl12-gender") || "";
+        if (errEl) errEl.textContent = "";
+        syncGenderButtons();
+      };
+    });
 
     if (nameInp) setTimeout(() => nameInp.focus(), 50);
 
@@ -1530,10 +1555,14 @@ function pdlUiOpenNewPlayerModal(teamName, onAdded) {
           if (errEl) errEl.textContent = "Add meg a játékos nevét.";
           return;
         }
+        if (selectedGender !== "Férfi" && selectedGender !== "Női") {
+          if (errEl) errEl.textContent = "Válaszd ki a játékos nemét (Férfi vagy Női).";
+          return;
+        }
         const created = pdlUiAddCustomPlayerToTeam(teamClean, {
           nev,
           becenev: String(nickInp?.value || "").trim(),
-          nem: String(genderSel?.value || "Ismeretlen").trim()
+          nem: selectedGender
         });
         if (typeof closeModal === "function") closeModal();
         if (created && typeof onAdded === "function") {
