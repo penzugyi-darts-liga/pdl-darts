@@ -3085,9 +3085,46 @@ function pdlUiRenderLineupAndSwaps() {
 function pdlUiRender12Grid() {
   const stRef = pdlBlockState;
   const hasSelectedContext = pdlUiHasSelectedContext();
+
+  const blockThemes = [
+    {
+      id: 1,
+      title: "1. BLOKK (1–4)",
+      slots: [1, 2, 3, 4],
+      wrapBg: "rgba(25, 118, 210, 0.08)",
+      wrapBorder: "rgba(25, 118, 210, 0.42)",
+      pillBg: "linear-gradient(135deg, #1976d2, #0288d1)",
+      cardBorder: "rgba(25, 118, 210, 0.34)",
+      selectedBorder: "#1976d2",
+      btnBg: "#1976d2"
+    },
+    {
+      id: 2,
+      title: "2. BLOKK (5–8)",
+      slots: [5, 6, 7, 8],
+      wrapBg: "rgba(217, 119, 6, 0.09)",
+      wrapBorder: "rgba(217, 119, 6, 0.44)",
+      pillBg: "linear-gradient(135deg, #d97706, #b45309)",
+      cardBorder: "rgba(217, 119, 6, 0.34)",
+      selectedBorder: "#d97706",
+      btnBg: "#c97a16"
+    },
+    {
+      id: 3,
+      title: "3. BLOKK (9–12)",
+      slots: [9, 10, 11, 12],
+      wrapBg: "rgba(46, 125, 50, 0.09)",
+      wrapBorder: "rgba(46, 125, 50, 0.44)",
+      pillBg: "linear-gradient(135deg, #2e7d32, #1b5e20)",
+      cardBorder: "rgba(46, 125, 50, 0.34)",
+      selectedBorder: "#2e7d32",
+      btnBg: "#2e7d32"
+    }
+  ];
+
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
         <strong>12 részmérkőzés</strong>
         ${PDL_UI_CFG.showTestButtons ? `
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -3105,74 +3142,84 @@ function pdlUiRender12Grid() {
         ` : ""}
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
-        ${Array.from({ length: 12 }, (_, idx) => idx + 1).map(slotNum => {
-          const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
-          if (!rec) return "";
-          const isSelected = Number(stRef.activeSlot) === slotNum;
-          const isDone = rec.status === "completed" || rec.status === "forfeit_missing";
-          const isUploaded = isDone && pdlUiIsSlotUploaded(slotNum);
-          const isUploadingThis = Number(pdlUiState.uploadingSlotNum) === slotNum;
-          const lockedByOther = !isDone && pdlUiIsSlotLockedByOther(slotNum);
-          const hasMissing = (rec.hPlayers || []).some(pdlIsMissingPlayer) || (rec.vPlayers || []).some(pdlIsMissingPlayer);
-          const statusBadge = rec.status === "forfeit_missing"
-            ? `Játék nélkül (${rec.eredmeny})`
-            : rec.status === "completed"
-              ? `Kész (${rec.eredmeny})`
-              : lockedByOther
-                ? "Másik táblán fut"
-                : rec.status === "in_progress"
-                  ? `Folyamatban (${rec.eredmeny})`
-                  : "Várakozik";
-
-          return `
-            <div style="box-sizing:border-box;min-width:0;padding:10px;border-radius:8px;border:1px solid ${isSelected ? "var(--accent,#2196f3)" : "var(--border,#444)"};background:var(--surface-elevated,#262626);display:flex;flex-direction:column;gap:6px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:6px;">
-                <strong>#${slotNum} · ${rec.type === "paros" ? "PÁROS" : "EGYES"} (B${rec.block})</strong>
-                <span>${pdlUiEsc(statusBadge)}</span>
-              </div>
-              <div style="font-size:0.88rem;line-height:1.35;overflow-wrap:anywhere;">
-                <div><strong>H:</strong> ${pdlUiEsc(rec.hazai)}</div>
-                <div><strong>V:</strong> ${pdlUiEsc(rec.vendeg)}</div>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-                ${isDone ? `
-                  <button type="button" disabled
-                    style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.75;cursor:default;">
-                    Lejátszott
-                  </button>
-                  ${isUploaded ? `
-                    <button type="button" disabled
-                      style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.6;cursor:default;">
-                      Szerverre feltöltve
-                    </button>
-                  ` : `
-                    <button type="button" data-pdl12-upload-slot="${slotNum}" ${isUploadingThis ? "disabled" : ""}
-                      style="padding:5px 9px;border-radius:6px;border:none;background:var(--accent,#2196f3);color:#fff;font-size:0.78rem;opacity:${isUploadingThis ? "0.65" : "1"};cursor:${isUploadingThis ? "default" : "pointer"};">
-                      ${isUploadingThis ? "Feltöltés..." : "Feltöltés"}
-                    </button>
-                  `}
-                ` : `
-                  <button type="button" data-pdl12-select-slot="${slotNum}" ${!hasSelectedContext ? "disabled" : ""}
-                    style="padding:6px 12px;border-radius:6px;border:none;background:${!hasSelectedContext ? "rgba(128,128,128,0.35)" : (lockedByOther ? "#e65100" : "var(--accent,#2196f3)")};color:#fff;font-size:0.8rem;font-weight:700;opacity:${!hasSelectedContext ? "0.55" : "1"};cursor:${!hasSelectedContext ? "not-allowed" : "pointer"};">
-                    ${lockedByOther ? "Másik táblán (Átvétel)" : "Kiválaszt"}
-                  </button>
-                `}
-                ${hasMissing && !isDone ? `
-                  <button type="button" data-pdl12-forfeit-slot="${slotNum}" ${!hasSelectedContext ? "disabled" : ""}
-                    style="padding:5px 9px;border-radius:6px;border:none;background:#e65100;color:#fff;font-size:0.78rem;opacity:${!hasSelectedContext ? "0.5" : "1"};cursor:${!hasSelectedContext ? "not-allowed" : "pointer"};">
-                    ??? → 2:0
-                  </button>
-                ` : ""}
-              </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        ${blockThemes.map(blk => `
+          <div style="box-sizing:border-box;width:100%;padding:10px;border-radius:12px;border:1.5px solid ${blk.wrapBorder};background:${blk.wrapBg};">
+            <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:${blk.pillBg};color:#ffffff;font-size:0.76rem;font-weight:800;letter-spacing:0.02em;margin-bottom:10px;">
+              <span>🎯</span>
+              <span>${pdlUiEsc(blk.title)}</span>
             </div>
-          `;
-        }).join("")}
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+              ${blk.slots.map(slotNum => {
+                const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(slotNum) : null;
+                if (!rec) return "";
+                const isSelected = Number(stRef.activeSlot) === slotNum;
+                const isDone = rec.status === "completed" || rec.status === "forfeit_missing";
+                const isUploaded = isDone && pdlUiIsSlotUploaded(slotNum);
+                const isUploadingThis = Number(pdlUiState.uploadingSlotNum) === slotNum;
+                const lockedByOther = !isDone && pdlUiIsSlotLockedByOther(slotNum);
+                const hasMissing = (rec.hPlayers || []).some(pdlIsMissingPlayer) || (rec.vPlayers || []).some(pdlIsMissingPlayer);
+                const statusBadge = rec.status === "forfeit_missing"
+                  ? `Játék nélkül (${rec.eredmeny})`
+                  : rec.status === "completed"
+                    ? `Kész (${rec.eredmeny})`
+                    : lockedByOther
+                      ? "Másik táblán fut"
+                      : rec.status === "in_progress"
+                        ? `Folyamatban (${rec.eredmeny})`
+                        : "Várakozik";
+
+                return `
+                  <div style="box-sizing:border-box;min-width:0;padding:10px;border-radius:8px;border:${isSelected ? "1.5px" : "1px"} solid ${isSelected ? blk.selectedBorder : blk.cardBorder};background:var(--surface-elevated,#262626);display:flex;flex-direction:column;gap:6px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:6px;">
+                      <strong>#${slotNum} · ${rec.type === "paros" ? "PÁROS" : "EGYES"} (B${rec.block})</strong>
+                      <span>${pdlUiEsc(statusBadge)}</span>
+                    </div>
+                    <div style="font-size:0.88rem;line-height:1.35;overflow-wrap:anywhere;">
+                      <div><strong>H:</strong> ${pdlUiEsc(rec.hazai)}</div>
+                      <div><strong>V:</strong> ${pdlUiEsc(rec.vendeg)}</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                      ${isDone ? `
+                        <button type="button" disabled
+                          style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.75;cursor:default;">
+                          Lejátszott
+                        </button>
+                        ${isUploaded ? `
+                          <button type="button" disabled
+                            style="padding:5px 9px;border-radius:6px;border:1px solid var(--border,#666);background:transparent;color:var(--muted,#aaa);font-size:0.78rem;opacity:0.6;cursor:default;">
+                            Szerverre feltöltve
+                          </button>
+                        ` : `
+                          <button type="button" data-pdl12-upload-slot="${slotNum}" ${isUploadingThis ? "disabled" : ""}
+                            style="padding:5px 9px;border-radius:6px;border:none;background:${blk.btnBg};color:#fff;font-size:0.78rem;opacity:${isUploadingThis ? "0.65" : "1"};cursor:${isUploadingThis ? "default" : "pointer"};">
+                            ${isUploadingThis ? "Feltöltés..." : "Feltöltés"}
+                          </button>
+                        `}
+                      ` : `
+                        <button type="button" data-pdl12-select-slot="${slotNum}" ${!hasSelectedContext ? "disabled" : ""}
+                          style="padding:6px 12px;border-radius:6px;border:none;background:${!hasSelectedContext ? "rgba(128,128,128,0.35)" : (lockedByOther ? "#e65100" : blk.btnBg)};color:#fff;font-size:0.8rem;font-weight:700;opacity:${!hasSelectedContext ? "0.55" : "1"};cursor:${!hasSelectedContext ? "not-allowed" : "pointer"};">
+                          ${lockedByOther ? "Másik táblán (Átvétel)" : "Kiválaszt"}
+                        </button>
+                      `}
+                      ${hasMissing && !isDone ? `
+                        <button type="button" data-pdl12-forfeit-slot="${slotNum}" ${!hasSelectedContext ? "disabled" : ""}
+                          style="padding:5px 9px;border-radius:6px;border:none;background:#e65100;color:#fff;font-size:0.78rem;opacity:${!hasSelectedContext ? "0.5" : "1"};cursor:${!hasSelectedContext ? "not-allowed" : "pointer"};">
+                          ??? → 2:0
+                        </button>
+                      ` : ""}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `).join("")}
       </div>
     </div>
   `;
 }
-
 function pdlUiRenderActiveSlotExtrasAndMerge() {
   const activeSlot = Number(pdlBlockState.activeSlot) || 1;
   const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(activeSlot) : null;
