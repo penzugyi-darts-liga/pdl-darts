@@ -1474,7 +1474,7 @@ function pdlUiOpenNewPlayerModal(teamName, onAdded) {
       `
         <div style="display:flex;flex-direction:column;gap:8px;text-align:left;max-width:300px;margin:0 auto;">
           <div style="font-size:0.78rem;color:var(--muted,#aaa);line-height:1.35;">
-            A név bekerül a csapat aktuális névsorába, és a feltöltött JSON-ban figyelmeztetés + <strong>nem_nevezett_jatekosok</strong> jelzés is lesz róla.
+            A név bekerül a csapat aktuális névsorába, illetve a <strong>nem_nevezett_jatekosok</strong> jelzés is lesz róla.
           </div>
           <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;font-weight:700;color:var(--text,#fff);">
             <span>Teljes név *</span>
