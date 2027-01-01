@@ -24,7 +24,8 @@ const PDL_UI_CFG = Object.freeze({
   lineupSyncIntervalMs: 12000,
   showTestButtons: true,
   showDebugInfo: false,
-  showTeamFields: false
+  showTeamFields: false,
+  showSavedSlotsSummary: false
 });
 
 const PDL_UI_PICK_CACHE = new Map();
@@ -3086,7 +3087,7 @@ function pdlUiRender12Grid() {
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <strong>12 részmeccs (3 zárt blokk: 1–4, 5–8, 9–12)</strong>
+        <strong>12 részmérkőzés</strong>
         ${PDL_UI_CFG.showTestButtons ? `
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" data-pdl12-action="seed-test-12" title="Ideiglenes teszt: véletlen 12 meccs betöltése (2027)"
@@ -3219,10 +3220,12 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
 
       <hr style="border:none;border-top:1px solid var(--border,#444);margin:12px 0;" />
 
-      <h4 style="margin:0 0 6px 0;">Mentett részmeccsek gyűjtője (${savedList.length} / 12 részmeccs)</h4>
-      <div style="font-size:0.8rem;color:var(--muted,#aaa);margin-bottom:10px;overflow-wrap:anywhere;">
-        ${savedList.length ? `Mentett: ${pdlUiEsc(slotSummary)}` : "Még nincs lezárt vagy feltöltött részmeccs-JSON a gyűjtőben."}
-      </div>
+      ${PDL_UI_CFG.showSavedSlotsSummary ? `
+        <h4 style="margin:0 0 6px 0;">Mentett részmeccsek gyűjtője (${savedList.length} / 12 részmeccs)</h4>
+        <div style="font-size:0.8rem;color:var(--muted,#aaa);margin-bottom:10px;overflow-wrap:anywhere;">
+          ${savedList.length ? `Mentett: ${pdlUiEsc(slotSummary)}` : "Még nincs lezárt vagy feltöltött részmeccs-JSON a gyűjtőben."}
+        </div>
+      ` : ""}
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         ${hasSelectedPair ? (
           isManualClosed
