@@ -712,6 +712,7 @@ function pdlUiSwitchPairing(nextHazai, nextVendeg) {
   pdlBlockState.lineups = pdlUiCloneEmptyLineups();
   pdlBlockState.lockedPositions = pdlUiCloneEmptyLockedPositions();
   pdlUiState.remoteSlotLocks = {};
+  pdlUiState.lastAutoBlockSig = "";
 
   if (pdlBlockState.hazaiCsapat && pdlBlockState.vendegCsapat) {
     pdlUiRestorePairDraftForCurrentContext();
@@ -1217,6 +1218,7 @@ const pdlUiState = {
   manualClosedPairs: pdlUiLoadManualClosedPairs(),
   customPlayersByTeam: pdlUiLoadCustomRosterMap(),
   openBlocks: { 1: true, 2: false, 3: false },
+  lastAutoBlockSig: "",
   scorerBridge: null,
   _bound: false
 };
@@ -2818,6 +2820,36 @@ function pdlUiIsBlockLocked(blockNum) {
   return false;
 }
 
+function pdlUiSyncAutoOpenBlocks() {
+  const ctxKey = pdlUiGetCurrentMatchContextKey();
+  if (!pdlUiHasSelectedContext()) {
+    const sig = `${ctxKey}|none`;
+    if (pdlUiState.lastAutoBlockSig !== sig) {
+      pdlUiState.lastAutoBlockSig = sig;
+      pdlUiState.openBlocks = { 1: true, 2: false, 3: false };
+    }
+    return;
+  }
+
+  const b1 = pdlUiIsBlockLocked(1);
+  const b2 = pdlUiIsBlockLocked(2);
+  const b3 = pdlUiIsBlockLocked(3);
+  const sig = `${ctxKey}|${b1 ? 1 : 0}${b2 ? 1 : 0}${b3 ? 1 : 0}`;
+
+  if (pdlUiState.lastAutoBlockSig === sig) return;
+  pdlUiState.lastAutoBlockSig = sig;
+
+  if (b3) {
+    pdlUiState.openBlocks = { 1: false, 2: false, 3: false };
+  } else if (b2) {
+    pdlUiState.openBlocks = { 1: false, 2: false, 3: true };
+  } else if (b1) {
+    pdlUiState.openBlocks = { 1: false, 2: true, 3: false };
+  } else {
+    pdlUiState.openBlocks = { 1: true, 2: false, 3: false };
+  }
+}
+
 function pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, autoAdvance = false) {
   if (!pdlUiHasSelectedContext()) {
     if (typeof openModal === "function") {
@@ -3629,6 +3661,7 @@ function pdlRenderLeague12UI(containerId = PDL_UI_CFG.defaultContainerId) {
   }
 
   pdlUiSyncExistingMatchesIntoSlots();
+  pdlUiSyncAutoOpenBlocks();
 
   host.innerHTML = `
     <div class="pdl12-wrapper" style="box-sizing:border-box;width:100%;max-width:100%;overflow-x:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
