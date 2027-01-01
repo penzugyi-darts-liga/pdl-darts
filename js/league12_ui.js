@@ -25,7 +25,8 @@ const PDL_UI_CFG = Object.freeze({
   showTestButtons: true,
   showDebugInfo: false,
   showTeamFields: false,
-  showSavedSlotsSummary: false
+  showSavedSlotsSummary: false,
+  showActiveSlotExtras: false
 });
 
 const PDL_UI_PICK_CACHE = new Map();
@@ -3195,30 +3196,32 @@ function pdlUiRenderActiveSlotExtrasAndMerge() {
 
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:14px;border:1px solid var(--border,#444);border-radius:12px;background:var(--card,#1e1e1e);margin-bottom:14px;">
-      <h4 style="margin:0 0 8px 0;">Aktív részmeccs (#${activeSlot}) — egyéni extrák (párosban is játékosonként)</h4>
-      ${participants.length ? `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-bottom:14px;">
-          ${participants.map(p => {
-            const cleanTeam = typeof normTeam === "function" ? normTeam(p.csapat) : String(p.csapat || "").toUpperCase();
-            const key = `${cleanTeam}|${p.nev}`.toLowerCase();
-            const stObj = rec?.playerStats?.[key] || { d_170: 0, d_140: 0, do_100: 0, co_70: 0, extra_pont: 0 };
-            return `
-              <div style="box-sizing:border-box;min-width:0;padding:9px;border-radius:8px;border:1px solid var(--border,#444);background:var(--surface-elevated,#262626);font-size:0.82rem;">
-                <div style="font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;">[${p.side}] ${pdlUiEsc(p.nev)} <span style="font-weight:400;color:var(--muted,#aaa);">(${pdlUiEsc(cleanTeam)})</span></div>
-                <div style="display:flex;flex-wrap:nowrap;gap:4px;align-items:stretch;width:100%;">
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_170" style="${extraBtnStyle}">170+ (${stObj.d_170})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_140" style="${extraBtnStyle}">140+ (${stObj.d_140})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="do_100" style="${extraBtnStyle}">DO100 (${stObj.do_100})</button>
-                  <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="co_70" style="${extraBtnStyle}">CO70 (${stObj.co_70})</button>
+      ${PDL_UI_CFG.showActiveSlotExtras ? `
+        <h4 style="margin:0 0 8px 0;">Aktív részmeccs (#${activeSlot}) — egyéni extrák (párosban is játékosonként)</h4>
+        ${participants.length ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-bottom:14px;">
+            ${participants.map(p => {
+              const cleanTeam = typeof normTeam === "function" ? normTeam(p.csapat) : String(p.csapat || "").toUpperCase();
+              const key = `${cleanTeam}|${p.nev}`.toLowerCase();
+              const stObj = rec?.playerStats?.[key] || { d_170: 0, d_140: 0, do_100: 0, co_70: 0, extra_pont: 0 };
+              return `
+                <div style="box-sizing:border-box;min-width:0;padding:9px;border-radius:8px;border:1px solid var(--border,#444);background:var(--surface-elevated,#262626);font-size:0.82rem;">
+                  <div style="font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;">[${p.side}] ${pdlUiEsc(p.nev)} <span style="font-weight:400;color:var(--muted,#aaa);">(${pdlUiEsc(cleanTeam)})</span></div>
+                  <div style="display:flex;flex-wrap:nowrap;gap:4px;align-items:stretch;width:100%;">
+                    <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_170" style="${extraBtnStyle}">170+ (${stObj.d_170})</button>
+                    <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="d_140" style="${extraBtnStyle}">140+ (${stObj.d_140})</button>
+                    <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="do_100" style="${extraBtnStyle}">DO100 (${stObj.do_100})</button>
+                    <button type="button" data-pdl12-extra-slot="${activeSlot}" data-pdl12-extra-name="${pdlUiEsc(p.nev)}" data-pdl12-extra-team="${pdlUiEsc(cleanTeam)}" data-pdl12-extra-kind="co_70" style="${extraBtnStyle}">CO70 (${stObj.co_70})</button>
+                  </div>
+                  <div style="margin-top:6px;color:var(--muted,#aaa);">Extra pont: <strong>${stObj.extra_pont}</strong></div>
                 </div>
-                <div style="margin-top:6px;color:var(--muted,#aaa);">Extra pont: <strong>${stObj.extra_pont}</strong></div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      ` : `<div style="color:var(--muted,#aaa);font-size:0.85rem;margin-bottom:12px;">Válassz csapatokat és játékosokat az extrák rögzítéséhez.</div>`}
+              `;
+            }).join("")}
+          </div>
+        ` : `<div style="color:var(--muted,#aaa);font-size:0.85rem;margin-bottom:12px;">Válassz csapatokat és játékosokat az extrák rögzítéséhez.</div>`}
 
-      <hr style="border:none;border-top:1px solid var(--border,#444);margin:12px 0;" />
+        <hr style="border:none;border-top:1px solid var(--border,#444);margin:12px 0;" />
+      ` : ""}
 
       ${PDL_UI_CFG.showSavedSlotsSummary ? `
         <h4 style="margin:0 0 6px 0;">Mentett részmeccsek gyűjtője (${savedList.length} / 12 részmeccs)</h4>
