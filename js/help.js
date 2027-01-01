@@ -6,7 +6,7 @@ function openHelpModal() {
       bullets: [
         ["Gyorsmenü", "A képernyő tetején található négy gombbal (Ranglista, Tabella, Fordulók, Menü) azonnal a legfontosabb felületekre ugorhatsz, a Főoldal gombbal pedig bármikor visszatérhetsz ide."],
         ["Lapozás a nézetek között", "Mobilon és tableten a képernyőt jobbra vagy balra húzva is kényelmesen lépkedhetsz a menük között."],
-        ["Darts Számláló gomb", "Ha a Beállításokban bekapcsoltad, közvetlenül a Kezdőlapról elindíthatod a beépített számlálót."],
+        ["Fordulónaptár", "A Kezdőlapon mutatja a következő forduló dátumát, pihenő csapatot, illetve lenyitva a párosításokat."],
         ["Személyes statisztikák", "Ha a Beállításokban megadtad a saját nevedet vagy csapatodat, itt megjelenik a dedikált kártyád. Ezen láthatod az aktuális helyezésed, az átlagodat, valamint az utolsó 5 meccsed formáját. A kártyára bökve a megfelelő lista nyílik meg."],
         ["A Hét Játékosai", "Ez a szekció mindig az utolsóként lejátszott forduló legkiemelkedőbb egyéni teljesítményeit mutatja meg: a legmagasabb meccsátlagot, a legtöbb szerzett extra pontot, a legtöbb 140+ dobást és a legtöbb 100 feletti kiszállót."],
         ["Liga Legjobbjai (Top 3)", "Folyamatosan követheted az eddigi szezon összesített egyéni pontversenyének dobogósait. Ha ráböksz, rögtön a teljes Egyéni Ranglista nyílik meg."],
@@ -33,15 +33,14 @@ function openHelpModal() {
       ]
     },
     {
-      title: "3. Fordulók (Élő meccsvezetés)",
-      intro: "A Fordulók menüpont a bajnoki mérkőzések élő, digitális jegyzőkönyvezésére szolgál. Itt tudjátok lépésről lépésre rögzíteni a 12 részmeccsből álló csapatmérkőzéseket közvetlenül telefonról vagy tabletről.",
+     title: "3. Fordulók (Élő meccsvezetés)",
+      intro: "A Fordulók menüpont a bajnoki mérkőzések élő, digitális jegyzőkönyvezésére szolgál. Itt tudjátok lépésről lépésre rögzíteni a 12 részmérkőzésből álló csapatmérkőzéseket telefonról vagy tabletről.",
       bullets: [
-        ["PIN-kódos belépés", "A felület PIN-kóddal védett, hogy csak az arra jogosult csapatkapitányok és írók rögzíthessenek hivatalos eredményeket."],
-        ["1. lépés – Szakasz és Forduló választása", "Először válaszd ki a Szakaszt (Alapszakasz vagy Rájátszás), majd a Fordulót. A listában a már teljesen lejátszott fordulók nem jelennek meg, így mindig csak az aktuális vagy még nyitott játéknapokat látod."],
-        ["2. lépés – Párosítás és Csapatok", "A 'Párosítások' lenyíló menüből egy kattintással kiválaszthatod a hivatalos menetrend szerinti meccset — ekkor a Hazai és a Vendég csapat mező automatikusan kitöltődik (szükség esetén külön-külön is kiválaszthatók). A rendszer azonnal betölti mindkét csapat hivatalos játékoskeretét."],
-        ["3. lépés – Blokkok kezelése (1–4., 5–8., 9–12.)", "A 12 részmeccs három, egyenként 4 meccses blokkra van bontva ('1. blokk (1–4.)', '2. blokk (5–8.)', '3. blokk (9–12.)'). A blokkválasztóval lépkedhetsz közöttük."],
-        ["4. lépés – Közös névsor és cserék", "Az adott blokkhoz tartozó kezdőjátékosokat és esetleges cseréket itt tudod beállítani. A névsor automatikusan szinkronizálódik a többi készülékkel, így ha több táblán játszotok párhuzamosan, mindenki ugyanazt a felállást látja."],
-        ["5. lépés – Részmeccs indítása és azonnali szinkron", "Bármelyik nyitott részmeccsre rábökve elindul a beépített számláló a kiválasztott játékosokkal. Amint egy részmeccs véget ér és elmented, az eredmény, az átlagok és az extrák pár másodpercen belül megjelennek a többi készüléken is, miközben a rendszer a háttérben véglegesíti a jegyzőkönyvet."]
+        ["1. lépés – Szakasz, ág és forduló", "Válaszd ki a Szakaszt (Alapszakasz vagy Rájátszás — utóbbinál az ágat is), majd a Fordulót. A már teljesen lejátszott fordulók nem jelennek meg a listában."],
+        ["2. lépés – Párosítás kiválasztása", "A Párosítások menüből választod ki a hivatalos meccset; a csapatok és a keretek ehhez igazodnak (külön hazai/vendég mezők alapból nincsenek kint)."],
+        ["3. lépés – Blokkok és névsorok", "A három blokk (1–4., 5–8., 9–12.) lenyitható kártyáin állítod be a felállásokat és cseréket. Amint egy blokkban meccs indul vagy lezárul, a blokk névsora zárolódik, a nézet pedig automatikusan lépteti a nyitott blokkokat (a 3. blokk indulásakor mind összecsukódik)."],
+        ["4. lépés – Közös szinkron és új játékos", "A névsorok és cserék szinkronizálódnak a többi eszközzel; ha valaki még nincs a keretben, a játékosválasztóból felvehető."],
+        ["5. lépés – Részmeccs indítása és mentés", "Nyitott meccsre bökve indul a számláló (ha más táblán fut, átvételi megerősítés kérhető; hiányzónál ??? → 2:0 opció is van). Mentés után a háttérben frissülnek az élő adatok és a szerveres összefűzés."]
       ]
     },
     {
@@ -108,10 +107,11 @@ function openHelpModal() {
     },
     {
       title: "10. Darts Számláló",
-      intro: "A programba épített 501-es Darts Számlálóval önálló gyakorló- vagy baráti meccseket is könnyedén vezethetsz, függetlenül a bajnoki fordulóktól.",
+      intro: "A programba beépített 501-es Darts Számláló kizárólag a bajnoki fordulók részmeccseinek vezetésére szolgál.",
       bullets: [
-        ["Elérés", "A Kezdőlapon található nagy Darts Számláló gombbal indíthatod el (a Beállításokban ki- és bekapcsolható, ha nincs rá szükséged)."],
-        ["Statisztikák", "A számláló játék közben számolja a 3 nyilas átlagot, a magas dobásokat (140+, 170+) és a kiszállókat is."]
+        ["Elérés", "A Fordulók nézet nyitott részmeccsére bökve indul, a kiválasztott csapatokkal és játékosokkal."],
+        ["Páros sorrend és extrák", "Párosnál mindig az 1., majd a 2. játékos sorrendjében add meg a neveket — az extra pontok (140+, 170+, DO100, CO70) játékosonként íródnak jóvá, így nem mindegy, ki dobja."],
+        ["Statisztikák", "Játék közben követi a 3 nyilas átlagot, a magas dobásokat és a kiszállókat, majd mentéskor ezek is bekerülnek az összegzésbe."]
       ]
     },
     {
