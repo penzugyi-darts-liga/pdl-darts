@@ -1,1 +1,1 @@
-window.APP_VERSION = "1-1-7";
+window.APP_VERSION = "Webes nézet 1.2.7.1.104";
