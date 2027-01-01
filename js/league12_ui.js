@@ -3060,12 +3060,30 @@ function pdlUiRenderLineupAndSwaps() {
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
           ${PDL_BLOCKS_CFG.blocks.map(blk => {
             const isOpen = Boolean(pdlUiState.openBlocks[blk.id]);
+            const themeMap = {
+              1: {
+                cardBg: "rgba(25, 118, 210, 0.08)",
+                cardBorder: "rgba(25, 118, 210, 0.42)",
+                pillBg: "linear-gradient(135deg, #1976d2, #0288d1)"
+              },
+              2: {
+                cardBg: "rgba(217, 119, 6, 0.09)",
+                cardBorder: "rgba(217, 119, 6, 0.44)",
+                pillBg: "linear-gradient(135deg, #d97706, #b45309)"
+              },
+              3: {
+                cardBg: "rgba(46, 125, 50, 0.09)",
+                cardBorder: "rgba(46, 125, 50, 0.44)",
+                pillBg: "linear-gradient(135deg, #2e7d32, #1b5e20)"
+              }
+            };
+            const theme = themeMap[blk.id] || themeMap[1];
             return `
-              <div style="box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface-elevated,#262626);">
+              <div style="box-sizing:border-box;min-width:0;padding:10px;border:1.5px solid ${theme.cardBorder};border-radius:10px;background:${theme.cardBg};">
                 <button type="button" data-pdl12-toggle-block="${blk.id}"
                   style="width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:none;color:inherit;padding:2px 0;font-weight:700;font-size:0.9rem;cursor:pointer;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;">
-                  <span>${pdlUiEsc(blk.label)}</span>
-                  <span>${isOpen ? "▾" : "▸"}</span>
+                  <span style="display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:${theme.pillBg};color:#ffffff;font-size:0.78rem;font-weight:800;letter-spacing:0.02em;">${pdlUiEsc(blk.label)}</span>
+                  <span style="padding-left:8px;">${isOpen ? "▾" : "▸"}</span>
                 </button>
                 ${isOpen ? `
                   <div style="margin-top:8px;">
@@ -3145,8 +3163,7 @@ function pdlUiRender12Grid() {
       <div style="display:flex;flex-direction:column;gap:14px;">
         ${blockThemes.map(blk => `
           <div style="box-sizing:border-box;width:100%;padding:10px;border-radius:12px;border:1.5px solid ${blk.wrapBorder};background:${blk.wrapBg};">
-            <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:${blk.pillBg};color:#ffffff;font-size:0.76rem;font-weight:800;letter-spacing:0.02em;margin-bottom:10px;">
-              <span>🎯</span>
+            <div style="display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:${blk.pillBg};color:#ffffff;font-size:0.76rem;font-weight:800;letter-spacing:0.02em;margin-bottom:10px;">
               <span>${pdlUiEsc(blk.title)}</span>
             </div>
 
