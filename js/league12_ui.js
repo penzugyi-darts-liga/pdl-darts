@@ -1474,7 +1474,7 @@ function pdlUiOpenNewPlayerModal(teamName, onAdded) {
       `
         <div style="display:flex;flex-direction:column;gap:8px;text-align:left;max-width:300px;margin:0 auto;">
           <div style="font-size:0.78rem;color:var(--muted,#aaa);line-height:1.35;">
-            A név bekerül a csapat aktuális névsorába, illetve a <strong>nem_nevezett_jatekosok</strong> jelzés is lesz róla.
+            A név bekerül a csapat aktuális névsorába, és a feltöltött JSON-ban figyelmeztetés + <strong>nem_nevezett_jatekosok</strong> jelzés is lesz róla.
           </div>
           <label style="display:flex;flex-direction:column;gap:3px;font-size:0.8rem;font-weight:700;color:var(--text,#fff);">
             <span>Teljes név *</span>
@@ -2796,6 +2796,28 @@ function pdlUiHasSelectedContext() {
   );
 }
 
+function pdlUiIsBlockLocked(blockNum) {
+  const b = Number(blockNum) || 1;
+  const startSlot = (b - 1) * 4 + 1;
+  const endSlot = startSlot + 3;
+  if (typeof pdlBlockState === "undefined" || !pdlBlockState) return false;
+
+  for (let s = startSlot; s <= endSlot; s++) {
+    if (pdlUiIsSlotLockedByOther(s)) return true;
+    const rec = typeof pdlGetSlot === "function" ? pdlGetSlot(s) : pdlBlockState.slots?.[s];
+    if (!rec) continue;
+    if (
+      rec.status === "completed" ||
+      rec.status === "forfeit_missing" ||
+      rec.status === "in_progress" ||
+      pdlUiHasScore(rec.eredmeny)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, autoAdvance = false) {
   if (!pdlUiHasSelectedContext()) {
     if (typeof openModal === "function") {
@@ -2807,6 +2829,11 @@ function pdlUiOpenPlayerPicker(side, bNum, pNum, teamName, autoAdvance = false) 
       const okBtn = document.getElementById("pdl12-missing-pair-ok");
       if (okBtn && typeof closeModal === "function") okBtn.onclick = closeModal;
     }
+    return;
+  }
+
+  if (pdlUiIsBlockLocked(bNum)) {
+    pdlUiSetStatus(`A(z) ${bNum}. blokk már elindult vagy van benne lejátszott meccs, ezért a névsor zárolva van.`);
     return;
   }
 
@@ -2898,21 +2925,24 @@ function pdlUiRenderLineupAndSwaps() {
         <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;overflow-wrap:anywhere;">${pdlUiEsc(sideLabel)} — <span style="font-weight:400;color:var(--muted,#aaa);">${pdlUiEsc(hintText)}</span></div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;">
           ${[1, 2, 3].map(pos => {
+            const blockLocked = pdlUiIsBlockLocked(blockNum);
             const isLocked = blockNum === 3 && typeof pdlIsPositionLockedAtBlock === "function"
               ? pdlIsPositionLockedAtBlock(side, 3, pos)
               : false;
             const curVal = posMap[pos] || "";
             const allowedByCap = pdlUiCanSwapInSlot(side, blockNum, pos, curVal);
-            const disabled = !hasSelectedContext || isLocked || (blockNum > 1 && (!canSwap || !allowedByCap));
+            const disabled = !hasSelectedContext || blockLocked || isLocked || (blockNum > 1 && (!canSwap || !allowedByCap));
             const pickId = `pdl12_pick_${++pdlUiPickSeq}`;
             PDL_UI_PICK_CACHE.set(pickId, { side, bNum: blockNum, pNum: pos, teamName });
             const hasVal = Boolean(curVal && curVal !== "— Válassz —");
             const lockNote = !hasSelectedContext
               ? ""
-              : (isLocked
-                ? " (fix — már cserélve)"
-                : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : ""));
-            const btnStyle = (isLocked || !hasSelectedContext)
+              : (blockLocked
+                ? " (zárolva — elindult blokk)"
+                : (isLocked
+                  ? " (fix — már cserélve)"
+                  : (blockNum > 1 && !allowedByCap ? ` (max ${PDL_UI_CFG.maxSwapsPerTeamPerMatch} csere elfogyott)` : "")));
+            const btnStyle = (blockLocked || isLocked || !hasSelectedContext)
               ? `${pdlUiGetPickerBtnStyle(false, "opacity:0.48;cursor:not-allowed;background:rgba(128,128,128,0.16);border-color:rgba(128,128,128,0.35);")}`
               : `${pdlUiGetPickerBtnStyle(hasVal, `opacity:${disabled ? "0.6" : "1"};cursor:${disabled ? "default" : "pointer"};`)}`;
             return `
