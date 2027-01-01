@@ -154,7 +154,7 @@ function renderHomeNextRoundCardHtml() {
     : `<div class="muted" style="font-size:0.8rem;">Még nincsenek rögzített mérkőzések ehhez a fordulóhoz.</div>`;
 
   const byeHtml = nextRound.byeFullNames && nextRound.byeFullNames.length
-    ? `<div class="cal-bye-row">Pihenő: ${esc(nextRound.byeFullNames.join(", "))}</div>`
+    ? `<div class="cal-bye-row">Pihenőnapos: ${esc(nextRound.byeFullNames.join(", "))}</div>`
     : "";
 
   const bodyHtml = isOpen
